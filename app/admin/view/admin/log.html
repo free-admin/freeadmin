@@ -1,0 +1,42 @@
+<!--
+    管理员登录日志列表页
+    脚本：public/static/js/admin/admin.js（page_action = log）
+-->
+<div class="fa-block">
+    <form class="layui-form fa-search-form" id="search-form" lay-filter="search-form">
+        <div class="layui-form-item">
+            <div class="layui-inline">
+                <label class="layui-form-label">账号</label>
+                <div class="layui-input-inline" style="width:150px">
+                    <input type="text" name="username" class="layui-input" value="{$username|htmlentities}" placeholder="请输入登录账号" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">结果</label>
+                <div class="layui-input-inline" style="width:110px">
+                    <select name="status" allow-clear>
+                        <option value="">全部</option>
+                        <option value="1">成功</option>
+                        <option value="0">失败</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">登录时间</label>
+                <div class="layui-input-inline" style="width:130px">
+                    <input type="text" name="create_time_start" id="create_time_start" class="layui-input" placeholder="开始时间" autocomplete="off" readonly data-laydate="date">
+                </div>
+                <div class="layui-form-mid">-</div>
+                <div class="layui-input-inline" style="width:130px">
+                    <input type="text" name="create_time_end" id="create_time_end" class="layui-input" placeholder="结束时间" autocomplete="off" readonly data-laydate="date">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-search"><i class="layui-icon layui-icon-search"></i> 查询</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+
+    <table class="layui-hide" id="table" lay-filter="table"></table>
+</div>

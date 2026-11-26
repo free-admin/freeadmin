@@ -1,0 +1,65 @@
+<!--
+    布局设置（每个管理员独立保存于 fa_admin_pref）
+    读取：/admin/layout/config　保存：/admin/layout/save
+-->
+<div class="fa-block">
+    <form class="layui-form" id="fa-form" lay-filter="fa-form">
+        <fieldset class="layui-elem-field layui-field-title"><legend>菜单布局</legend></fieldset>
+        <div class="layui-form-item">
+            <div class="layui-input-block fa-layout-cards" id="fa-layout-cards">
+                {volist name="options.layouts" id="vo"}
+                <label class="fa-layout-card {if condition="$vo.name == $pref.layout"}fa-layout-card-on{/if}">
+                    <input type="radio" name="layout" value="{$vo.name|htmlentities}" title="{$vo.title|htmlentities}" {if condition="$vo.name == $pref.layout"}checked{/if}>
+                    <span class="fa-layout-card-name">{$vo.title|htmlentities}</span>
+                    <span class="fa-layout-card-key">{$vo.name|htmlentities}</span>
+                </label>
+                {/volist}
+            </div>
+        </div>
+
+        <fieldset class="layui-elem-field layui-field-title"><legend>配色方案</legend></fieldset>
+        <div class="layui-form-item">
+            <label class="layui-form-label">整体主题</label>
+            <div class="layui-input-block">
+                <select name="theme">
+                    {volist name="options.themes" id="vo"}
+                    <option value="{$vo.name|htmlentities}" {if condition="$vo.name == $pref.theme"}selected{/if}>{$vo.title|htmlentities}</option>
+                    {/volist}
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">侧边栏主题</label>
+            <div class="layui-input-block">
+                <select name="sidebar_theme">
+                    {volist name="options.themes" id="vo"}
+                    <option value="{$vo.name|htmlentities}" {if condition="$vo.name == $pref.sidebar_theme"}selected{/if}>{$vo.title|htmlentities}</option>
+                    {/volist}
+                </select>
+            </div>
+        </div>
+
+        <fieldset class="layui-elem-field layui-field-title"><legend>其它偏好</legend></fieldset>
+        <div class="layui-form-item">
+            <label class="layui-form-label">侧栏默认收起</label>
+            <div class="layui-input-block">
+                <input type="checkbox" name="menu_collapse" value="1" lay-skin="switch" lay-text="是|否" {if condition="$pref.menu_collapse == 1"}checked{/if}>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">多标签页</label>
+            <div class="layui-input-block">
+                <input type="checkbox" name="tab_mode" value="1" lay-skin="switch" lay-text="开启|关闭" {if condition="$pref.tab_mode == 1"}checked{/if}>
+                <div class="layui-form-mid layui-word-aux">最多同时打开 {$options.tab_max} 个标签页</div>
+            </div>
+        </div>
+
+        <input type="hidden" name="__token__" value="{$csrf_token}">
+        <div class="layui-form-item fa-form-action">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-submit"><i class="layui-icon layui-icon-ok"></i> 保存并应用</button>
+                <button type="button" class="layui-btn layui-btn-primary" id="fa-layout-reset">恢复默认（side）</button>
+            </div>
+        </div>
+    </form>
+</div>

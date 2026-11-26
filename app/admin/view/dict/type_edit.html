@@ -1,0 +1,40 @@
+<!--
+    编辑字典类型
+    提交地址：/admin/dict/type_edit　携带 id
+-->
+<div class="fa-block">
+    <form class="layui-form" id="fa-form" lay-filter="fa-form">
+        <input type="hidden" name="id" value="{$row.id}">
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 字典名称</label>
+            <div class="layui-input-block">
+                <input type="text" name="name" value="{$row.name|htmlentities}" autocomplete="off" class="layui-input" lay-verify="required" maxlength="50">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 字典标识</label>
+            <div class="layui-input-block">
+                <input type="text" name="code" value="{$row.code|htmlentities}" autocomplete="off" class="layui-input" lay-verify="required" maxlength="50">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">备注</label>
+            <div class="layui-input-block">
+                <textarea name="remark" class="layui-textarea" maxlength="255">{$row.remark|htmlentities}</textarea>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">状态</label>
+            <div class="layui-input-block">
+                <input type="checkbox" name="status" value="1" lay-skin="switch" lay-text="启用|禁用" {if condition="$row.status == 1"}checked{/if}>
+            </div>
+        </div>
+        <input type="hidden" name="__token__" value="{$csrf_token}">
+        <div class="layui-form-item fa-form-action">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-submit"><i class="layui-icon layui-icon-ok"></i> 保存</button>
+                <a href="/admin/dict/item?type_id={$row.id}" class="layui-btn layui-btn-primary">管理字典项</a>
+            </div>
+        </div>
+    </form>
+</div>

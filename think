@@ -1,0 +1,15 @@
+#!/usr/bin/env php
+<?php
+// +----------------------------------------------------------------------
+// | FreeAdmin 命令行入口文件（php think xxx）
+// +----------------------------------------------------------------------
+
+declare(strict_types=1);
+
+namespace think;
+
+// 加载公共函数库（app/common.php）
+require __DIR__ . '/vendor/autoload.php';
+
+// 执行命令行
+(new App())->console->run();

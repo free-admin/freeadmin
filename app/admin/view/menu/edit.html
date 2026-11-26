@@ -1,0 +1,112 @@
+<!--
+    编辑菜单表单页
+    提交地址：/admin/menu/edit
+-->
+<div class="fa-block">
+    <form class="layui-form" id="fa-form" lay-filter="fa-form">
+        <input type="hidden" name="id" value="{$row.id}">
+        <div class="layui-form-item">
+            <label class="layui-form-label">上级菜单</label>
+            <div class="layui-input-block">
+                <select name="pid">
+                    {volist name="parents" id="vo"}
+                    <option value="{$vo.id}" {if condition="$vo.id == $row.pid"}selected{/if}>{$vo.name|htmlentities}</option>
+                    {/volist}
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 所属应用</label>
+            <div class="layui-input-block">
+                <select name="app" lay-verify="required">
+                    {volist name="apps" id="vo"}
+                    <option value="{$vo|htmlentities}" {if condition="$vo == $row.app"}selected{/if}>{$vo|htmlentities}</option>
+                    {/volist}
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 类型</label>
+            <div class="layui-input-block">
+                <input type="radio" name="type" value="0" title="目录" {if condition="$row.type == 0"}checked{/if}>
+                <input type="radio" name="type" value="1" title="页面菜单" {if condition="$row.type == 1"}checked{/if}>
+                <input type="radio" name="type" value="2" title="按钮" {if condition="$row.type == 2"}checked{/if}>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 菜单名称</label>
+            <div class="layui-input-block">
+                <input type="text" name="title" value="{$row.title|htmlentities}" autocomplete="off" class="layui-input" lay-verify="required" maxlength="50">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">图标</label>
+            <div class="layui-input-inline" style="width:220px">
+                <input type="text" name="icon" id="fa-icon" value="{$row.icon|htmlentities}" autocomplete="off" class="layui-input">
+            </div>
+            <div class="layui-input-inline" style="width:170px">
+                <select id="fa-icon-preset" lay-filter="fa-icon-preset">
+                    <option value="">选择常用图标</option>
+                    <option value="layui-icon-home">首页</option>
+                    <option value="layui-icon-set">设置</option>
+                    <option value="layui-icon-user">用户</option>
+                    <option value="layui-icon-userface">角色</option>
+                    <option value="layui-icon-app">应用</option>
+                    <option value="layui-icon-file">文件</option>
+                    <option value="layui-icon-log">日志</option>
+                    <option value="layui-icon-pic">图片</option>
+                    <option value="layui-icon-recycle">回收站</option>
+                    <option value="layui-icon-auz">权限</option>
+                    <option value="layui-icon-list">列表</option>
+                    <option value="layui-icon-diamond">字典</option>
+                </select>
+            </div>
+            <div class="layui-input-inline" style="width:60px">
+                <i class="layui-icon {$row.icon|htmlentities}" id="fa-icon-preview"></i>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">访问地址</label>
+            <div class="layui-input-block">
+                <input type="text" name="url" value="{$row.url|htmlentities}" autocomplete="off" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">绑定节点</label>
+            <div class="layui-input-block">
+                <select name="node_sign" id="fa-node-sign" lay-search>
+                    <option value="">不绑定</option>
+                    {volist name="nodes" id="vo"}
+                    <option value="{$vo.sign|htmlentities}" {if condition="$vo.sign == $row.node_sign"}selected{/if}>{$vo.title|htmlentities}</option>
+                    {/volist}
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">排序</label>
+            <div class="layui-input-block">
+                <input type="number" name="sort" value="{$row.sort}" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">打开方式</label>
+            <div class="layui-input-block">
+                <input type="radio" name="target" value="0" title="当前窗口" {if condition="$row.target == 0"}checked{/if}>
+                <input type="radio" name="target" value="1" title="新窗口" {if condition="$row.target == 1"}checked{/if}>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">状态</label>
+            <div class="layui-input-block">
+                <input type="checkbox" name="status" value="1" lay-skin="switch" lay-text="显示|隐藏" {if condition="$row.status == 1"}checked{/if}>
+            </div>
+        </div>
+        <input type="hidden" name="__token__" value="{$csrf_token}">
+        <div class="layui-form-item fa-form-action">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-submit"><i class="layui-icon layui-icon-ok"></i> 保存</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+</div>

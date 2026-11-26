@@ -1,0 +1,51 @@
+<!--
+    编辑节点（仅名称/模块/状态可改，标识由代码扫描决定）
+    提交地址：/admin/node/edit
+-->
+<div class="fa-block">
+    <form class="layui-form" id="fa-form" lay-filter="fa-form">
+        <input type="hidden" name="id" value="{$row.id}">
+        <div class="layui-form-item">
+            <label class="layui-form-label">节点标识</label>
+            <div class="layui-input-block">
+                <div class="layui-form-mid layui-code">{$row.sign|htmlentities}</div>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">所属应用</label>
+            <div class="layui-input-block">
+                <div class="layui-form-mid layui-word-aux">{$row.app|htmlentities} / {$row.controller|htmlentities} / {$row.action|htmlentities}</div>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 节点名称</label>
+            <div class="layui-input-block">
+                <input type="text" name="title" value="{$row.title|htmlentities}" autocomplete="off" class="layui-input" lay-verify="required" maxlength="100">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">模块分组</label>
+            <div class="layui-input-block">
+                <input type="text" name="module" value="{$row.module|htmlentities}" autocomplete="off" class="layui-input" placeholder="用于角色授权时的分组显示" maxlength="50">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">是否菜单</label>
+            <div class="layui-input-block">
+                <div class="layui-form-mid layui-word-aux">{if condition="$row.is_menu == 1"}已绑定菜单{else/}未绑定菜单{/if}</div>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">状态</label>
+            <div class="layui-input-block">
+                <input type="checkbox" name="status" value="1" lay-skin="switch" lay-text="启用|失效" {if condition="$row.status == 1"}checked{/if}>
+            </div>
+        </div>
+        <input type="hidden" name="__token__" value="{$csrf_token}">
+        <div class="layui-form-item fa-form-action">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-submit"><i class="layui-icon layui-icon-ok"></i> 保存</button>
+            </div>
+        </div>
+    </form>
+</div>

@@ -1,0 +1,77 @@
+<!--
+    系统配置（左侧分组导航 + 右侧动态表单）
+    提交地址：/admin/config/save　携带 group=当前分组
+-->
+<div class="fa-block">
+    <div class="layui-row layui-col-space12">
+        <div class="layui-col-md2 fa-config-nav">
+            <ul class="fa-nav-list" id="fa-config-nav">
+                {volist name="groups" id="vo"}
+                <li class="{if condition="$vo.code == $group"}fa-nav-active{/if}">
+                    <a href="/admin/config/index?group={$vo.code|htmlentities}">
+                        {$vo.name|htmlentities}
+                        <span class="fa-nav-count">{$vo.count}</span>
+                    </a>
+                </li>
+                {/volist}
+            </ul>
+            <div class="fa-nav-tools">
+                <button type="button" class="layui-btn layui-btn-xs layui-btn-primary" data-auth="admin/config/group" data-fa-open="/admin/config/group">分组管理</button>
+                <button type="button" class="layui-btn layui-btn-xs layui-btn-primary" data-auth="admin/config/add" data-fa-open="/admin/config/add">新增配置项</button>
+            </div>
+        </div>
+
+        <div class="layui-col-md10">
+            <form class="layui-form" id="fa-form" lay-filter="fa-form">
+                <input type="hidden" name="group" value="{$group|htmlentities}">
+                <input type="hidden" name="__token__" value="{$csrf_token}">
+                {volist name="items" id="item"}
+                <div class="layui-form-item">
+                    <label class="layui-form-label">{$item.title|htmlentities}</label>
+                    <div class="layui-input-block">
+                        {if condition="$item.type == 'textarea'"}
+                        <textarea name="{$item.code|htmlentities}" class="layui-textarea" placeholder="{$item.tip|htmlentities}">{$item.value|htmlentities}</textarea>
+                        {elseif condition="$item.type == 'number'"/}
+                        <input type="number" name="{$item.code|htmlentities}" value="{$item.value|htmlentities}" class="layui-input" placeholder="{$item.tip|htmlentities}">
+                        {elseif condition="$item.type == 'switch'"/}
+                        <input type="checkbox" name="{$item.code|htmlentities}" value="1" lay-skin="switch" lay-text="开启|关闭" {if condition="$item.value == 1 || $item.value == 'true'"}checked{/if}>
+                        {elseif condition="$item.type == 'select'"/}
+                        <select name="{$item.code|htmlentities}">
+                            <option value="">请选择</option>
+                            {volist name="item.options_arr" id="opt"}
+                            <option value="{$opt|htmlentities}" {if condition="$opt == $item.value_raw"}selected{/if}>{$opt|htmlentities}</option>
+                            {/volist}
+                        </select>
+                        {elseif condition="$item.type == 'image'"/}
+                        <div class="fa-upload-line">
+                            <input type="text" name="{$item.code|htmlentities}" value="{$item.value|htmlentities}" class="layui-input" placeholder="{$item.tip|htmlentities}">
+                            <button type="button" class="layui-btn layui-btn-primary" data-fa-choose="input">选择图片</button>
+                        </div>
+                        {elseif condition="$item.type == 'file'"/}
+                        <div class="fa-upload-line">
+                            <input type="text" name="{$item.code|htmlentities}" value="{$item.value|htmlentities}" class="layui-input" placeholder="{$item.tip|htmlentities}">
+                            <button type="button" class="layui-btn layui-btn-primary" data-fa-choose="file">选择文件</button>
+                        </div>
+                        {elseif condition="$item.type == 'secret'"/}
+                        <input type="password" name="{$item.code|htmlentities}" value="" autocomplete="new-password" class="layui-input" placeholder="已加密存储，留空表示不修改">
+                        {else/}
+                        <input type="text" name="{$item.code|htmlentities}" value="{$item.value|htmlentities}" class="layui-input" placeholder="{$item.tip|htmlentities}">
+                        {/if}
+                        {if condition="$item.tip"}<div class="layui-form-mid layui-word-aux fa-tip-inline">{$item.tip|htmlentities}</div>{/if}
+                        <div class="layui-form-mid layui-word-aux">标识：{$item.code|htmlentities}</div>
+                    </div>
+                </div>
+                {/volist}
+                {empty name="items"}
+                <div class="fa-empty-block">当前分组还没有配置项，可点击“新增配置项”创建。</div>
+                {/empty}
+                <div class="layui-form-item fa-form-action">
+                    <div class="layui-input-block">
+                        <button type="button" class="layui-btn" lay-submit lay-filter="fa-submit"><i class="layui-icon layui-icon-ok"></i> 保存配置</button>
+                        <button type="button" class="layui-btn layui-btn-primary" id="fa-clear-cache">清理配置缓存</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

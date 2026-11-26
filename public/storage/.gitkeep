@@ -1,0 +1,2 @@
+# 占位文件：保证 public/storage 目录随仓库存在
+# 实际上传目录 public/storage/uploads/{app}/{module}/{Ymd}/ 由运行时自动创建

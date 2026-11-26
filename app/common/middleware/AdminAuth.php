@@ -1,0 +1,138 @@
+<?php
+// +----------------------------------------------------------------------
+// | FreeAdmin 后台登录校验中间件
+// +----------------------------------------------------------------------
+
+declare(strict_types=1);
+
+namespace app\common\middleware;
+
+use app\common\library\Node;
+use app\common\service\AdminService;
+use Closure;
+use think\facade\Config;
+use think\facade\Session;
+use think\Response;
+
+/**
+ * 后台登录校验
+ * 规则：
+ * 1) 免登录白名单（登录页、验证码、退出）直接放行
+ * 2) 无登录态：AJAX/JSON 请求返回 401 JSON，页面请求 302 跳登录页
+ * 3) 空闲超时：超过 freeadmin.admin.session_expire 未活动则销毁会话并要求重新登录
+ * 4) 锁屏状态：除解锁接口外一律跳锁屏页
+ * 5) IP 白名单：管理员配置了 ip_whitelist 时，所有后台请求都校验来源 IP
+ */
+class AdminAuth
+{
+    /**
+     * 免登录的节点（app/controller/action 小写）
+     */
+    protected array $noNeedLogin = [
+        'admin/login/index',
+        'admin/login/captcha',
+        'admin/login/dologin',
+    ];
+
+    /**
+     * @param \think\Request $request
+     * @param Closure        $next
+     * @return Response
+     */
+    public function handle($request, Closure $next): Response
+    {
+        $sign = $this->sign($request);
+
+        // 1) 免登录白名单
+        if (in_array($sign, $this->noNeedLogin, true)) {
+            return $next($request);
+        }
+
+        $admin = Session::get('admin');
+        if (empty($admin) || empty($admin['id'])) {
+            return $this->unauthorized($request, '登录状态已失效，请重新登录');
+        }
+
+        // 2) 空闲超时检测
+        $expire = (int) Config::get('freeadmin.admin.session_expire', 7200);
+        if ($expire > 0 && !empty($admin['login_time']) && (time() - (int) $admin['login_time']) > $expire) {
+            Session::delete('admin');
+            return $this->unauthorized($request, '登录已超时，请重新登录');
+        }
+
+        // 3) IP 白名单校验（支持 192.168.1.* 前缀通配）
+        $white = trim((string) ($admin['ip_whitelist'] ?? ''));
+        if ($white !== '') {
+            $list  = array_filter(array_map('trim', explode(',', $white)));
+            $ip    = (string) $request->ip();
+            $allow = false;
+            foreach ($list as $rule) {
+                if ($rule === $ip) {
+                    $allow = true;
+                    break;
+                }
+                if (str_ends_with($rule, '*') && str_starts_with($ip, rtrim($rule, '*'))) {
+                    $allow = true;
+                    break;
+                }
+            }
+            if (!$allow) {
+                return $this->unauthorized($request, '当前 IP（' . $ip . '）不在允许登录范围内', 403);
+            }
+        }
+
+        // 4) 锁屏拦截：仅允许解锁、退出、首页框架接口
+        if ((int) Session::get('admin_lock', 0) === 1 && $sign !== 'admin/login/unlock' && $sign !== 'admin/login/logout') {
+            if ($this->isJsonWant($request)) {
+                return json(['code' => 423, 'msg' => '界面已锁定，请解锁后继续操作']);
+            }
+            return redirect('/admin/login/lock');
+        }
+
+        // 5) 账号状态复核（管理员被禁用后立即失效）
+        if (!AdminService::checkAlive((int) $admin['id'])) {
+            Session::delete('admin');
+            return $this->unauthorized($request, '账号已被禁用，请联系管理员');
+        }
+
+        return $next($request);
+    }
+
+    /**
+     * 当前请求的节点标识：app/controller/action，与节点扫描时的 sign 保持完全一致
+     * @param \think\Request $request
+     * @return string
+     */
+    protected function sign($request): string
+    {
+        // 中间件阶段尚未完成控制器调度，由 Node::locate 从 pathinfo 兜底推导
+        return Node::locate($request)['sign'];
+    }
+
+    /**
+     * 未授权响应
+     * @param \think\Request $request
+     * @param string         $msg
+     * @param int            $code
+     * @return Response
+     */
+    protected function unauthorized($request, string $msg, int $code = 401): Response
+    {
+        if ($this->isJsonWant($request)) {
+            return json(['code' => $code, 'msg' => $msg, 'data' => ['login_url' => Config::get('freeadmin.admin.login_url')]])->code(401);
+        }
+        return redirect((string) Config::get('freeadmin.admin.login_url'));
+    }
+
+    /**
+     * 是否期望 JSON 响应（AJAX / JSON 头 / API 应用）
+     * @param \think\Request $request
+     * @return bool
+     */
+    protected function isJsonWant($request): bool
+    {
+        return $request->isAjax()
+            || fa_is_json_body($request)
+            || str_contains((string) $request->header('accept', ''), 'application/json');
+    }
+}

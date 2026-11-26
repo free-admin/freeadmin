@@ -1,0 +1,1075 @@
+/*
+ +----------------------------------------------------------------------
+ | FreeAdmin 全局样式
+ | 依赖：/static/layui/css/layui.css，layout.css 由本文件第一行引入
+ | 规范：卡片圆角 4px、内容间距 16px、表头浅灰底、表格行高 42px、按钮统一尺寸
+ +----------------------------------------------------------------------
+ */
+@import url("layout.css");
+
+:root {
+    --fa-primary: #1e9fff;
+    --fa-bg: #f2f4f7;
+    --fa-radius: 4px;
+    --fa-gap: 16px;
+    --fa-side-w: 220px;
+    --fa-side-mini-w: 60px;
+    --fa-rail-w: 64px;
+    --fa-topbar-h: 58px;
+    --fa-header-h: 50px;
+    --fa-head-bg: #2f3a4b;
+    --fa-head-text: #ffffff;
+    --fa-side-bg: #2f3a4b;
+    --fa-side-text: rgba(255, 255, 255, .78);
+    --fa-side-hover: rgba(255, 255, 255, .08);
+}
+
+/* ======================== 主题配色（4 套） ======================== */
+body.fa-theme-default {
+    --fa-primary: #1e9fff;
+    --fa-head-bg: #2f3a4b;
+    --fa-side-bg: #2f3a4b;
+}
+
+body.fa-theme-dark {
+    --fa-primary: #5f6b7a;
+    --fa-head-bg: #23262e;
+    --fa-side-bg: #23262e;
+    --fa-bg: #f4f5f7;
+}
+
+body.fa-theme-blue {
+    --fa-primary: #2b85e4;
+    --fa-head-bg: #1a5fa8;
+    --fa-side-bg: #1b395f;
+}
+
+body.fa-theme-green {
+    --fa-primary: #16b777;
+    --fa-head-bg: #1f7a55;
+    --fa-side-bg: #17533c;
+}
+
+/* ---------------- 侧边栏主题（覆盖主题自带的侧栏配色，优先级高于 fa-theme-*） ---------------- */
+/* default：跟随整体主题，不做覆盖 */
+body.fa-sidebar-dark {
+    --fa-side-bg: #23262e;
+    --fa-side-text: rgba(255, 255, 255, .78);
+    --fa-side-hover: rgba(255, 255, 255, .08);
+}
+
+body.fa-sidebar-blue {
+    --fa-side-bg: #1b395f;
+    --fa-side-text: rgba(255, 255, 255, .8);
+    --fa-side-hover: rgba(255, 255, 255, .1);
+}
+
+body.fa-sidebar-green {
+    --fa-side-bg: #17533c;
+    --fa-side-text: rgba(255, 255, 255, .8);
+    --fa-side-hover: rgba(255, 255, 255, .1);
+}
+
+body.fa-sidebar-light {
+    --fa-side-bg: #ffffff;
+    --fa-side-text: #555555;
+    --fa-side-hover: rgba(30, 159, 255, .08);
+}
+
+/* ======================== 基础 ======================== */
+body {
+    background: var(--fa-bg);
+}
+
+a {
+    text-decoration: none;
+}
+
+.layui-btn,
+.layui-input,
+.layui-select,
+.layui-textarea {
+    border-radius: var(--fa-radius);
+}
+
+.layui-btn {
+    height: 32px;
+    line-height: 32px;
+    padding: 0 14px;
+}
+
+.layui-btn-sm {
+    height: 28px;
+    line-height: 28px;
+    padding: 0 10px;
+}
+
+/* ======================== 独立页面（iframe 内） ======================== */
+body.fa-page-body {
+    margin: 0;
+    padding: 0;
+    background: var(--fa-bg);
+    font-family: "Helvetica Neue", Helvetica, "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    font-size: 14px;
+    color: #333;
+}
+
+.fa-page-wrap {
+    padding: var(--fa-gap);
+    box-sizing: border-box;
+}
+
+.fa-block {
+    position: relative;
+    background: #fff;
+    border-radius: var(--fa-radius);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .04);
+    padding: var(--fa-gap);
+    box-sizing: border-box;
+}
+
+.fa-block + .fa-block {
+    margin-top: var(--fa-gap);
+}
+
+/* ======================== 搜索表单 ======================== */
+.fa-search-form {
+    padding: 4px 0 0;
+    margin-bottom: 4px;
+    border-bottom: 1px dashed #eef0f3;
+}
+
+.fa-search-form .layui-form-item {
+    margin-bottom: 12px;
+}
+
+.fa-search-form .layui-form-label {
+    width: 76px;
+    padding: 9px 8px 9px 0;
+    text-align: right;
+}
+
+.fa-search-form .layui-input-inline {
+    margin-right: 4px;
+}
+
+.fa-search-form .layui-input,
+.fa-search-form .layui-select {
+    height: 32px;
+}
+
+/* ======================== 工具栏 ======================== */
+.fa-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 12px;
+}
+
+.fa-toolbar .layui-btn {
+    margin: 0;
+}
+
+.fa-toolbar-right {
+    margin-left: auto;
+}
+
+/* ======================== 表格 ======================== */
+.layui-table-cell {
+    height: 42px;
+    line-height: 42px;
+}
+
+.layui-table thead tr,
+.layui-table-view .layui-table-header {
+    background: #fafafa;
+}
+
+.layui-table th {
+    background: #fafafa !important;
+    font-weight: 600;
+    color: #4c5361;
+}
+
+.layui-table-view[lay-size="normal"] .layui-table-body tr td:last-child .layui-table-cell {
+    width: auto;
+}
+
+.fa-table-thumb {
+    width: 30px;
+    height: 30px;
+    border-radius: 2px;
+    object-fit: cover;
+    cursor: pointer;
+    vertical-align: middle;
+    background: #f2f2f2;
+}
+
+.fa-table-thumbs {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    vertical-align: middle;
+}
+
+.fa-table-more {
+    font-size: 12px;
+    color: #999;
+    margin-left: 4px;
+}
+
+.fa-table-link {
+    color: var(--fa-primary);
+    cursor: pointer;
+}
+
+.fa-cell-input {
+    height: 28px;
+    line-height: 28px;
+    width: 100%;
+    padding: 0 6px;
+    border: 1px solid var(--fa-primary);
+    border-radius: 2px;
+    box-sizing: border-box;
+}
+
+/* ======================== 面板 / 控制台 ======================== */
+.fa-panel {
+    background: #fff;
+    border-radius: var(--fa-radius);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .04);
+    overflow: hidden;
+}
+
+.fa-panel + .fa-panel {
+    margin-top: var(--fa-gap);
+}
+
+.fa-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 42px;
+    padding: 0 14px;
+    font-weight: 600;
+    color: #4c5361;
+    border-bottom: 1px solid #eef0f3;
+    background: #fcfcfd;
+}
+
+.fa-panel-body {
+    padding: 10px 14px 14px;
+}
+
+.fa-stat {
+    display: flex;
+    align-items: center;
+    padding: 16px;
+    margin-bottom: var(--fa-gap);
+    background: #fff;
+    border-radius: var(--fa-radius);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .04);
+}
+
+.fa-stat-hand {
+    cursor: pointer;
+    transition: box-shadow .2s, transform .2s;
+}
+
+.fa-stat-hand:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, .12);
+}
+
+.fa-stat-icon {
+    font-size: 30px;
+    width: 52px;
+    height: 52px;
+    line-height: 52px;
+    text-align: center;
+    border-radius: 50%;
+    margin-right: 12px;
+    color: #fff;
+    flex: 0 0 auto;
+}
+
+.fa-stat-blue .fa-stat-icon,
+.fa-stat-blue {
+    color: inherit;
+}
+
+.fa-stat-icon.fa-stat-blue {
+    background: #1e9fff;
+}
+
+.fa-stat-icon.fa-stat-green {
+    background: #16b777;
+}
+
+.fa-stat-icon.fa-stat-orange {
+    background: #ff9f36;
+}
+
+.fa-stat-icon.fa-stat-red {
+    background: #ff5722;
+}
+
+.fa-stat-body {
+    min-width: 0;
+}
+
+.fa-stat-value {
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 28px;
+    color: #333;
+}
+
+.fa-stat-label {
+    font-size: 12px;
+    color: #999;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fa-mini-table,
+.fa-env-table,
+.fa-info-table {
+    margin: 0;
+}
+
+.fa-mini-table td,
+.fa-mini-table th,
+.fa-env-table td,
+.fa-env-table th,
+.fa-info-table td,
+.fa-info-table th {
+    padding: 6px 10px !important;
+    font-size: 13px;
+}
+
+.fa-info-table th {
+    width: 140px;
+    font-weight: 600;
+    color: #666;
+    background: #fafafa;
+}
+
+.fa-code-block {
+    margin: 0;
+    padding: 12px 14px;
+    max-height: 300px;
+    overflow: auto;
+    background: #f5f7fa;
+    border: 1px solid #e6e6e6;
+    border-radius: var(--fa-radius);
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    font-size: 12px;
+    line-height: 20px;
+    color: #555;
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+
+.fa-empty,
+.fa-empty-block {
+    padding: 24px;
+    text-align: center;
+    color: #999;
+    font-size: 13px;
+}
+
+.layui-table tbody tr td.fa-empty {
+    text-align: center;
+    color: #999;
+}
+
+/* ======================== 表单 ======================== */
+.fa-form-action {
+    margin-top: 6px;
+    padding-top: 14px;
+    border-top: 1px dashed #eef0f3;
+}
+
+.fa-required {
+    color: #ff5722;
+    margin-right: 2px;
+    font-weight: 600;
+}
+
+.layui-code {
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    font-size: 13px;
+    color: #666;
+    background: #f5f7fa;
+    padding: 2px 6px;
+    border-radius: 3px;
+    display: inline-block;
+    line-height: 20px;
+}
+
+.fa-form-error {
+    display: none;
+    margin: 0 0 14px;
+    padding: 9px 12px;
+    font-size: 13px;
+    color: #d9534f;
+    background: #fdf1f0;
+    border: 1px solid #f7d5d2;
+    border-radius: var(--fa-radius);
+}
+
+.fa-form-tip {
+    margin: -6px 0 12px;
+    font-size: 12px;
+    color: #999;
+}
+
+.fa-tip-inline {
+    display: block;
+    font-size: 12px;
+    color: #999;
+    line-height: 20px;
+    white-space: normal;
+}
+
+/* ======================== 上传行 ======================== */
+.fa-upload-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.fa-upload-line .layui-input {
+    flex: 1 1 auto;
+}
+
+.fa-upload-line .layui-btn {
+    flex: 0 0 auto;
+}
+
+.fa-upload-preview {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.fa-upload-preview img {
+    width: 60px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: var(--fa-radius);
+    border: 1px solid #e6e6e6;
+    cursor: pointer;
+}
+
+.fa-upload-images {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.fa-upload-images .fa-image-item {
+    position: relative;
+    width: 76px;
+    height: 76px;
+    border: 1px solid #e6e6e6;
+    border-radius: var(--fa-radius);
+    overflow: hidden;
+    cursor: move;
+}
+
+.fa-upload-images .fa-image-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.fa-upload-images .fa-image-del {
+    position: absolute;
+    right: 2px;
+    top: 2px;
+    width: 18px;
+    height: 18px;
+    line-height: 16px;
+    text-align: center;
+    font-size: 12px;
+    color: #fff;
+    background: rgba(0, 0, 0, .5);
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.fa-upload-images .fa-image-item.fa-image-on {
+    border-color: var(--fa-primary);
+    box-shadow: 0 0 0 2px rgba(30, 159, 255, .2);
+}
+
+/* 上传选择弹窗 */
+.fa-upload-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-height: 180px;
+    max-height: 360px;
+    overflow-y: auto;
+    padding: 4px;
+}
+
+.fa-upload-item {
+    position: relative;
+    width: 96px;
+    height: 96px;
+    border: 1px solid #eee;
+    border-radius: var(--fa-radius);
+    overflow: hidden;
+    cursor: pointer;
+    background: #fafafa;
+}
+
+.fa-upload-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.fa-upload-item .fa-file-name {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 2px 4px;
+    font-size: 11px;
+    line-height: 16px;
+    color: #fff;
+    background: rgba(0, 0, 0, .45);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fa-upload-item.fa-upload-on {
+    border-color: var(--fa-primary);
+    box-shadow: 0 0 0 2px rgba(30, 159, 255, .25);
+}
+
+.fa-upload-item.fa-upload-on:after {
+    content: "\e605";
+    position: absolute;
+    right: 2px;
+    top: 2px;
+    font-family: "layui-icon";
+    font-size: 14px;
+    color: var(--fa-primary);
+    background: #fff;
+    border-radius: 50%;
+}
+
+/* ======================== 附件选择器 ======================== */
+.fa-chooser {
+    display: flex;
+    flex-direction: column;
+    min-height: 420px;
+}
+
+.fa-chooser-head {
+    padding-bottom: 10px;
+    border-bottom: 1px dashed #eef0f3;
+}
+
+.fa-chooser-search .layui-form-item {
+    margin-bottom: 0;
+}
+
+.fa-chooser-body {
+    flex: 1 1 auto;
+    padding: 12px 0;
+    overflow-y: auto;
+}
+
+.fa-chooser-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed #eef0f3;
+}
+
+.fa-chooser-foot .layui-laypage {
+    margin: 0;
+}
+
+/* 选择器内非图片附件的占位图标 */
+.fa-chooser-file {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    font-size: 30px;
+    color: #8a8a8a;
+    background: #f2f4f7;
+}
+
+.fa-chooser-foot .layui-btn {
+    margin-left: auto;
+}
+
+/* ======================== 树 ======================== */
+.fa-tree-box {
+    min-height: 200px;
+    max-height: 480px;
+    overflow: auto;
+    padding: 8px 4px;
+    border: 1px solid #eef0f3;
+    border-radius: var(--fa-radius);
+    background: #fcfcfd;
+}
+
+.fa-tree-box .layui-tree-entry .layui-tree-txt {
+    padding: 0 4px;
+}
+
+.fa-tree-box .layui-tree-set.fa-tree-dim > .layui-tree-entry .layui-tree-txt {
+    color: #bbb;
+}
+
+.fa-auth-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px dashed #eef0f3;
+}
+
+.fa-auth-head .layui-form-label {
+    width: 70px;
+    padding: 9px 6px 9px 0;
+    text-align: right;
+}
+
+.fa-auth-role {
+    margin-left: auto;
+    color: #666;
+}
+
+/* ======================== 配置页左侧导航 ======================== */
+.fa-config-nav .fa-nav-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid #eef0f3;
+    border-radius: var(--fa-radius);
+    overflow: hidden;
+}
+
+.fa-config-nav .fa-nav-list li {
+    border-bottom: 1px solid #f2f4f7;
+}
+
+.fa-config-nav .fa-nav-list li:last-child {
+    border-bottom: 0;
+}
+
+.fa-config-nav .fa-nav-list a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    font-size: 13px;
+    color: #555;
+}
+
+.fa-config-nav .fa-nav-list a:hover {
+    background: #f7f9fb;
+    color: var(--fa-primary);
+}
+
+.fa-config-nav li.fa-nav-active a {
+    background: var(--fa-primary);
+    color: #fff;
+}
+
+.fa-nav-count {
+    font-size: 12px;
+    opacity: .75;
+}
+
+.fa-nav-tools {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.fa-nav-tools .layui-btn {
+    margin: 0;
+    width: 100%;
+}
+
+/* ======================== 个人中心 ======================== */
+.fa-profile-tab > .layui-tab-content {
+    padding: 16px 6px;
+}
+
+.fa-profile-auth {
+    padding: 4px 0;
+}
+
+.fa-node-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+    max-height: 320px;
+    overflow-y: auto;
+}
+
+.fa-node-list span {
+    display: inline-block;
+    padding: 2px 8px;
+    font-size: 12px;
+    color: #5c6b7a;
+    background: #f2f4f7;
+    border-radius: 2px;
+    font-family: Consolas, Monaco, monospace;
+}
+
+/* ======================== 字典 ======================== */
+.fa-dict-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 10px;
+    margin-bottom: 4px;
+    border-bottom: 1px dashed #eef0f3;
+}
+
+.fa-dict-name {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.fa-dict-code {
+    font-size: 12px;
+    color: #666;
+    background: #f2f4f7;
+    padding: 2px 6px;
+    border-radius: 2px;
+}
+
+/* ======================== 布局设置卡片 ======================== */
+.fa-layout-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.fa-layout-card {
+    position: relative;
+    width: 172px;
+    padding: 12px;
+    border: 1px solid #e6e8eb;
+    border-radius: var(--fa-radius);
+    background: #fcfcfd;
+    cursor: pointer;
+    transition: all .15s;
+}
+
+.fa-layout-card:hover {
+    border-color: var(--fa-primary);
+}
+
+.fa-layout-card .layui-form-radio {
+    display: none;
+}
+
+.fa-layout-card-name {
+    display: block;
+    font-size: 13px;
+    color: #444;
+    line-height: 20px;
+}
+
+.fa-layout-card-key {
+    display: block;
+    font-size: 12px;
+    color: #aab0b8;
+    font-family: Consolas, Monaco, monospace;
+}
+
+.fa-layout-card.fa-layout-card-on {
+    border-color: var(--fa-primary);
+    background: rgba(30, 159, 255, .06);
+    box-shadow: 0 0 0 2px rgba(30, 159, 255, .12);
+}
+
+.fa-layout-card.fa-layout-card-on .fa-layout-card-name {
+    color: var(--fa-primary);
+    font-weight: 600;
+}
+
+.fa-layout-card.fa-layout-card-on:after {
+    content: "";
+    position: absolute;
+    right: 8px;
+    top: 8px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--fa-primary);
+}
+
+/* ======================== 登录页 ========================
+   登录页不引用本文件：每种风格是一份独立模板 app/admin/view/login/{style}.html，
+   样式与交互全部内联在模板内，互不共享、互不影响。
+   ================================ */
+
+/* ======================== 锁屏页 ======================== */
+body.fa-lock-body {
+    margin: 0;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(47, 58, 75, .92);
+}
+
+.fa-lock-box {
+    width: 320px;
+    padding: 32px 28px;
+    text-align: center;
+    background: #fff;
+    border-radius: 6px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .3);
+}
+
+.fa-lock-avatar img {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #eee;
+}
+
+.fa-lock-avatar .layui-icon {
+    font-size: 56px;
+    color: #c2c8d1;
+}
+
+.fa-lock-name {
+    margin: 12px 0 4px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.fa-lock-tip {
+    margin-bottom: 18px;
+    font-size: 12px;
+    color: #999;
+}
+
+.fa-lock-box .layui-input {
+    text-align: center;
+}
+
+.fa-lock-logout {
+    display: inline-block;
+    margin-top: 14px;
+    font-size: 12px;
+    color: #999;
+}
+
+.fa-lock-logout:hover {
+    color: var(--fa-primary);
+}
+
+/* ======================== 通用辅助 ======================== */
+.fa-hide {
+    display: none !important;
+}
+
+.fa-text-ellipsis {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.layui-badge.fa-tag-danger {
+    background-color: #ff5722 !important;
+}
+
+.layui-badge.fa-tag-success {
+    background-color: #16b777 !important;
+}
+
+.layui-badge.fa-tag-info {
+    background-color: #1e9fff !important;
+}
+
+.layui-badge.fa-tag-primary {
+    background-color: #2b85e4 !important;
+}
+
+.layui-badge.fa-tag-normal {
+    color: #666 !important;
+    background-color: #eee !important;
+}
+
+/* 表格行内标签 */
+.fa-tag {
+    display: inline-block;
+    padding: 1px 8px;
+    font-size: 12px;
+    line-height: 20px;
+    border-radius: 2px;
+    background: #f2f4f7;
+    color: #666;
+}
+
+/* 加载遮罩 */
+.fa-loading {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, .6);
+    color: #999;
+    z-index: 500;
+}
+
+/* ======================== 表格可点击状态徽章 ======================== */
+/* FA.table 的 switch 列渲染为 <a class="layui-badge fa-status">，点击触发 fa-status 事件 */
+.fa-status {
+    display: inline-block;
+    padding: 0 10px;
+    height: 22px;
+    line-height: 22px;
+    font-size: 12px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.fa-status:hover {
+    opacity: .82;
+    color: #fff;
+}
+
+/* ======================== 弹层内联表单（FA.modal.prompt） ======================== */
+.fa-modal-form {
+    padding: 4px 2px 0;
+}
+
+.fa-modal-form .layui-form-item:last-child {
+    margin-bottom: 4px;
+}
+
+.fa-modal-form .layui-form-label {
+    width: 84px;
+    padding: 9px 6px 9px 0;
+    text-align: right;
+}
+
+.fa-modal-form .layui-input-block {
+    margin-left: 90px;
+    min-height: 34px;
+}
+
+/* ======================== 上传控件补充 ======================== */
+/* 真实 input 只做文件选择触发，不参与布局 */
+.fa-upload-input {
+    display: none;
+}
+
+.fa-upload-btn {
+    margin: 0;
+}
+
+/* 单图预览：仅需定位移除按钮，尺寸与边沿用原有 .fa-upload-preview 规则 */
+.fa-upload-preview {
+    position: relative;
+}
+
+.fa-upload-del {
+    position: absolute;
+    right: -7px;
+    top: -7px;
+    width: 18px;
+    height: 18px;
+    line-height: 18px;
+    text-align: center;
+    font-size: 12px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, .55);
+    color: #fff;
+    cursor: pointer;
+    z-index: 3;
+}
+
+.fa-upload-del:hover {
+    background: #ff5722;
+}
+
+/* 多图新增占位格 */
+.fa-upload-images .fa-image-item.fa-image-add {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-style: dashed;
+    border-color: #d2d5db;
+    color: #999;
+    cursor: pointer;
+    background: #fafbfc;
+}
+
+.fa-upload-images .fa-image-item.fa-image-add .layui-icon {
+    font-size: 20px;
+}
+
+.fa-upload-images .fa-image-item.fa-image-add:hover {
+    border-color: var(--fa-primary);
+    color: var(--fa-primary);
+}
+
+/* 文件上传（单文件） */
+.fa-upload-file {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 13px;
+    color: #666;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fa-upload-file .fa-table-link {
+    margin-right: 6px;
+}
+
+.fa-upload-file .layui-word-aux {
+    color: #bbb;
+}
+
+/* ======================== 响应式 ======================== */
+@media (max-width: 1366px) {
+    :root {
+        --fa-side-w: 200px;
+    }
+}
+
+@media (max-width: 1024px) {
+    .fa-layout-cards .fa-layout-card {
+        width: 148px;
+    }
+}

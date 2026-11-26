@@ -1,0 +1,44 @@
+<!--
+    角色列表页
+    脚本：public/static/js/admin/role.js
+-->
+<div class="fa-block">
+    <form class="layui-form fa-search-form" id="search-form" lay-filter="search-form">
+        <div class="layui-form-item">
+            <div class="layui-inline">
+                <label class="layui-form-label">角色名称</label>
+                <div class="layui-input-inline" style="width:160px">
+                    <input type="text" name="name" class="layui-input" placeholder="请输入角色名称" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">状态</label>
+                <div class="layui-input-inline" style="width:110px">
+                    <select name="status" allow-clear>
+                        <option value="">全部</option>
+                        <option value="1">启用</option>
+                        <option value="0">禁用</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-inline">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-search"><i class="layui-icon layui-icon-search"></i> 查询</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="fa-toolbar" id="toolbar">
+        <button type="button" class="layui-btn layui-btn-sm" data-auth="admin/role/add" data-fa-op="add">
+            <i class="layui-icon layui-icon-add-1"></i> 新增角色
+        </button>
+        <button type="button" class="layui-btn layui-btn-sm layui-btn-danger" data-auth="admin/role/delete" data-fa-op="batchDelete">
+            <i class="layui-icon layui-icon-delete"></i> 批量删除
+        </button>
+        <button type="button" class="layui-btn layui-btn-sm layui-btn-normal" data-auth="admin/role/status" data-fa-op="batchStatus">
+            <i class="layui-icon layui-icon-ok-circle"></i> 批量启用/禁用
+        </button>
+    </div>
+
+    <table class="layui-hide" id="table" lay-filter="table"></table>
+</div>

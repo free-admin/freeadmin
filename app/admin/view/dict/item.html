@@ -1,0 +1,47 @@
+<!--
+    字典项列表（按类型）
+    脚本：public/static/js/admin/dict.js
+    数据接口：/admin/dict/item?ajax=1&type_id=xxx
+-->
+<input type="hidden" id="fa-type-id" value="{$type_id}">
+<div class="fa-block">
+    <div class="fa-dict-head">
+        {if condition="$type"}
+        <span class="fa-dict-name">{$type.name|htmlentities}</span>
+        <code class="fa-dict-code">{$type.code|htmlentities}</code>
+        {if condition="$type.remark"}<span class="layui-word-aux">{$type.remark|htmlentities}</span>{/if}
+        {else/}
+        <span class="layui-word-aux">字典类型不存在或已被删除</span>
+        {/if}
+        <a href="/admin/dict/index" class="layui-btn layui-btn-xs layui-btn-primary">返回类型列表</a>
+    </div>
+
+    <form class="layui-form fa-search-form" id="search-form" lay-filter="search-form">
+        <div class="layui-form-item">
+            <div class="layui-inline">
+                <label class="layui-form-label">关键字</label>
+                <div class="layui-input-inline" style="width:180px">
+                    <input type="text" name="keyword" class="layui-input" placeholder="显示文本或存储值" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-search"><i class="layui-icon layui-icon-search"></i> 查询</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="fa-toolbar" id="toolbar">
+        <button type="button" class="layui-btn layui-btn-sm" data-auth="admin/dict/item_add" data-fa-open="/admin/dict/item_add?type_id={$type_id}">
+            <i class="layui-icon layui-icon-add-1"></i> 新增字典项
+        </button>
+        <button type="button" class="layui-btn layui-btn-sm layui-btn-danger" data-auth="admin/dict/item_delete" data-fa-op="batchDelete">
+            <i class="layui-icon layui-icon-delete"></i> 批量删除
+        </button>
+        <button type="button" class="layui-btn layui-btn-sm layui-btn-normal" data-auth="admin/dict/item_sort" data-fa-op="saveSort">
+            <i class="layui-icon layui-icon-sort"></i> 保存排序
+        </button>
+    </div>
+
+    <table class="layui-hide" id="table" lay-filter="table"></table>
+</div>

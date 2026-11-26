@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="renderer" content="webkit">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="fa-csrf-token" content="{$csrf_token}">
+    <title>屏幕已锁定 - {$site_name|htmlentities}</title>
+    <link rel="stylesheet" href="/static/layui/css/layui.css">
+    <link rel="stylesheet" href="/static/css/freeadmin.css">
+</head>
+<body class="fa-lock-body">
+<div class="fa-lock-box">
+    <div class="fa-lock-avatar">
+        {if condition="$admin['avatar']"}<img src="{$admin.avatar|htmlentities}" alt="">{else/}<i class="layui-icon layui-icon-username"></i>{/if}
+    </div>
+    <div class="fa-lock-name">{$admin.nickname|htmlentities}</div>
+    <div class="fa-lock-tip">屏幕已锁定，请输入密码解锁</div>
+    <form class="layui-form" id="lock-form" lay-filter="lock-form" autocomplete="off">
+        <div class="layui-form-item">
+            <input type="password" name="password" placeholder="请输入登录密码" autocomplete="new-password" class="layui-input" lay-verify="required">
+        </div>
+        <input type="hidden" name="__token__" value="{$csrf_token}">
+        <div class="layui-form-item">
+            <button type="button" class="layui-btn layui-btn-fluid" lay-submit lay-filter="fa-unlock">解 锁</button>
+            <a href="/admin/login/logout" class="layui-btn layui-btn-primary layui-btn-fluid fa-lock-logout">退出重新登录</a>
+        </div>
+    </form>
+</div>
+<script src="/static/layui/layui.js"></script>
+<script>
+    layui.use(['form', 'layer'], function () {
+        var form = layui.form, layer = layui.layer, $ = layui.$;
+        form.on('submit(fa-unlock)', function (data) {
+            var load = layer.load(2);
+            $.post('/admin/login/unlock', data.field, function (res) {
+                layer.close(load);
+                if (res.code === 0) {
+                    layer.msg('已解锁', {icon: 1, time: 600}, function () {
+                        location.href = '/admin/index/index';
+                    });
+                } else {
+                    layer.msg(res.msg || '解锁失败', {icon: 2});
+                }
+            }, 'json').fail(function () {
+                layer.close(load);
+                layer.msg('请求失败，请稍后重试', {icon: 2});
+            });
+            return false;
+        });
+    });
+</script>
+</body>
+</html>

@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="renderer" content="webkit">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="fa-csrf-token" content="{$csrf_token}">
+    <title>登录 - {$site_name|htmlentities}</title>
+    <style>
+        /* ============================================================
+           风格：经典左右（split.html，独立模板，不依赖任何外部样式文件）
+           左侧品牌插画 + 右侧登录表单，参考企业后台登录页的克制排版
+           ============================================================ */
+        :root {
+            --ink: #16181d;
+            --ink-2: #4b5563;
+            --ink-3: #9aa3af;
+            --line: #e3e6eb;
+            --bg: #ffffff;
+            --art: #6f7681;
+            --mark: #6d4bff;
+            --accent: #16181d;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body { height: 100%; }
+
+        body {
+            margin: 0;
+            background: var(--bg);
+            color: var(--ink);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            font-size: 14px;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .page { display: flex; min-height: 100vh; }
+
+        /* ---------------- 左侧品牌插画 ---------------- */
+        .art {
+            position: relative;
+            flex: 0 0 52%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+            background-color: var(--art);
+            background-image:
+                linear-gradient(rgba(255, 255, 255, .07) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, .07) 1px, transparent 1px),
+                radial-gradient(120% 90% at 30% 20%, rgba(255, 255, 255, .10), transparent 60%);
+            background-size: 40px 40px, 40px 40px, 100% 100%;
+        }
+
+        .art svg { width: min(66%, 520px); height: auto; display: block; }
+
+        .art-foot {
+            position: absolute;
+            left: 44px;
+            bottom: 36px;
+            color: rgba(255, 255, 255, .82);
+        }
+
+        .art-foot b { display: block; font-size: 15px; font-weight: 600; letter-spacing: .04em; }
+
+        .art-foot span {
+            display: block;
+            margin-top: 4px;
+            font-size: 12px;
+            letter-spacing: .18em;
+            color: rgba(255, 255, 255, .62);
+        }
+
+        /* ---------------- 右侧登录区 ---------------- */
+        .panel {
+            flex: 1 1 auto;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 48px 40px 72px;
+            position: relative;
+        }
+
+        .form { width: 100%; max-width: 384px; }
+
+        .brand { display: none; align-items: center; gap: 10px; margin-bottom: 28px; }
+
+        .brand i {
+            width: 30px; height: 30px; border-radius: 9px;
+            background: var(--mark);
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+
+        .brand i::after {
+            content: ""; width: 10px; height: 10px; border-radius: 3px; background: #fff;
+        }
+
+        .brand span { font-size: 15px; font-weight: 600; }
+
+        h1 {
+            margin: 0 0 10px;
+            font-size: 27px;
+            font-weight: 700;
+            letter-spacing: .02em;
+            text-align: center;
+            color: var(--ink);
+        }
+
+        .sub {
+            margin: 0 0 38px;
+            text-align: center;
+            font-size: 13px;
+            color: var(--ink-3);
+            letter-spacing: .02em;
+        }
+
+        .field { margin-bottom: 20px; }
+
+        .field > label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--ink-2);
+        }
+
+        .box { position: relative; }
+
+        .box input {
+            width: 100%;
+            height: 46px;
+            padding: 0 14px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            background: #fff;
+            color: var(--ink);
+            font-size: 14px;
+            outline: none;
+            transition: border-color .18s ease, box-shadow .18s ease;
+        }
+
+        .box input::placeholder { color: #b6bdc7; }
+
+        .box input:focus {
+            border-color: #16181d;
+            box-shadow: 0 0 0 3px rgba(22, 24, 29, .06);
+        }
+
+        .box.has-eye input { padding-right: 46px; }
+
+        .eye {
+            position: absolute;
+            top: 50%;
+            right: 6px;
+            transform: translateY(-50%);
+            width: 34px;
+            height: 34px;
+            padding: 0;
+            border: 0;
+            background: none;
+            color: #a7aeb8;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 8px;
+        }
+
+        .eye:hover { color: var(--ink); background: #f3f4f6; }
+        .eye svg { width: 18px; height: 18px; }
+        .eye .off { display: none; }
+        .eye.is-on .on { display: none; }
+        .eye.is-on .off { display: block; }
+
+        .captcha { display: flex; gap: 10px; }
+
+        .captcha input { flex: 1 1 auto; }
+
+        .captcha img {
+            flex: 0 0 108px;
+            width: 108px;
+            height: 46px;
+            border: 1px solid var(--line);
+            border-radius: 8px;
+            cursor: pointer;
+            background: #f7f8fa;
+            object-fit: cover;
+        }
+
+        .row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            margin: 4px 0 26px;
+            font-size: 13px;
+        }
+
+        .check { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); cursor: pointer; user-select: none; }
+
+        .check input { position: absolute; opacity: 0; width: 0; height: 0; }
+
+        .check em {
+            width: 16px; height: 16px;
+            border: 1px solid #cbd1d9;
+            border-radius: 4px;
+            display: inline-block;
+            position: relative;
+            transition: all .16s ease;
+        }
+
+        .check input:checked + em { background: var(--accent); border-color: var(--accent); }
+        .check input:checked + em::after {
+            content: "";
+            position: absolute;
+            left: 4.5px; top: 1.5px;
+            width: 4px; height: 8px;
+            border: solid #fff;
+            border-width: 0 1.6px 1.6px 0;
+            transform: rotate(42deg);
+        }
+
+        .check input:focus-visible + em { box-shadow: 0 0 0 3px rgba(22, 24, 29, .12); }
+
+        .link {
+            padding: 0;
+            border: 0;
+            background: none;
+            color: var(--ink-2);
+            font-size: 13px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+
+        .link:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 3px; }
+
+        .submit {
+            width: 100%;
+            height: 46px;
+            border: 1px solid #d5d9e0;
+            border-radius: 999px;
+            background: #fff;
+            color: var(--ink);
+            font-size: 15px;
+            font-weight: 600;
+            letter-spacing: .28em;
+            text-indent: .28em;
+            cursor: pointer;
+            transition: border-color .18s ease, background .18s ease, transform .12s ease;
+        }
+
+        .submit:hover { border-color: #b9c0ca; background: #fafbfc; }
+        .submit:active { transform: translateY(1px); }
+        .submit:disabled { color: var(--ink-3); cursor: not-allowed; background: #fff; border-color: var(--line); }
+
+        .foot {
+            position: absolute;
+            left: 0; right: 0; bottom: 26px;
+            padding: 0 40px;
+            text-align: center;
+            font-size: 12px;
+            color: #aeb5bf;
+        }
+
+        .foot span + span { margin-left: 10px; }
+
+        /* ---------------- 轻提示 ---------------- */
+        .toast {
+            position: fixed;
+            left: 50%;
+            top: 26px;
+            z-index: 20;
+            max-width: min(88vw, 420px);
+            padding: 10px 18px;
+            border-radius: 10px;
+            background: #16181d;
+            color: #fff;
+            font-size: 13px;
+            line-height: 1.5;
+            box-shadow: 0 12px 30px rgba(15, 18, 24, .18);
+            opacity: 0;
+            transform: translate(-50%, -10px);
+            pointer-events: none;
+            transition: opacity .2s ease, transform .2s ease;
+        }
+
+        .toast.is-show { opacity: 1; transform: translate(-50%, 0); }
+        .toast.is-bad { background: #b42318; }
+
+        /* ---------------- 响应式 ---------------- */
+        @media (max-width: 900px) {
+            .art { display: none; }
+            .panel { padding: 56px 24px 80px; justify-content: flex-start; padding-top: 12vh; }
+            .brand { display: inline-flex; }
+            h1 { text-align: left; font-size: 24px; }
+            .sub { text-align: left; margin-bottom: 30px; }
+            .foot { position: static; margin-top: 44px; padding: 0; }
+        }
+    </style>
+</head>
+<body data-style="{$style}" data-layout="{$login_layout}">
+<div class="page">
+    <!-- 左侧：品牌插画（纯内联 SVG，无外部图片依赖） -->
+    <aside class="art" aria-label="{$site_name|htmlentities}">
+        <svg viewBox="0 0 560 480" role="img" aria-hidden="true" focusable="false">
+            <rect x="150" y="78" width="150" height="322" rx="20" fill="#6d4bff"/>
+            <circle cx="196" cy="148" r="11" fill="#ffffff"/>
+            <circle cx="251" cy="148" r="11" fill="#ffffff"/>
+            <circle cx="200" cy="150" r="5" fill="#16181d"/>
+            <circle cx="255" cy="150" r="5" fill="#16181d"/>
+
+            <rect x="300" y="168" width="106" height="232" rx="10" fill="#1b1b1e"/>
+            <circle cx="335" cy="214" r="9" fill="#ffffff"/>
+            <circle cx="376" cy="214" r="9" fill="#ffffff"/>
+            <circle cx="338" cy="216" r="4" fill="#16181d"/>
+            <circle cx="379" cy="216" r="4" fill="#16181d"/>
+
+            <path d="M70 400V332a90 90 0 0 1 180 0v68Z" fill="#f79c74"/>
+            <circle cx="140" cy="352" r="7" fill="#16181d"/>
+            <circle cx="190" cy="352" r="7" fill="#16181d"/>
+
+            <path d="M330 400V298a62 62 0 0 1 124 0v102Z" fill="#f3db55"/>
+            <circle cx="370" cy="320" r="6" fill="#16181d"/>
+            <circle cx="414" cy="320" r="6" fill="#16181d"/>
+            <path d="M356 352h72" stroke="#16181d" stroke-width="6" stroke-linecap="round"/>
+        </svg>
+        <div class="art-foot">
+            <b>{$site_name|htmlentities}</b>
+            <span>安全 · 稳定 · 高效</span>
+        </div>
+    </aside>
+
+    <!-- 右侧：登录表单 -->
+    <main class="panel">
+        <div class="form">
+            <div class="brand">
+                <i aria-hidden="true"></i>
+                <span>{$site_name|htmlentities}</span>
+            </div>
+
+            <h1>{$m_headline|htmlentities}</h1>
+            {if condition="$m_slogan"}<p class="sub">{$m_slogan|htmlentities}</p>{/if}
+
+            <form id="login-form" method="post" autocomplete="off" novalidate>
+                <div class="field">
+                    <label for="username">账号</label>
+                    <div class="box">
+                        <input type="text" id="username" name="username" placeholder="请输入账号"
+                               autocomplete="username" spellcheck="false" required>
+                    </div>
+                </div>
+
+                <div class="field">
+                    <label for="password">密码</label>
+                    <div class="box has-eye">
+                        <input type="password" id="password" name="password" placeholder="请输入密码"
+                               autocomplete="current-password" required>
+                        <button type="button" class="eye" id="eye" aria-label="显示密码" tabindex="-1">
+                            <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M1.8 12S5.2 5.4 12 5.4 22.2 12 22.2 12 18.8 18.6 12 18.6 1.8 12 1.8 12Z"/>
+                                <circle cx="12" cy="12" r="3.1"/>
+                            </svg>
+                            <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+                                 stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M2 12s3.4-6.6 10-6.6S22 12 22 12s-3.4 6.6-10 6.6S2 12 2 12Z"/>
+                                <path d="M4 4l16 16"/>
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+
+                {if condition="$need_captcha"}
+                <div class="field">
+                    <label for="captcha">验证码</label>
+                    <div class="box captcha">
+                        <input type="text" id="captcha" name="captcha" placeholder="请输入验证码"
+                               autocomplete="off" inputmode="text" maxlength="6" required>
+                        <img id="captcha-img" alt="点击刷新验证码" title="点击刷新验证码" src="">
+                    </div>
+                </div>
+                {/if}
+
+                <div class="row">
+                    <label class="check">
+                        <input type="checkbox" name="remember" value="1">
+                        <em aria-hidden="true"></em>
+                        记住账号
+                    </label>
+                    <button type="button" class="link" id="forgot">忘记密码？</button>
+                </div>
+
+                <input type="hidden" name="__token__" value="{$csrf_token}">
+                <button type="submit" class="submit" id="login-submit">登 录</button>
+            </form>
+        </div>
+
+        <div class="foot">
+            <span>{$m_copy|htmlentities}</span>
+            {if condition="$site_icp"}<span>{$site_icp|htmlentities}</span>{/if}
+        </div>
+    </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+    'use strict';
+
+    var LOGIN = {
+        captchaUrl: '/admin/login/captcha',
+        loginUrl: '/admin/login/dologin',
+        needCaptcha: {if condition="$need_captcha"}1{else/}0{/if}
+    };
+
+    var form = document.getElementById('login-form');
+    var btn = document.getElementById('login-submit');
+    var tip = document.getElementById('toast');
+    var timer = 0;
+
+    function toast(msg, bad) {
+        tip.textContent = msg;
+        tip.className = 'toast is-show' + (bad ? ' is-bad' : '');
+        clearTimeout(timer);
+        timer = setTimeout(function () { tip.className = 'toast'; }, 3200);
+    }
+
+    var capImg = document.getElementById('captcha-img');
+
+    function refreshCaptcha() {
+        if (!LOGIN.needCaptcha || !capImg) { return; }
+        fetch(LOGIN.captchaUrl, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (res && res.code === 0 && res.data && res.data.image) { capImg.src = res.data.image; }
+            })
+            .catch(function () { toast('验证码加载失败，请刷新页面重试', true); });
+    }
+
+    if (capImg) {
+        capImg.addEventListener('click', refreshCaptcha);
+        refreshCaptcha();
+    }
+
+    var eye = document.getElementById('eye');
+    var pwd = document.getElementById('password');
+    if (eye && pwd) {
+        eye.addEventListener('click', function () {
+            var show = pwd.type === 'password';
+            pwd.type = show ? 'text' : 'password';
+            eye.classList.toggle('is-on', show);
+            eye.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+            pwd.focus();
+        });
+    }
+
+    var remember = form.querySelector('input[name="remember"]');
+    try {
+        var savedUser = window.localStorage.getItem('fa_login_user');
+        if (savedUser) {
+            form.username.value = savedUser;
+            if (remember) { remember.checked = true; }
+        }
+    } catch (e) {}
+
+    var forgot = document.getElementById('forgot');
+    if (forgot) {
+        forgot.addEventListener('click', function () { toast('请联系系统管理员重置密码'); });
+    }
+
+    function restore() {
+        btn.disabled = false;
+        btn.textContent = btn.getAttribute('data-text') || '登 录';
+    }
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+
+        if (!form.username.value.trim()) { toast('请输入账号', true); form.username.focus(); return; }
+        if (!form.password.value) { toast('请输入密码', true); form.password.focus(); return; }
+        if (LOGIN.needCaptcha && form.captcha && !form.captcha.value.trim()) {
+            toast('请输入验证码', true); form.captcha.focus(); return;
+        }
+
+        btn.setAttribute('data-text', btn.textContent);
+        btn.disabled = true;
+        btn.textContent = '登录中…';
+
+        fetch(LOGIN.loginUrl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: new URLSearchParams(new FormData(form)).toString()
+        }).then(function (r) {
+            return r.json();
+        }).then(function (res) {
+            if (res && res.code === 0) {
+                try {
+                    if (remember && remember.checked) {
+                        window.localStorage.setItem('fa_login_user', form.username.value.trim());
+                    } else {
+                        window.localStorage.removeItem('fa_login_user');
+                    }
+                } catch (e) {}
+                toast(res.msg || '登录成功');
+                setTimeout(function () {
+                    location.href = (res.data && res.data.url) || '/admin/index/index';
+                }, 420);
+                return;
+            }
+            toast((res && res.msg) || '登录失败，请重试', true);
+            if (capImg) { refreshCaptcha(); }
+            if (form.captcha) { form.captcha.value = ''; form.captcha.focus(); }
+            restore();
+        }).catch(function () {
+            toast('网络异常，请稍后重试', true);
+            restore();
+        });
+    });
+})();
+</script>
+</body>
+</html>

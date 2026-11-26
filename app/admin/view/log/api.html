@@ -1,0 +1,60 @@
+<!--
+    接口（API）请求日志
+    脚本：public/static/js/admin/log.js（page_action = api）
+-->
+<div class="fa-block">
+    <form class="layui-form fa-search-form" id="search-form" lay-filter="search-form">
+        <div class="layui-form-item">
+            <div class="layui-inline">
+                <label class="layui-form-label">客户端标识</label>
+                <div class="layui-input-inline" style="width:150px">
+                    <input type="text" name="client_id" class="layui-input" placeholder="client_id" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">接口地址</label>
+                <div class="layui-input-inline" style="width:190px">
+                    <input type="text" name="api" class="layui-input" placeholder="如 api/user/login" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">传输模式</label>
+                <div class="layui-input-inline" style="width:120px">
+                    <select name="is_encrypt" allow-clear>
+                        <option value="">全部</option>
+                        <option value="1">加密</option>
+                        <option value="0">明文</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">返回码</label>
+                <div class="layui-input-inline" style="width:110px">
+                    <input type="text" name="code" class="layui-input" placeholder="0 为成功" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">请求时间</label>
+                <div class="layui-input-inline" style="width:130px">
+                    <input type="text" name="create_time_start" class="layui-input" data-laydate="date" placeholder="开始日期" autocomplete="off">
+                </div>
+                <div class="layui-form-mid">-</div>
+                <div class="layui-input-inline" style="width:130px">
+                    <input type="text" name="create_time_end" class="layui-input" data-laydate="date" placeholder="结束日期" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-search"><i class="layui-icon layui-icon-search"></i> 查询</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="fa-toolbar" id="toolbar">
+        <button type="button" class="layui-btn layui-btn-sm layui-btn-danger" data-auth="admin/log/api_clear" data-fa-op="apiClear">
+            <i class="layui-icon layui-icon-delete"></i> 清理接口日志
+        </button>
+    </div>
+
+    <table class="layui-hide" id="table" lay-filter="table"></table>
+</div>

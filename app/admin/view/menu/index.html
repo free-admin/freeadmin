@@ -1,0 +1,55 @@
+<!--
+    菜单管理（树形表格）
+    脚本：public/static/js/admin/menu.js
+-->
+<div class="fa-block">
+    <form class="layui-form fa-search-form" id="search-form" lay-filter="search-form">
+        <div class="layui-form-item">
+            <div class="layui-inline">
+                <label class="layui-form-label">所属应用</label>
+                <div class="layui-input-inline" style="width:140px">
+                    <select name="app" id="fa-search-app" allow-clear>
+                        <option value="">全部应用</option>
+                        {volist name="apps" id="vo"}
+                        <option value="{$vo|htmlentities}">{$vo|htmlentities}</option>
+                        {/volist}
+                    </select>
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">菜单名称</label>
+                <div class="layui-input-inline" style="width:160px">
+                    <input type="text" name="title" class="layui-input" placeholder="请输入菜单名称" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">状态</label>
+                <div class="layui-input-inline" style="width:110px">
+                    <select name="status" allow-clear>
+                        <option value="">全部</option>
+                        <option value="1">显示</option>
+                        <option value="0">隐藏</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-inline">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-search"><i class="layui-icon layui-icon-search"></i> 查询</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="fa-toolbar" id="toolbar">
+        <button type="button" class="layui-btn layui-btn-sm" data-auth="admin/menu/add" data-fa-op="add">
+            <i class="layui-icon layui-icon-add-1"></i> 新增菜单
+        </button>
+        <button type="button" class="layui-btn layui-btn-sm layui-btn-normal" data-auth="admin/menu/sort" data-fa-op="saveSort">
+            <i class="layui-icon layui-icon-order"></i> 保存排序
+        </button>
+        <button type="button" class="layui-btn layui-btn-sm layui-btn-primary" data-fa-op="expand">
+            <i class="layui-icon layui-icon-down"></i> 展开/折叠
+        </button>
+    </div>
+
+    <table class="layui-hide" id="table" lay-filter="table"></table>
+</div>

@@ -1,0 +1,39 @@
+<!--
+    新增字典类型
+    提交地址：/admin/dict/type_add
+-->
+<div class="fa-block">
+    <form class="layui-form" id="fa-form" lay-filter="fa-form">
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 字典名称</label>
+            <div class="layui-input-block">
+                <input type="text" name="name" value="" autocomplete="off" class="layui-input" lay-verify="required" maxlength="50" placeholder="如：会员状态">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 字典标识</label>
+            <div class="layui-input-block">
+                <input type="text" name="code" value="" autocomplete="off" class="layui-input" lay-verify="required" maxlength="50" placeholder="英文字母、数字与下划线，前端 FA.dict 按此取数">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">备注</label>
+            <div class="layui-input-block">
+                <textarea name="remark" class="layui-textarea" maxlength="255" placeholder="选填"></textarea>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">状态</label>
+            <div class="layui-input-block">
+                <input type="checkbox" name="status" value="1" lay-skin="switch" lay-text="启用|禁用" checked>
+            </div>
+        </div>
+        <input type="hidden" name="__token__" value="{$csrf_token}">
+        <div class="layui-form-item fa-form-action">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-submit"><i class="layui-icon layui-icon-ok"></i> 保存</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+</div>

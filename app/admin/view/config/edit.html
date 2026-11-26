@@ -1,0 +1,84 @@
+<!--
+    编辑配置项
+    提交地址：/admin/config/edit　携带 id
+-->
+<div class="fa-block">
+    <form class="layui-form" id="fa-form" lay-filter="fa-form">
+        <input type="hidden" name="id" value="{$row.id}">
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 所属分组</label>
+            <div class="layui-input-block">
+                <select name="group_id" lay-verify="required">
+                    <option value="">请选择分组</option>
+                    {volist name="groups" id="vo"}
+                    <option value="{$vo.id}" {if condition="$vo.id == $row.group_id"}selected{/if}>{$vo.name|htmlentities}（{$vo.count}）</option>
+                    {/volist}
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 配置标识</label>
+            <div class="layui-input-block">
+                <input type="text" name="code" value="{$row.code|htmlentities}" autocomplete="off" class="layui-input" lay-verify="required">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 配置名称</label>
+            <div class="layui-input-block">
+                <input type="text" name="title" value="{$row.title|htmlentities}" autocomplete="off" class="layui-input" lay-verify="required">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 显示类型</label>
+            <div class="layui-input-block">
+                <select name="type" lay-filter="fa-type" lay-verify="required">
+                    <option value="text" {if condition="$row.type == 'text'"}selected{/if}>单行文本</option>
+                    <option value="textarea" {if condition="$row.type == 'textarea'"}selected{/if}>多行文本</option>
+                    <option value="number" {if condition="$row.type == 'number'"}selected{/if}>数字</option>
+                    <option value="switch" {if condition="$row.type == 'switch'"}selected{/if}>开关</option>
+                    <option value="select" {if condition="$row.type == 'select'"}selected{/if}>下拉选择</option>
+                    <option value="image" {if condition="$row.type == 'image'"}selected{/if}>图片</option>
+                    <option value="file" {if condition="$row.type == 'file'"}selected{/if}>文件</option>
+                    <option value="secret" {if condition="$row.type == 'secret'"}selected{/if}>加密文本</option>
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item" id="fa-options-item">
+            <label class="layui-form-label">选项数据</label>
+            <div class="layui-input-block">
+                <textarea name="options" class="layui-textarea" placeholder='下拉选项，JSON 数组，如 ["选项A","选项B"]'>{$row.options|htmlentities}</textarea>
+                <div class="layui-form-mid layui-word-aux">仅“下拉选择”类型需要填写</div>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">配置值</label>
+            <div class="layui-input-block">
+                {if condition="$row.type == 'textarea'"}
+                <textarea name="value" class="layui-textarea">{$row.value|htmlentities}</textarea>
+                {elseif condition="$row.type == 'secret'"/}
+                <input type="password" name="value" value="{$row.value|htmlentities}" autocomplete="new-password" class="layui-input">
+                {else/}
+                <input type="text" name="value" value="{$row.value|htmlentities}" autocomplete="off" class="layui-input">
+                {/if}
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">填写提示</label>
+            <div class="layui-input-block">
+                <input type="text" name="tip" value="{$row.tip|htmlentities}" autocomplete="off" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">排序</label>
+            <div class="layui-input-block">
+                <input type="number" name="sort" value="{$row.sort}" autocomplete="off" class="layui-input">
+            </div>
+        </div>
+        <input type="hidden" name="__token__" value="{$csrf_token}">
+        <div class="layui-form-item fa-form-action">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-submit"><i class="layui-icon layui-icon-ok"></i> 保存</button>
+            </div>
+        </div>
+    </form>
+</div>

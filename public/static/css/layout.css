@@ -1,0 +1,787 @@
+/*
+ +----------------------------------------------------------------------
+ | FreeAdmin 布局样式（4 种菜单布局各自独立可用）
+ | 结构：通用容器 → 侧边菜单 → 顶部菜单 → 混合布局 → 标签页 → 折叠态 → 响应式
+ | 约定：布局切换只替换 body 上的 fa-layout-* class，不替换任何 DOM 结构
+ +----------------------------------------------------------------------
+ */
+
+/* ======================== 通用容器 ======================== */
+html.fa-html,
+body.fa-layout {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow: hidden;
+    background: var(--fa-bg, #f2f4f7);
+}
+
+body.fa-layout {
+    font-family: "Helvetica Neue", Helvetica, "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    font-size: 14px;
+    color: #333;
+}
+
+.fa-wrapper {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100%;
+    overflow: hidden;
+}
+
+.fa-wrapper-row {
+    flex-direction: row;
+    height: calc(100vh - var(--fa-topbar-h, 58px));
+    flex: 1 1 auto;
+    min-height: 0;
+}
+
+.fa-main {
+    position: relative;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.fa-main-mask {
+    display: none;
+}
+
+/* ======================== Logo ======================== */
+.fa-logo {
+    display: flex;
+    align-items: center;
+    height: var(--fa-topbar-h, 58px);
+    padding: 0 14px;
+    box-sizing: border-box;
+    color: #fff;
+    background: var(--fa-head-bg, #2f3a4b);
+    overflow: hidden;
+    white-space: nowrap;
+    flex: 0 0 auto;
+}
+
+.fa-logo img {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
+    margin-right: 8px;
+}
+
+.fa-logo .layui-icon {
+    font-size: 22px;
+    margin-right: 8px;
+}
+
+.fa-logo-text {
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: .5px;
+}
+
+.fa-topbar .fa-logo,
+.fa-layout-top .fa-logo,
+.fa-layout-side-top .fa-logo {
+    background: transparent;
+}
+
+.fa-logo-mini {
+    padding: 0;
+    justify-content: center;
+}
+
+.fa-logo-mini .layui-icon {
+    margin-right: 0;
+}
+
+/* ======================== 侧边菜单 ======================== */
+.fa-sidebar {
+    position: relative;
+    width: var(--fa-side-w, 220px);
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    background: var(--fa-side-bg, #2f3a4b);
+    transition: width .2s ease;
+    overflow: hidden;
+}
+
+.fa-menu-scroll {
+    flex: 1 1 auto;
+    overflow-x: hidden;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+
+.fa-menu-scroll::-webkit-scrollbar {
+    width: 6px;
+}
+
+.fa-menu-scroll::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, .18);
+    border-radius: 3px;
+}
+
+.fa-menu {
+    width: 100%;
+    padding: 0;
+    background: none !important;
+    border-radius: 0;
+}
+
+.fa-menu .layui-nav-item {
+    display: block;
+    float: none;
+    line-height: 44px;
+}
+
+.fa-menu .layui-nav-item > a {
+    display: block;
+    padding: 0 16px !important;
+    color: var(--fa-side-text, rgba(255, 255, 255, .78));
+    font-size: 14px;
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.fa-menu .layui-nav-item > a .layui-nav-more {
+    border-top-color: var(--fa-side-text, rgba(255, 255, 255, .6));
+}
+
+.fa-menu .layui-nav-item > a:hover,
+.fa-menu .layui-nav-item.layui-nav-tree-selected > a,
+.fa-menu .layui-nav-item a:hover {
+    color: #fff;
+    background: var(--fa-side-hover, rgba(255, 255, 255, .08)) !important;
+}
+
+.fa-menu .layui-nav-itemed > a {
+    color: #fff !important;
+}
+
+.fa-menu .layui-nav-bar {
+    display: none;
+}
+
+.fa-menu .layui-icon {
+    margin-right: 8px;
+    font-size: 15px;
+    vertical-align: middle;
+}
+
+.fa-menu .layui-nav-child {
+    position: static;
+    padding: 0;
+    border: 0;
+    background: none !important;
+    box-shadow: none;
+}
+
+.fa-menu .layui-nav-child dd {
+    position: relative;
+}
+
+.fa-menu .layui-nav-child dd a {
+    display: block;
+    padding: 0 16px 0 42px !important;
+    line-height: 40px;
+    color: var(--fa-side-text, rgba(255, 255, 255, .68));
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fa-menu .layui-nav-child dd a:hover,
+.fa-menu .layui-nav-child dd.layui-this a {
+    background: var(--fa-side-hover, rgba(255, 255, 255, .08)) !important;
+    color: #fff;
+}
+
+.fa-menu .layui-nav-child dd.layui-this a:after {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--fa-primary, #1e9fff);
+}
+
+.fa-sidebar-footer {
+    flex: 0 0 auto;
+    height: 34px;
+    line-height: 34px;
+    padding: 0 16px;
+    font-size: 12px;
+    color: rgba(255, 255, 255, .35);
+    border-top: 1px solid rgba(255, 255, 255, .06);
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+/* 侧边浅色主题 */
+body.fa-sidebar-light .fa-sidebar {
+    background: #fff;
+    border-right: 1px solid #e8e8e8;
+}
+
+body.fa-sidebar-light .fa-menu .layui-nav-item > a,
+body.fa-sidebar-light .fa-menu .layui-nav-child dd a {
+    color: #555;
+}
+
+body.fa-sidebar-light .fa-menu .layui-nav-item > a:hover,
+body.fa-sidebar-light .fa-menu .layui-nav-child dd a:hover,
+body.fa-sidebar-light .fa-menu .layui-nav-child dd.layui-this a {
+    color: var(--fa-primary, #1e9fff);
+    background: rgba(30, 159, 255, .08) !important;
+}
+
+body.fa-sidebar-light .fa-sidebar-footer {
+    color: #bbb;
+    border-top-color: #f0f0f0;
+}
+
+body.fa-sidebar-light .fa-logo {
+    color: #333;
+    background: #fff;
+    border-right: 1px solid #e8e8e8;
+}
+
+/* ======================== 顶栏 / 头部 ======================== */
+.fa-topbar {
+    display: flex;
+    align-items: center;
+    height: var(--fa-topbar-h, 58px);
+    flex: 0 0 auto;
+    background: var(--fa-head-bg, #2f3a4b);
+    color: var(--fa-head-text, #fff);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .08);
+    z-index: 1002;
+}
+
+.fa-topbar-sub {
+    height: 50px;
+    background: #fff;
+    color: #333;
+    border-bottom: 1px solid #eef0f3;
+    box-shadow: none;
+}
+
+.fa-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: var(--fa-header-h, 50px);
+    flex: 0 0 auto;
+    padding: 0 16px;
+    background: #fff;
+    border-bottom: 1px solid #eef0f3;
+    box-sizing: border-box;
+}
+
+.fa-header-left,
+.fa-header-right {
+    display: flex;
+    align-items: center;
+    min-width: 0;
+}
+
+.fa-page-title {
+    margin-left: 8px;
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fa-tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    margin-left: 2px;
+    border-radius: 4px;
+    color: inherit;
+    font-size: 16px;
+    transition: background .15s;
+}
+
+.fa-tool:hover {
+    background: rgba(0, 0, 0, .06);
+    color: var(--fa-primary, #1e9fff);
+}
+
+.fa-topbar .fa-tool:hover {
+    background: rgba(255, 255, 255, .14);
+    color: #fff;
+}
+
+.fa-fold .layui-icon {
+    transition: transform .2s;
+}
+
+body.fa-menu-fold .fa-fold .layui-icon {
+    transform: rotate(180deg);
+}
+
+/* 顶部菜单 */
+.fa-top-menu,
+.fa-sub-menu {
+    flex: 1 1 auto;
+    padding: 0 8px;
+    background: none !important;
+    border-radius: 0;
+    overflow: hidden;
+}
+
+.fa-top-menu .layui-nav-item,
+.fa-sub-menu .layui-nav-item {
+    line-height: var(--fa-topbar-h, 58px);
+}
+
+.fa-topbar-sub .fa-sub-menu .layui-nav-item {
+    line-height: 50px;
+}
+
+.fa-top-menu .layui-nav-item > a,
+.fa-sub-menu .layui-nav-item > a {
+    color: rgba(255, 255, 255, .8);
+    font-size: 14px;
+}
+
+.fa-sub-menu .layui-nav-item > a {
+    color: #555;
+}
+
+.fa-top-menu .layui-nav-item > a:hover,
+.fa-top-menu .layui-nav-item.layui-this > a,
+.fa-top-menu .layui-nav-item a:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, .12) !important;
+}
+
+.fa-sub-menu .layui-nav-item > a:hover,
+.fa-sub-menu .layui-nav-item.layui-this > a {
+    color: var(--fa-primary, #1e9fff);
+    background: rgba(30, 159, 255, .08) !important;
+}
+
+.fa-top-menu .layui-nav-bar,
+.fa-sub-menu .layui-nav-bar {
+    background-color: var(--fa-primary, #1e9fff) !important;
+}
+
+.fa-top-menu .layui-icon,
+.fa-sub-menu .layui-icon {
+    margin-right: 4px;
+}
+
+.fa-topbar-right {
+    display: flex;
+    align-items: center;
+    flex: 0 0 auto;
+    padding-right: 8px;
+}
+
+.fa-layout-top .fa-top-menu {
+    margin-left: 20px;
+}
+
+.fa-layout-top .fa-top-menu-full .layui-nav-itemed > .layui-nav-child {
+    position: absolute;
+}
+
+/* 面包屑（侧边+顶部布局） */
+.fa-crumb {
+    font-size: 12px;
+    color: #999;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fa-crumb span + span:before {
+    content: "/";
+    margin: 0 6px;
+    color: #d2d2d2;
+}
+
+/* 用户下拉 */
+.fa-user {
+    position: relative;
+    margin-left: 8px;
+    line-height: normal;
+}
+
+.fa-user-trigger {
+    display: flex;
+    align-items: center;
+    padding: 4px 8px;
+    border-radius: 4px;
+    color: inherit;
+    cursor: pointer;
+}
+
+.fa-user-trigger:hover {
+    background: rgba(0, 0, 0, .06);
+    color: inherit;
+}
+
+.fa-topbar .fa-user-trigger:hover {
+    background: rgba(255, 255, 255, .14);
+}
+
+.fa-avatar {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    object-fit: cover;
+    margin-right: 6px;
+    background: #eee;
+}
+
+.fa-user-trigger > .layui-icon-username {
+    font-size: 22px;
+    margin-right: 6px;
+}
+
+.fa-user-trigger cite {
+    font-style: normal;
+    max-width: 110px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fa-user-trigger .layui-icon-down {
+    font-size: 12px;
+    margin-left: 4px;
+}
+
+.fa-user .layui-nav-child {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    display: none;
+    min-width: 140px;
+    padding: 5px 0;
+    margin: 0;
+    border: 0;
+    border-radius: 4px;
+    background: #fff;
+    box-shadow: 0 2px 12px rgba(0, 0, 0, .12);
+    z-index: 1060;
+}
+
+.fa-user.fa-user-on .layui-nav-child {
+    display: block;
+}
+
+.fa-user .layui-nav-child dd {
+    line-height: 34px;
+}
+
+.fa-user .layui-nav-child dd a {
+    display: block;
+    padding: 0 16px;
+    color: #4c5361;
+    white-space: nowrap;
+}
+
+.fa-user .layui-nav-child dd a:hover {
+    background: #f2f4f7;
+    color: var(--fa-primary, #1e9fff);
+}
+
+/* ======================== 混合布局一级图标栏 ======================== */
+.fa-layout-mixed .fa-wrapper {
+    flex-direction: row;
+}
+
+.fa-rail {
+    flex: 0 0 auto;
+    width: var(--fa-rail-w, 64px);
+    display: flex;
+    flex-direction: column;
+    background: var(--fa-head-bg, #262f3c);
+    overflow: hidden;
+}
+
+.fa-rail-menu {
+    flex: 1 1 auto;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    overflow-y: auto;
+    overflow-x: hidden;
+}
+
+.fa-rail-menu li {
+    position: relative;
+    display: block;
+    height: 48px;
+    line-height: 48px;
+    text-align: center;
+    color: rgba(255, 255, 255, .7);
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.fa-rail-menu li .layui-icon {
+    font-size: 18px;
+}
+
+.fa-rail-menu li:hover,
+.fa-rail-menu li.fa-rail-on {
+    background: rgba(255, 255, 255, .1);
+    color: #fff;
+}
+
+.fa-rail-menu li.fa-rail-on:before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 3px;
+    background: var(--fa-primary, #1e9fff);
+}
+
+.fa-rail-menu li .fa-rail-text {
+    display: block;
+    font-size: 11px;
+    line-height: 14px;
+    margin-top: -6px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    padding: 0 4px;
+}
+
+.fa-layout-mixed .fa-main-mask {
+    display: none;
+}
+
+/* ======================== 内容区（iframe / 标签页） ======================== */
+.fa-contents {
+    position: relative;
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.fa-tabs {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    height: 38px;
+    padding: 0 8px;
+    background: #fff;
+    border-bottom: 1px solid #eef0f3;
+    overflow-x: auto;
+    overflow-y: hidden;
+    white-space: nowrap;
+}
+
+.fa-tabs::-webkit-scrollbar {
+    height: 0;
+}
+
+.fa-tab {
+    display: inline-flex;
+    align-items: center;
+    height: 28px;
+    line-height: 28px;
+    margin: 0 4px 0 0;
+    padding: 0 10px;
+    font-size: 13px;
+    color: #666;
+    background: #f2f4f7;
+    border-radius: 3px;
+    cursor: pointer;
+    flex: 0 0 auto;
+}
+
+.fa-tab:hover {
+    color: var(--fa-primary, #1e9fff);
+}
+
+.fa-tab.fa-tab-active {
+    color: #fff;
+    background: var(--fa-primary, #1e9fff);
+}
+
+.fa-tab .fa-tab-close {
+    margin-left: 6px;
+    font-size: 12px;
+    font-style: normal;
+    opacity: .8;
+}
+
+.fa-tab .fa-tab-close:hover {
+    opacity: 1;
+}
+
+.fa-tab-actions {
+    margin-left: auto;
+    padding-left: 8px;
+    color: #999;
+    flex: 0 0 auto;
+}
+
+.fa-tab-actions i {
+    cursor: pointer;
+    padding: 2px;
+}
+
+.fa-tab-actions i:hover {
+    color: var(--fa-primary, #1e9fff);
+}
+
+.fa-iframe-wrap {
+    position: relative;
+    flex: 1 1 auto;
+    min-height: 0;
+    background: var(--fa-bg, #f2f4f7);
+}
+
+.fa-iframe-wrap iframe {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border: 0;
+}
+
+/* ======================== 折叠态 ======================== */
+body.fa-menu-fold .fa-sidebar {
+    width: var(--fa-side-mini-w, 60px);
+}
+
+body.fa-menu-fold .fa-sidebar .fa-logo-text,
+body.fa-menu-fold .fa-sidebar .fa-version,
+body.fa-menu-fold .fa-menu .layui-nav-item > a span:not(.layui-nav-more),
+body.fa-menu-fold .fa-menu .layui-nav-more {
+    display: none;
+}
+
+body.fa-menu-fold .fa-sidebar .fa-logo,
+body.fa-menu-fold .fa-menu .layui-nav-item > a {
+    text-align: center;
+    padding: 0 !important;
+}
+
+body.fa-menu-fold .fa-sidebar .fa-logo .layui-icon {
+    margin-right: 0;
+}
+
+body.fa-menu-fold .fa-menu > .layui-nav-item > a .layui-icon {
+    margin-right: 0;
+    font-size: 17px;
+}
+
+body.fa-menu-fold .fa-menu .layui-nav-item > .layui-nav-child {
+    display: none !important;
+}
+
+/* ======================== 布局差异 ======================== */
+/* 仅侧边：侧栏与主体左右并列 */
+.fa-layout-side .fa-wrapper {
+    flex-direction: row;
+}
+
+.fa-layout-side .fa-sidebar {
+    height: 100vh;
+}
+
+/* 侧边+顶部：顶栏在上，侧栏与主体在下 */
+.fa-layout-side-top .fa-wrapper-row {
+    flex-direction: row;
+}
+
+/* 仅顶部：无侧栏 */
+.fa-layout-top .fa-main {
+    padding-top: 0;
+}
+
+/* ======================== 全屏 ======================== */
+.fa-wrapper.fa-fullscreen {
+    position: fixed;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 19891099;
+    background: var(--fa-bg, #f2f4f7);
+}
+
+/* ======================== 移动端遮罩（窄屏时侧栏覆盖） ======================== */
+@media (max-width: 1024px) {
+    .fa-sidebar {
+        position: absolute;
+        left: 0;
+        top: 0;
+        bottom: 0;
+        z-index: 1030;
+        width: var(--fa-side-w, 220px);
+        box-shadow: 2px 0 12px rgba(0, 0, 0, .18);
+    }
+
+    .fa-layout-side-top .fa-sidebar {
+        top: var(--fa-topbar-h, 58px);
+    }
+
+    body.fa-mobile-mask .fa-main-mask {
+        display: block;
+        position: absolute;
+        left: 0;
+        top: 0;
+        right: 0;
+        bottom: 0;
+        background: rgba(0, 0, 0, .35);
+        z-index: 1029;
+    }
+
+    body.fa-mobile-mask .fa-sidebar {
+        z-index: 1031;
+    }
+}
+
+/* ======================== 多标签页 iframe 堆叠 ======================== */
+/* FA.layout 为每个标签建立一个 iframe，仅当前标签可见，切换时不丢页面状态 */
+.fa-iframe-wrap > iframe {
+    position: absolute;
+    left: 0;
+    top: 0;
+}
+
+.fa-iframe-wrap > iframe.fa-iframe-hide {
+    display: none;
+}
+
+/* ======================== 混合布局折叠态（仅图标） ======================== */
+body.fa-menu-fold .fa-rail {
+    width: 48px;
+}
+
+body.fa-menu-fold .fa-rail .fa-rail-text,
+body.fa-menu-fold .fa-rail .fa-version {
+    display: none;
+}
+
+body.fa-menu-fold .fa-rail-menu li {
+    height: 42px;
+    line-height: 42px;
+}
+
+body.fa-menu-fold .fa-logo-mini {
+    padding: 0 !important;
+    justify-content: center;
+}

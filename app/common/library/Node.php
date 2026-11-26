@@ -1,0 +1,183 @@
+<?php
+// +----------------------------------------------------------------------
+// | FreeAdmin 权限节点工具
+// +----------------------------------------------------------------------
+
+declare(strict_types=1);
+
+namespace app\common\library;
+
+use think\facade\Route;
+
+/**
+ * 节点标识工具
+ * 统一约定 sign = strtolower("{app}/{controller}/{action}")
+ * 控制器多级目录使用点号分隔（think-multi-app 默认行为），例如
+ * app/admin/controller/mall/Order.php → admin/mall.order/index
+ * 中间件阶段尚未完成控制器调度，定位一律走 locate()（pathinfo 兜底）
+ */
+class Node
+{
+    /**
+     * 生成节点标识
+     * @param string $app       应用名
+     * @param string $controller 控制器名（可含点号）
+     * @param string $action     方法名
+     * @return string
+     */
+    public static function sign(string $app, string $controller, string $action): string
+    {
+        // 控制器统一转小写并把驼峰转为下划线，保证扫描结果与请求结果一致
+        $controller = str_replace('.', '/', strtolower(trim($controller)));
+        $action     = self::normalize($action);
+        $app        = strtolower(trim($app));
+
+        return $app . '/' . $controller . '/' . $action;
+    }
+
+    /**
+     * 取当前请求的节点标识
+     * @param \think\Request|null $request
+     * @return string
+     */
+    public static function current(?object $request = null): string
+    {
+        return self::locate($request)['sign'];
+    }
+
+    /**
+     * 定位当前请求的 应用 / 控制器 / 动作 / 节点标识
+     * 中间件在控制器调度之前执行，此时 request->controller() 与 action() 均为空，
+     * 因此统一从 pathinfo 兜底推导，保证与节点扫描注册出的 sign 口径一致
+     * @param \think\Request|null $request
+     * @return array{app:string,controller:string,action:string,sign:string}
+     */
+    public static function locate(?object $request = null): array
+    {
+        $request = $request ?? request();
+        $app     = (string) app()->http->getName();
+        if ($app === '') {
+            $app = strtolower((string) ($request->route()['app'] ?? ''));
+        }
+
+        $controller = trim((string) $request->controller());
+        $action     = trim((string) $request->action());
+
+        if ($controller === '') {
+            [$controller, $action] = self::fromPath((string) $request->pathinfo(), $app);
+        }
+
+        return [
+            'app'        => $app,
+            'controller' => $controller,
+            'action'     => $action,
+            'sign'       => self::sign($app, $controller, $action),
+        ];
+    }
+
+    /**
+     * 从 pathinfo 推导控制器与动作
+     * @param string $path pathinfo（think-multi-app 已剥离应用名）
+     * @param string $app  当前应用名
+     * @return array{0:string,1:string}
+     */
+    protected static function fromPath(string $path, string $app): array
+    {
+        $segments = array_values(array_filter(explode('/', strtolower(trim($path, '/'))), static function ($item) {
+            return $item !== '';
+        }));
+
+        // 兼容未剥离应用名的场景（如单应用绑定部署）
+        if ($segments !== [] && $app !== '' && $segments[0] === strtolower($app)) {
+            array_shift($segments);
+        }
+
+        // API 路由注册形式为 {version}/{controller}/{action}，需要剥掉版本段
+        $version = self::apiVersion();
+        if ($version !== '' && $segments !== [] && $segments[0] === $version) {
+            array_shift($segments);
+        }
+
+        $action     = (string) array_pop($segments);
+        $controller = implode('.', $segments);
+
+        // 仅一段时视为控制器，动作取 index
+        if ($controller === '') {
+            $controller = $action;
+            $action     = 'index';
+        }
+
+        // 去掉伪静态后缀
+        $controller = (string) preg_replace('/\.[a-z0-9]+$/i', '', $controller);
+        $action     = (string) preg_replace('/\.[a-z0-9]+$/i', '', $action);
+
+        return [$controller === '' ? 'index' : $controller, $action === '' ? 'index' : $action];
+    }
+
+    /**
+     * API 路由前缀的版本段（/api/v1 → v1）
+     * @return string
+     */
+    protected static function apiVersion(): string
+    {
+        $prefix   = trim((string) (config('freeadmin.api.prefix') ?: ''), '/');
+        $segments = array_values(array_filter(explode('/', $prefix)));
+
+        return $segments === [] ? '' : strtolower((string) end($segments));
+    }
+
+    /**
+     * 方法名规范化：驼峰 → 下划线小写（resetPwd → reset_pwd）
+     * @param string $action
+     * @return string
+     */
+    public static function normalize(string $action): string
+    {
+        $action = trim($action);
+        if ($action === '') {
+            return 'index';
+        }
+        $under = strtolower((string) preg_replace('/([a-z0-9])([A-Z])/', '$1_$2', $action));
+        return str_replace('/', '_', $under);
+    }
+
+    /**
+     * 解析 sign 为三段
+     * @param string $sign
+     * @return array{0:string,1:string,2:string}
+     */
+    public static function parse(string $sign): array
+    {
+        $parts = explode('/', strtolower(trim($sign, '/')));
+        return [
+            $parts[0] ?? '',
+            $parts[1] ?? '',
+            $parts[2] ?? 'index',
+        ];
+    }
+
+    /**
+     * 判断 sign 是否在白名单中（支持通配 *）
+     * @param string $sign
+     * @param array  $allow
+     * @return bool
+     */
+    public static function inAllow(string $sign, array $allow): bool
+    {
+        foreach ($allow as $rule) {
+            $rule = strtolower(trim((string) $rule, '/'));
+            if ($rule === '') {
+                continue;
+            }
+            // 完全匹配
+            if ($rule === $sign) {
+                return true;
+            }
+            // 前缀通配：admin/index/* 匹配 admin/index/xxx
+            if (str_ends_with($rule, '*') && str_starts_with($sign, rtrim($rule, '*'))) {
+                return true;
+            }
+        }
+        return false;
+    }
+}

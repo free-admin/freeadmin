@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="renderer" content="webkit">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="fa-csrf-token" content="{$csrf_token}">
+    <title>{$page_title|htmlentities} - {$site_name|htmlentities}</title>
+    <link rel="stylesheet" href="/static/layui/css/layui.css">
+    <link rel="stylesheet" href="/static/css/freeadmin.css">
+</head>
+<body class="fa-layout fa-layout-top fa-theme-{$theme|htmlentities}">
+<div class="fa-wrapper">
+    <!-- 仅顶部菜单 -->
+    <header class="fa-topbar">
+        <div class="fa-logo">
+            {if condition="$site_logo"}<img src="{$site_logo|htmlentities}" alt="logo">{else/}<i class="layui-icon layui-icon-home"></i>{/if}
+            <span class="fa-logo-text">{$site_name|htmlentities}</span>
+        </div>
+        <ul class="layui-nav fa-top-menu fa-top-menu-full" lay-filter="fa-top-menu" id="fa-top-menu"></ul>
+        <div class="fa-topbar-right">
+            <a href="javascript:;" class="fa-tool" id="fa-refresh" title="刷新当前页"><i class="layui-icon layui-icon-refresh"></i></a>
+            <a href="javascript:;" class="fa-tool" id="fa-fullscreen" title="全屏"><i class="layui-icon layui-icon-screen-full"></i></a>
+            <a href="javascript:;" class="fa-tool" id="fa-layout-setting" title="布局设置"><i class="layui-icon layui-icon-set"></i></a>
+            <div class="fa-user" id="fa-user">
+                <a href="javascript:;" class="fa-user-trigger">
+                    {if condition="$admin['avatar']"}<img src="{$admin.avatar|htmlentities}" class="fa-avatar" alt="">{else/}<i class="layui-icon layui-icon-username"></i>{/if}
+                    <cite>{$admin_name|htmlentities}</cite>
+                    <i class="layui-icon layui-icon-down"></i>
+                </a>
+                <dl class="layui-nav-child">
+                    <dd><a href="javascript:;" data-fa-open="/admin/profile/index">个人中心</a></dd>
+                    <dd><a href="javascript:;" data-fa-open="/admin/layout/index">布局设置</a></dd>
+                    <dd><a href="javascript:;" data-fa-open="/admin/index/changepwd">修改密码</a></dd>
+                    <dd><a href="javascript:;" data-fa-lock="1">锁定屏幕</a></dd>
+                    <dd><a href="javascript:;" id="fa-logout">退出登录</a></dd>
+                </dl>
+            </div>
+        </div>
+    </header>
+
+    <section class="fa-main">
+        <div class="fa-main-mask" id="fa-main-mask"></div>
+        {$content|raw}
+    </section>
+</div>
+
+<script>
+    window.FA_LAYOUT = {
+        mode: 'top',
+        app_name: '{$app_name|htmlentities}',
+        layout: '{$layout|htmlentities}',
+        theme: '{$theme|htmlentities}',
+        sidebar: '{$sidebar|htmlentities}',
+        tab_mode: {$tab_mode},
+        tab_max: {$tab_max},
+        collapse: {$collapse},
+        site_name: '{$site_name|htmlentities}',
+        version: '{$version|htmlentities}',
+        csrf_token: '{$csrf_token|htmlentities}',
+        home: '/admin/index/console',
+        login: '/admin/login/index',
+        profile: '/admin/profile/index',
+        layoutPage: '/admin/layout/index',
+        logout: '/admin/login/logout',
+        admin: {$admin_json|raw},
+        menus: {$menus_json|raw},
+        top_menus: {$top_menus_json|raw},
+        auth_nodes: {$auth_nodes|raw}
+    };
+</script>
+<script src="/static/layui/layui.js"></script>
+<script src="/static/requirejs/require.js" data-main="/static/js/main"></script>
+</body>
+</html>
