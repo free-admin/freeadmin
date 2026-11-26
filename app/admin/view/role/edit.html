@@ -5,6 +5,8 @@
 <div class="fa-block">
     <form class="layui-form" id="fa-form" lay-filter="fa-form">
         <input type="hidden" name="id" value="{$row.id}">
+        <input type="hidden" id="fa-scope-value" value="{$row.data_scope}">
+        <input type="hidden" id="fa-dept-ids" value="{$dept_ids_json|raw}">
         <div class="layui-form-item">
             <label class="layui-form-label">上级角色</label>
             <div class="layui-input-block">
@@ -26,6 +28,27 @@
             <label class="layui-form-label">排序</label>
             <div class="layui-input-block">
                 <input type="number" name="sort" value="{$row.sort}" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">数据权限</label>
+            <div class="layui-input-block">
+                <select name="data_scope" lay-filter="fa-data-scope">
+                    <option value="0" {if condition="$row['data_scope'] == 0"}selected{/if}>全部数据</option>
+                    <option value="1" {if condition="$row['data_scope'] == 1"}selected{/if}>本部门</option>
+                    <option value="2" {if condition="$row['data_scope'] == 2"}selected{/if}>本部门及下级</option>
+                    <option value="3" {if condition="$row['data_scope'] == 3"}selected{/if}>仅本人</option>
+                    <option value="4" {if condition="$row['data_scope'] == 4"}selected{/if}>自定义部门</option>
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item" id="fa-dept-scope" style="display:none">
+            <label class="layui-form-label">可见部门</label>
+            <div class="layui-input-block fa-scope-depts">
+                {volist name="depts" id="dept"}
+                <input type="checkbox" name="dept_ids[]" value="{$dept.id}" title="{$dept.name|htmlentities}">
+                {/volist}
+                {empty name="depts"}<div class="layui-form-mid layui-word-aux">暂无可选部门，请先在部门管理中创建</div>{/empty}
             </div>
         </div>
         <div class="layui-form-item">

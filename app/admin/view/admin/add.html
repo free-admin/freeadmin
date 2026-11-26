@@ -42,6 +42,16 @@
             </div>
         </div>
         <div class="layui-form-item">
+            <label class="layui-form-label">所属部门</label>
+            <div class="layui-input-block">
+                <select name="dept_id">
+                    {volist name="depts" id="dept"}
+                    <option value="{$dept.id}">{$dept.name|htmlentities}</option>
+                    {/volist}
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item">
             <label class="layui-form-label">角色</label>
             <div class="layui-input-block">
                 {volist name="roles" id="role"}

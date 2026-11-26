@@ -14,6 +14,8 @@ return [
         'remark' => '负责管理员、角色、菜单、节点等系统模块维护',
         'sort'   => 10,
         'status' => 1,
+        'data_scope' => 0,
+        'dept_ids' => '',
     ],
     [
         'pid'    => 0,
@@ -21,6 +23,8 @@ return [
         'remark' => '仅可维护业务内容数据',
         'sort'   => 20,
         'status' => 1,
+        'data_scope' => 0,
+        'dept_ids' => '',
     ],
     [
         'pid'    => 0,
@@ -28,5 +32,7 @@ return [
         'remark' => '仅可查看操作日志与接口日志',
         'sort'   => 30,
         'status' => 1,
+        'data_scope' => 0,
+        'dept_ids' => '',
     ],
 ];

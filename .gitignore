@@ -1,7 +1,7 @@
 FreeAdmin_开发需求文档.txt
 # 环境配置（含数据库账号与加密密钥，禁止提交）
 .env
-
+composer.lock
 # 依赖与运行时目录
 /vendor/
 /runtime/*

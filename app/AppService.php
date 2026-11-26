@@ -28,6 +28,7 @@ class AppService extends Service
             \app\common\command\ScanNode::class,
             \app\common\command\Crud::class,
             \app\common\command\AddApp::class,
+            \app\common\command\RegionImport::class,
         ]);
     }
 

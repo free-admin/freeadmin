@@ -57,18 +57,22 @@ class AdminService
 
         // 3) 写会话（防固定会话：先 regenerate）
         Session::regenerate(true);
+        $token = md5(uniqid((string) mt_rand(), true));
+        $admin->save(['login_token' => $token]);
         $sessionData = [
             'id'           => (int) $admin['id'],
             'username'     => (string) $admin['username'],
             'nickname'     => (string) $admin['nickname'],
             'avatar'       => (string) $admin['avatar'],
             'is_super'     => (int) $admin['is_super'],
+            'dept_id'      => (int) $admin['dept_id'],
             'ip_whitelist' => (string) $admin['ip_whitelist'],
             'login_time'   => $now,
             'login_ip'     => $ip,
         ];
         Session::set('admin', $sessionData);
         Session::set('admin_lock', 0);
+        Session::set('login_token', $token);
 
         // 生成表单令牌
         Session::set('__token__', md5(uniqid((string) mt_rand(), true)));
@@ -141,6 +145,38 @@ class AdminService
         self::writeLoginLog($username, 1, '登录成功');
 
         return $admin;
+    }
+
+    /**
+     * 校验会话是否仍然有效（账号状态 + 登录令牌）
+     * 返回空字符串表示有效，否则为失效原因
+     * @param int    $adminId
+     * @param string $token 会话中的登录令牌
+     * @return string
+     */
+    public static function verifySession(int $adminId, string $token): string
+    {
+        if ($adminId <= 0) {
+            return '登录状态已失效，请重新登录';
+        }
+        /** @var Admin|null $admin */
+        $admin = Admin::find($adminId);
+        if ($admin === null) {
+            return '账号不存在或已被删除';
+        }
+        if ((int) $admin['status'] === 0) {
+            return '账号已被禁用，请联系管理员';
+        }
+        if ($token !== '') {
+            $dbToken = (string) $admin['login_token'];
+            if ($dbToken === '') {
+                return '账号已被强制下线，请重新登录';
+            }
+            if (!hash_equals($dbToken, $token) && (int) ConfigService::get('login_single', '0') === 1) {
+                return '账号已在其他设备登录，当前会话已失效';
+            }
+        }
+        return '';
     }
 
     /**
@@ -257,6 +293,7 @@ class AdminService
             (new AdminRole())->saveAll($rows);
         }
         NodeService::clearCache($adminId);
+        DataScopeService::clearCache();
     }
 
     /**

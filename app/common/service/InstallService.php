@@ -44,10 +44,12 @@ class InstallService
         'admin', 'role', 'admin_role', 'auth_node', 'role_node', 'menu', 'admin_pref',
         'config_group', 'config', 'dict_type', 'dict_item', 'log', 'login_log',
         'trash', 'upload', 'api_token', 'api_log',
+        'dept', 'region', 'message', 'sms_log', 'mail_log',
+        'crontab', 'crontab_log', 'sensitive_word', 'backup',
     ];
 
     /** 初始化数据文件顺序（存在父子依赖，不可随意调整） */
-    protected const SEED_ORDER = ['config_group', 'config', 'role', 'dict_type', 'menu'];
+    protected const SEED_ORDER = ['config_group', 'config', 'role', 'dict_type', 'region', 'menu'];
 
     /** 各表幂等判重字段 */
     protected const SEED_UNIQUE = [
@@ -55,6 +57,7 @@ class InstallService
         'config'       => 'code',
         'role'         => 'name',
         'dict_type'    => 'code',
+        'region'       => 'code',
     ];
 
     /** 演示数据标识（with_demo=0 时跳过） */

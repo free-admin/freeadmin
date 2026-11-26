@@ -9,6 +9,7 @@
  |   POST /admin/admin/delete     删除（ids[]）
  |   POST /admin/admin/status     状态（ids[]、status）
  |   POST /admin/admin/unlock     解锁（ids[]）
+ |   POST /admin/admin/kick       强制下线（ids[]）
  |   GET  /admin/admin/reset_pwd  重置密码页　POST 同地址提交 id+password
  |   GET  /admin/admin/log        登录日志数据
  +----------------------------------------------------------------------
@@ -26,6 +27,23 @@ define(['FA', 'fa.table', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
         auth: FA.config.app + '/admin/reset_pwd',
         handler: function (row) {
             FA.modal.open(base + '/reset_pwd?id=' + row.id, '重置密码 - ' + row.username, {area: ['560px', '360px']});
+        }
+    });
+
+    // 行内“强制下线”按钮：清空登录令牌，目标账号下次请求即失效
+    FA.table.tool('kick', {
+        text: '强制下线',
+        className: 'layui-btn-danger',
+        icon: 'layui-icon-logout',
+        auth: FA.config.app + '/admin/kick',
+        handler: function (row) {
+            FA.modal.confirm('确认强制下线账号【' + row.username + '】？该账号当前会话将立即失效。', function () {
+                FA.request.post(base + '/kick', {ids: [row.id]}, function (data, res) {
+                    FA.modal.success(res.msg || '已下线', function () {
+                        FA.table.reload(null, 1);
+                    });
+                });
+            });
         }
     });
 
@@ -50,14 +68,15 @@ define(['FA', 'fa.table', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
                 {field: 'mobile', title: '手机号', width: 120},
                 {field: 'email', title: '邮箱', width: 170, cut: 22},
                 {field: 'role_names', title: '所属角色', width: 150, cut: 16},
+                {field: 'dept_name', title: '所属部门', width: 120},
                 {field: 'is_super_text', title: '账号类型', width: 100},
                 {field: 'status', title: '状态', width: 90, switch: true, options: {1: '启用', 0: '禁用'}},
                 {field: 'lock_text', title: '登录锁定', width: 170},
                 {field: 'last_login_text', title: '最后登录', width: 160, sort: true},
                 {field: 'create_time', title: '创建时间', width: 160, time: true, sort: true}
             ],
-            operate: ['edit', 'reset', 'unlock', 'delete'],
-            operateWidth: 260
+            operate: ['edit', 'reset', 'unlock', 'kick', 'delete'],
+            operateWidth: 330
         });
     }
 

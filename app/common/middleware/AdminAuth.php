@@ -89,10 +89,12 @@ class AdminAuth
             return redirect('/admin/login/lock');
         }
 
-        // 5) 账号状态复核（管理员被禁用后立即失效）
-        if (!AdminService::checkAlive((int) $admin['id'])) {
+        // 5) 账号状态与登录令牌复核（禁用/强制下线/异地登录后立即失效）
+        $reason = AdminService::verifySession((int) $admin['id'], (string) Session::get('login_token', ''));
+        if ($reason !== '') {
             Session::delete('admin');
-            return $this->unauthorized($request, '账号已被禁用，请联系管理员');
+            Session::delete('login_token');
+            return $this->unauthorized($request, $reason);
         }
 
         return $next($request);

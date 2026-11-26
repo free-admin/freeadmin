@@ -13,6 +13,8 @@ use app\common\base\BaseAdminController;
 use app\common\library\Tree;
 use app\common\model\AdminRole;
 use app\common\model\Role as RoleModel;
+use app\common\service\DataScopeService;
+use app\common\service\DeptService;
 use app\common\service\NodeService;
 use app\common\service\RoleService;
 use think\App;
@@ -31,7 +33,7 @@ class Role extends BaseAdminController
     protected const FILTER_FIELDS = ['name', 'status'];
 
     /** 表单可提交字段 */
-    protected const FORM_FIELDS = ['pid', 'name', 'remark', 'sort', 'status'];
+    protected const FORM_FIELDS = ['pid', 'name', 'remark', 'sort', 'status', 'data_scope', 'dept_ids'];
 
     /**
      * 构造函数
@@ -63,6 +65,7 @@ class Role extends BaseAdminController
             $row['pid_name']    = (int) $row['pid'] > 0 ? (string) ($names[$row['pid']] ?? '') : '';
             $row['node_count']  = count(RoleService::roleNodeIds((int) $row['id']));
             $row['admin_count'] = AdminRole::where('role_id', '=', (int) $row['id'])->count();
+            $row['data_scope_text'] = DataScopeService::label((int) ($row['data_scope'] ?? 0));
             $row['create_text'] = fa_time((int) $row['create_time']);
         }
         unset($row);
@@ -81,13 +84,15 @@ class Role extends BaseAdminController
             return $this->page('role/add', [
                 'page_title' => '新增角色',
                 'parents'    => Tree::tree2select(RoleService::tree(), 'name'),
+                'depts'      => Tree::tree2select(DeptService::tree(), 'name'),
             ]);
         }
-        $data = $this->only(self::FORM_FIELDS);
+        $data = $this->formData();
         $this->validate(RoleValidate::class, $data, 'add');
 
         $model = new RoleModel();
         $model->save($data);
+        DataScopeService::clearCache();
 
         return $this->success(['id' => (int) $model->id], '新增成功');
     }
@@ -106,13 +111,15 @@ class Role extends BaseAdminController
         }
         if (!$this->request->isPost()) {
             return $this->page('role/edit', [
-                'page_title' => '编辑角色',
-                'row'        => $row->toArray(),
-                'parents'    => Tree::tree2select(RoleService::tree($id), 'name'),
+                'page_title'   => '编辑角色',
+                'row'          => $row->toArray(),
+                'parents'      => Tree::tree2select(RoleService::tree($id), 'name'),
+                'depts'        => Tree::tree2select(DeptService::tree(), 'name'),
+                'dept_ids_json' => $this->jsonForView(array_map('intval', array_filter(explode(',', (string) $row['dept_ids'])))),
             ]);
         }
 
-        $data = $this->only(self::FORM_FIELDS);
+        $data = $this->formData();
         $this->validate(RoleValidate::class, array_merge($data, ['id' => $id]), 'edit');
         if ((int) ($data['pid'] ?? 0) === $id) {
             return $this->error('上级角色不能选择自己');
@@ -120,6 +127,7 @@ class Role extends BaseAdminController
 
         $row->save($data);
         NodeService::clearCache();
+        DataScopeService::clearCache();
 
         return $this->success(['id' => $id], '保存成功');
     }
@@ -140,6 +148,7 @@ class Role extends BaseAdminController
             RoleService::removeRole((int) $id);
             $count++;
         }
+        DataScopeService::clearCache();
 
         return $this->success(['count' => $count], '已删除 ' . $count . ' 个角色');
     }
@@ -158,6 +167,7 @@ class Role extends BaseAdminController
         }
         $updated = RoleModel::whereIn('id', $ids)->update(['status' => $status, 'update_time' => time()]);
         NodeService::clearCache();
+        DataScopeService::clearCache();
 
         return $this->success(['count' => $updated], $status === 1 ? '已启用' : '已禁用');
     }
@@ -209,6 +219,25 @@ class Role extends BaseAdminController
     public function tree(): Response
     {
         return $this->success(Tree::toLayuiTree(RoleService::tree(), 'name'));
+    }
+
+    /**
+     * 表单数据归一化（部门多选数组转逗号串，数据范围限定 0-4）
+     * @return array
+     */
+    protected function formData(): array
+    {
+        $data  = $this->only(self::FORM_FIELDS);
+        $scope = (int) ($data['data_scope'] ?? 0);
+        $data['data_scope'] = in_array($scope, [0, 1, 2, 3, 4], true) ? $scope : 0;
+
+        $ids = $data['dept_ids'] ?? [];
+        if (is_string($ids)) {
+            $ids = explode(',', $ids);
+        }
+        $ids = array_values(array_unique(array_filter(array_map('intval', (array) $ids))));
+        $data['dept_ids'] = $ids === [] ? '' : implode(',', array_slice($ids, 0, 200));
+        return $data;
     }
 
     /**

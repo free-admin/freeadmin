@@ -37,4 +37,22 @@ return [
         'icon' => 'layui-icon-vercode',
         'sort' => 50,
     ],
+    [
+        'name' => '短信设置',
+        'code' => 'sms',
+        'icon' => 'layui-icon-cellphone',
+        'sort' => 60,
+    ],
+    [
+        'name' => '邮件设置',
+        'code' => 'mail',
+        'icon' => 'layui-icon-email',
+        'sort' => 70,
+    ],
+    [
+        'name' => '存储设置',
+        'code' => 'storage',
+        'icon' => 'layui-icon-cloud',
+        'sort' => 80,
+    ],
 ];

@@ -14,6 +14,8 @@ use app\common\model\Admin as AdminModel;
 use app\common\model\LoginLog;
 use app\common\model\Role as RoleModel;
 use app\common\service\AdminService;
+use app\common\service\DataScopeService;
+use app\common\service\DeptService;
 use app\common\service\NodeService;
 use app\common\service\RoleService;
 use think\App;
@@ -33,7 +35,7 @@ class Admin extends BaseAdminController
     protected const FILTER_FIELDS = ['username', 'nickname', 'mobile', 'status', 'create_time_start', 'create_time_end'];
 
     /** 表单可提交字段 */
-    protected const FORM_FIELDS = ['username', 'nickname', 'password', 'avatar', 'mobile', 'email', 'status', 'ip_whitelist', 'remark', 'role_ids'];
+    protected const FORM_FIELDS = ['username', 'nickname', 'password', 'avatar', 'mobile', 'email', 'dept_id', 'status', 'ip_whitelist', 'remark', 'role_ids'];
 
     /** 可排序字段 */
     protected const SORT_FIELDS = ['id', 'username', 'status', 'last_login_time', 'create_time'];
@@ -65,6 +67,7 @@ class Admin extends BaseAdminController
 
         foreach ($list as &$row) {
             $row['role_names']    = AdminService::roleNames((int) $row['id']);
+            $row['dept_name']     = (int) ($row['dept_id'] ?? 0) > 0 ? (string) (DeptService::names()[$row['dept_id']] ?? '') : '';
             $row['is_super_text'] = (int) $row['is_super'] === 1 ? '超级管理员' : '普通管理员';
             $row['lock_text']     = (int) $row['lock_until'] > time()
                 ? '锁定中（剩余 ' . (int) ceil(((int) $row['lock_until'] - time()) / 60) . ' 分钟）'
@@ -87,6 +90,7 @@ class Admin extends BaseAdminController
             return $this->page('admin/add', [
                 'page_title' => '新增管理员',
                 'roles'      => $this->roleOptions(),
+                'depts'      => $this->deptOptions(),
             ]);
         }
         $data    = $this->only(self::FORM_FIELDS);
@@ -122,6 +126,7 @@ class Admin extends BaseAdminController
                 'page_title'    => '编辑管理员',
                 'row'           => $data,
                 'roles'         => $this->roleOptions(),
+                'depts'         => $this->deptOptions(),
                 'role_ids_json' => (string) json_encode(array_map('intval', (array) $data['role_ids'])),
             ]);
         }
@@ -316,7 +321,42 @@ class Admin extends BaseAdminController
             $query->where('create_time', '<=', strtotime($end . ' 23:59:59') ?: time());
         }
 
+        // 数据权限：非超管只能看到自己部门（及下级）或本人
+        DataScopeService::apply($query, $this->admin, 'dept_id', 'id');
+
         return $query;
+    }
+
+    /**
+     * 部门下拉（含未分配）
+     * @return array
+     */
+    protected function deptOptions(): array
+    {
+        $list = [['id' => 0, 'name' => '未分配部门', 'level' => 0]];
+        foreach (DeptService::parentOptions() as $item) {
+            if ((int) $item['id'] === 0) {
+                continue;
+            }
+            $list[] = $item;
+        }
+        return $list;
+    }
+
+    /**
+     * 强制下线（清空登录令牌，目标账号下次请求即失效）
+     * @return Response
+     */
+    #[AuthNode(title: '强制下线', module: '权限管理')]
+    public function kick(): Response
+    {
+        $ids = $this->parseIds();
+        if ($ids === []) {
+            return $this->error('请选择要下线的管理员');
+        }
+        $count = AdminModel::whereIn('id', $ids)->update(['login_token' => '', 'update_time' => time()]);
+
+        return $this->success(['count' => $count], '已强制下线 ' . $count . ' 个账号');
     }
 
     /**
