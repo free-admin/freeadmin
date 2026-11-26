@@ -2004,3 +2004,318 @@ body .layui-nav-bar {
         height: var(--fa-topbar-h, 60px);
     }
 }
+
+/* ================================================================
+   视觉升级层（v3）：表单控件 / 按钮 / 列表精修
+   作者：赵建闯    邮箱：ansuxinkf@163.com
+   ================================================================ */
+
+/* ---------------- 输入框 / 下拉框 / 文本域 ---------------- */
+.layui-input,
+.layui-select,
+.layui-textarea {
+    height: 40px;
+    line-height: 38px;
+    padding: 0 13px;
+    border: 1px solid #d9e2f0;
+    border-radius: 10px;
+    background: #fbfcff;
+    color: #33405a;
+    font-size: 14px;
+    transition: border-color .15s, box-shadow .15s, background .15s;
+}
+
+.layui-input::placeholder,
+.layui-textarea::placeholder {
+    color: #a5b0c4;
+}
+
+.layui-input:hover,
+.layui-select:hover,
+.layui-textarea:hover {
+    border-color: #bccbe3 !important;
+}
+
+.layui-input:focus,
+.layui-select:focus,
+.layui-textarea:focus {
+    border-color: var(--fa-primary, #2f6bff) !important;
+    background: #fff;
+    box-shadow: 0 0 0 3px var(--fa-primary-soft, rgba(47, 107, 255, .1));
+    outline: none;
+}
+
+.layui-textarea {
+    height: auto;
+    min-height: 100px;
+    padding: 10px 13px;
+    line-height: 1.75;
+}
+
+/* 搜索区控件高度 */
+.fa-search-form .layui-input,
+.fa-search-form .layui-select {
+    height: 36px;
+    line-height: 34px;
+}
+
+/* layui 渲染后的 select 展示框 */
+.layui-form-select .layui-input {
+    cursor: pointer;
+}
+
+/* 下拉面板：圆角浮层 + 主色选中 */
+.layui-form-select dl {
+    top: 46px;
+    padding: 6px;
+    border: 1px solid #e4eaf5;
+    border-radius: 12px;
+    box-shadow: 0 16px 40px -12px rgba(16, 24, 40, .25), 0 4px 10px rgba(16, 24, 40, .06);
+}
+
+.layui-form-select dl dd {
+    margin: 2px 0;
+    padding: 0 10px;
+    line-height: 34px;
+    border-radius: 8px;
+    color: #41506b;
+    transition: background .12s, color .12s;
+}
+
+.layui-form-select dl dd:hover {
+    background: var(--fa-primary-soft, rgba(47, 107, 255, .1));
+}
+
+.layui-form-select dl dd.layui-select-tips {
+    color: #9aa5ba;
+}
+
+.layui-form-select dl dd.layui-this {
+    color: #fff !important;
+    background: linear-gradient(135deg, var(--fa-primary, #2f6bff) 0%, var(--fa-primary-2, #5b8cff) 100%) !important;
+    font-weight: 600;
+}
+
+/* 日期面板 */
+.layui-laydate {
+    border-radius: 12px;
+    box-shadow: 0 16px 40px -12px rgba(16, 24, 40, .25);
+    overflow: hidden;
+}
+
+.layui-laydate-header i:hover,
+.layui-laydate-header span:hover,
+.layui-laydate-footer span:hover {
+    color: var(--fa-primary, #2f6bff);
+}
+
+.layui-laydate .layui-this {
+    background-color: var(--fa-primary, #2f6bff) !important;
+}
+
+/* ---------------- 按钮：更大气的高度与质感 ---------------- */
+.layui-btn {
+    height: 38px;
+    line-height: 38px;
+    padding: 0 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: .3px;
+}
+
+.layui-btn-sm {
+    height: 33px;
+    line-height: 33px;
+    padding: 0 14px;
+    border-radius: 9px;
+    font-size: 13px;
+}
+
+.layui-btn-xs {
+    height: 26px;
+    line-height: 26px;
+    padding: 0 10px;
+    border-radius: 7px;
+    font-size: 12px;
+}
+
+.layui-btn.layui-btn-warm,
+.layui-btn.layui-btn-danger,
+.layui-btn.layui-btn-primary {
+    border-radius: 10px;
+}
+
+.layui-btn.layui-btn-sm {
+    border-radius: 9px;
+}
+
+/* ---------------- 表格内操作按钮：浅底彩字 ---------------- */
+.layui-table-cell .layui-btn-xs {
+    height: 28px;
+    line-height: 28px;
+    padding: 0 10px;
+    margin: 0 2px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--fa-primary, #2f6bff) !important;
+    background: var(--fa-primary-soft, rgba(47, 107, 255, .1)) !important;
+    box-shadow: none !important;
+    transform: none !important;
+    filter: none !important;
+    transition: background .15s, color .15s;
+}
+
+.layui-table-cell .layui-btn-xs:hover {
+    color: #fff !important;
+    background: var(--fa-primary, #2f6bff) !important;
+}
+
+.layui-table-cell .layui-btn-xs.layui-btn-danger {
+    color: #e0481f !important;
+    background: rgba(240, 83, 47, .1) !important;
+}
+
+.layui-table-cell .layui-btn-xs.layui-btn-danger:hover {
+    color: #fff !important;
+    background: #f0532f !important;
+}
+
+.layui-table-cell .layui-btn-xs.layui-btn-warm {
+    color: #c17a12 !important;
+    background: rgba(240, 140, 31, .13) !important;
+}
+
+.layui-table-cell .layui-btn-xs.layui-btn-warm:hover {
+    color: #fff !important;
+    background: #f08c1f !important;
+}
+
+.layui-table-cell .layui-btn-xs.layui-btn-primary {
+    color: #5a6478 !important;
+    background: #f1f4f9 !important;
+    border: 0;
+}
+
+.layui-table-cell .layui-btn-xs.layui-btn-primary:hover {
+    color: #fff !important;
+    background: #64748b !important;
+}
+
+/* ---------------- 列表：行高 / 表头 / 分页全面升级 ---------------- */
+.layui-table-view .layui-table .layui-table-cell,
+.layui-table-view .layui-table[lay-size="sm"] .layui-table-cell {
+    height: 46px;
+    line-height: 46px;
+    padding: 0 15px;
+    font-size: 14px;
+    color: #3c4658;
+}
+
+.layui-table th {
+    font-size: 13px;
+    letter-spacing: .4px;
+    font-weight: 600;
+    color: #5b6880 !important;
+}
+
+.layui-table-view .layui-table[lay-size="sm"] .layui-table-header th .layui-table-cell,
+.layui-table-view .layui-table .layui-table-header th .layui-table-cell {
+    height: 44px;
+    line-height: 44px;
+}
+
+.layui-table-view {
+    border-radius: 12px;
+}
+
+.layui-table-page {
+    padding: 12px 16px;
+    border-top: 1px solid #f1f4fa;
+    background: #fff;
+}
+
+.layui-table-page .layui-laypage {
+    margin: 0;
+}
+
+.layui-laypage a,
+.layui-laypage span {
+    height: 32px;
+    line-height: 32px;
+    min-width: 32px;
+    margin-right: 4px;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.layui-laypage .layui-laypage-curr .layui-laypage-em {
+    border-radius: 8px;
+}
+
+.layui-laypage input,
+.layui-laypage select {
+    height: 32px;
+    border-radius: 8px;
+}
+
+/* 空数据提示 */
+.layui-table-none {
+    color: #98a2b3;
+    letter-spacing: 1px;
+}
+
+/* ---------------- 搜索区 / 工具栏 ---------------- */
+.fa-search-form {
+    padding-bottom: 6px;
+    border-bottom: 1px solid #f0f3f9;
+}
+
+.fa-search-form .layui-form-label {
+    color: #5b6880;
+    font-weight: 500;
+    height: 36px;
+    line-height: 36px;
+    padding: 0 10px 0 0;
+}
+
+.fa-toolbar {
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.fa-toolbar .layui-btn-sm {
+    box-shadow: 0 4px 10px -6px rgba(47, 107, 255, .4);
+}
+
+/* ---------------- 弹窗内表单 ---------------- */
+.layui-layer-page .layui-form-label,
+.fa-modal-form .layui-form-label {
+    color: #5b6880;
+    font-weight: 500;
+}
+
+.layui-layer-page .layui-form-item {
+    margin-bottom: 18px;
+}
+
+/* ---------------- 表单操作栏：吸底常驻 ---------------- */
+/* 长表单滚动时保存/重置按钮始终可见，不再被弹窗底部裁切 */
+form > .fa-form-action {
+    position: sticky;
+    bottom: 0;
+    z-index: 9;
+    margin: 18px calc(var(--fa-gap) * -1) calc(var(--fa-gap) * -1);
+    padding: 14px var(--fa-gap);
+    background: rgba(255, 255, 255, .94);
+    backdrop-filter: blur(6px);
+    border-top: 1px solid #eef2f8;
+    box-shadow: 0 -8px 20px -14px rgba(15, 39, 80, .25);
+    border-radius: 0 0 12px 12px;
+}
+
+form > .fa-form-action .layui-input-block {
+    margin-left: 0;
+    margin-right: 0;
+}

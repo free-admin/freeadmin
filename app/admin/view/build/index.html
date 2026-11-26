@@ -1,0 +1,39 @@
+<!--
+    代码生成（可视化 CRUD 生成器）
+    脚本：public/static/js/admin/build.js
+    命令等价：php think freeadmin:build --table=fa_xxx --controller=Xxx
+-->
+<div class="fa-block">
+    <div class="fa-toolbar">
+        <button type="button" class="layui-btn layui-btn-sm" id="fa-build-refresh">
+            <i class="layui-icon layui-icon-refresh"></i> 刷新表清单
+        </button>
+        <button type="button" class="layui-btn layui-btn-sm layui-btn-primary" id="fa-build-toggle-system">
+            <i class="layui-icon layui-icon-table"></i> 显示系统表
+        </button>
+        <span class="layui-word-aux" style="margin-left:8px">
+            按表结构自动生成控制器 / 模型 / 验证器 / 视图 / JS；字段注释支持「状态:1=启用,0=禁用」等选项语法
+        </span>
+    </div>
+    <table id="table" lay-filter="table"></table>
+</div>
+
+<div class="fa-block" style="margin-top:12px">
+    <div class="fa-panel-head" style="margin:-16px -16px 12px;border-radius:12px 12px 0 0">使用说明</div>
+    <ol class="fa-build-steps">
+        <li>在数据库/迁移中建好业务表（建议字段带注释，<code class="layui-code">status:1=启用,0=禁用</code> 会自动生成下拉框）。</li>
+        <li>点击对应表右侧「生成 CRUD」，按需勾选导出、批量、API 等能力后确认。</li>
+        <li>生成完成后到「菜单管理」新增菜单绑定节点 <code class="layui-code">admin/{controller}/index</code>，再到「角色管理」授权。</li>
+        <li>命令行同样可用：<code class="layui-code">php think freeadmin:build --table=fa_demo --title=演示</code>。</li>
+    </ol>
+</div>
+
+<style>
+    .fa-build-steps { margin: 0; padding-left: 20px; color: #5b6880; line-height: 32px; font-size: 13px; }
+    .fa-build-steps .layui-code { margin: 0 2px; }
+    .fa-build-output {
+        margin: 0; padding: 16px 18px; max-height: 420px; overflow: auto;
+        font-family: Consolas, Monaco, "Courier New", monospace; font-size: 12.5px; line-height: 22px;
+        color: #dfe7f5; background: #10182b; border-radius: 10px; white-space: pre-wrap;
+    }
+</style>

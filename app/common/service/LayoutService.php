@@ -27,7 +27,7 @@ class LayoutService
 
     /**
      * 当前管理员的布局配置
-     * @return array{layout:string,theme:string,sidebar_theme:string,menu_collapse:int,tab_mode:int,admin_id:int}
+     * @return array{layout:string,theme:string,sidebar_theme:string,menu_collapse:int,tab_mode:int,tab_max:int,admin_id:int}
      */
     public function current(): array
     {
@@ -41,7 +41,7 @@ class LayoutService
     /**
      * 指定管理员的布局配置（不依赖会话，API 应用与命令行使用）
      * @param int $adminId 0 表示未登录，返回默认值
-     * @return array{layout:string,theme:string,sidebar_theme:string,menu_collapse:int,tab_mode:int,admin_id:int}
+     * @return array{layout:string,theme:string,sidebar_theme:string,menu_collapse:int,tab_mode:int,tab_max:int,admin_id:int}
      */
     public function of(int $adminId): array
     {
@@ -51,6 +51,7 @@ class LayoutService
             'sidebar_theme' => (string) config('freeadmin.admin.default_sidebar_theme', 'dark'),
             'menu_collapse' => 0,
             'tab_mode'      => (int) config('freeadmin.admin.default_tab_mode', 1),
+            'tab_max'       => (int) config('freeadmin.admin.tab_max', 10),
             'admin_id'      => $adminId,
         ];
 
@@ -58,13 +59,15 @@ class LayoutService
             return $this->normalize($default);
         }
 
-        $pref = AdminPref::findOrCreate($adminId);
+        $pref  = AdminPref::findOrCreate($adminId);
+        $extra = is_array($pref['extra']) ? $pref['extra'] : [];
         return $this->normalize([
             'layout'        => (string) $pref['layout'],
             'theme'         => (string) $pref['theme'],
             'sidebar_theme' => (string) $pref['sidebar_theme'],
             'menu_collapse' => (int) $pref['menu_collapse'],
             'tab_mode'      => (int) ($pref['tab_mode'] ?? 1),
+            'tab_max'       => (int) ($extra['tab_max'] ?? $default['tab_max']),
             'admin_id'      => $adminId,
         ]);
     }
@@ -89,13 +92,18 @@ class LayoutService
         }
         $pref['menu_collapse'] = (int) $pref['menu_collapse'] === 1 ? 1 : 0;
         $pref['tab_mode']      = (int) $pref['tab_mode'] === 1 ? 1 : 0;
+        // 标签页上限：限制在 1-30，非法值回落系统默认
+        $tabMax = (int) ($pref['tab_max'] ?? 0);
+        $pref['tab_max'] = $tabMax >= 1 && $tabMax <= 30
+            ? $tabMax
+            : (int) config('freeadmin.admin.tab_max', 10);
         return $pref;
     }
 
     /**
      * 保存个性化配置（按 admin_id 唯一 Upsert）
      * @param int   $adminId
-     * @param array $data layout/theme/sidebar_theme/menu_collapse/tab_mode
+     * @param array $data layout/theme/sidebar_theme/menu_collapse/tab_mode/tab_max
      * @return array 保存后的配置
      */
     public function save(int $adminId, array $data): array
@@ -121,6 +129,12 @@ class LayoutService
                 continue;
             }
             $save[$field] = (int) $data[$field] === 1 ? 1 : 0;
+        }
+        // 标签页上限存 extra JSON，限制 1-30
+        if (array_key_exists('tab_max', $data)) {
+            $extra = is_array($pref['extra']) ? $pref['extra'] : [];
+            $extra['tab_max'] = max(1, min(30, (int) $data['tab_max']));
+            $save['extra']    = $extra;
         }
         if ($save !== []) {
             $pref->save($save);
@@ -216,10 +230,11 @@ class LayoutService
             ];
         }
         return [
-            'layouts' => $layouts,
-            'themes'  => $themes,
-            'preview' => $preview,
-            'tab_max' => (int) config('freeadmin.admin.tab_max', 10),
+            'layouts'       => $layouts,
+            'themes'        => $themes,
+            'preview'       => $preview,
+            'tab_max'       => (int) config('freeadmin.admin.tab_max', 10),
+            'tab_max_list'  => [5, 8, 10, 15, 20, 30],
         ];
     }
 }

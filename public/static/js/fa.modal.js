@@ -129,7 +129,7 @@ define(['FA'], function (FA) {
             type: 2,
             title: title || '详情',
             content: FA.url(url),
-            area: ['920px', '86%'],
+            area: ['980px', '90%'],
             maxmin: true,
             shadeClose: false,
             resize: true

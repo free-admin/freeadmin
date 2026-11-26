@@ -299,6 +299,21 @@ return [
                     ['app' => 'admin', 'type' => 2, 'title' => '删除备份', 'icon' => '', 'url' => '', 'node_sign' => 'admin/backup/delete', 'sort' => 4, 'status' => 1, 'target' => 0],
                 ],
             ],
+            [
+                'app'       => 'admin',
+                'type'      => 1,
+                'title'     => '代码生成',
+                'icon'      => 'layui-icon-code-circle',
+                'url'       => 'admin/build/index',
+                'node_sign' => 'admin/build/index',
+                'sort'      => 74,
+                'status'    => 1,
+                'target'    => 0,
+                'children'  => [
+                    ['app' => 'admin', 'type' => 2, 'title' => '数据表清单', 'icon' => '', 'url' => '', 'node_sign' => 'admin/build/tables', 'sort' => 1, 'status' => 1, 'target' => 0],
+                    ['app' => 'admin', 'type' => 2, 'title' => '生成 CRUD', 'icon' => '', 'url' => '', 'node_sign' => 'admin/build/generate', 'sort' => 2, 'status' => 1, 'target' => 0],
+                ],
+            ],
         ],
     ],
     [

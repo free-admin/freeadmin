@@ -285,16 +285,48 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form', 'fa.dict'], function (FA) {
     }
 
     /**
+     * 估算文本像素宽度（中文按 12px，ASCII 按 7px）
+     * @param {string} text
+     * @returns {number}
+     */
+    function textWidth(text) {
+        var w = 0;
+        String(text || '').split('').forEach(function (ch) {
+            w += ch.charCodeAt(0) > 255 ? 12 : 7;
+        });
+        return w;
+    }
+
+    /**
+     * 根据按钮配置估算操作列所需宽度（防止按钮被省略号截断）
+     * @param {object} opts
+     * @returns {number}
+     */
+    function estimateOperateWidth(opts) {
+        var total = 36; // 单元格左右 padding 与安全余量
+        (opts.operate || []).forEach(function (name) {
+            var conf = tools[name];
+            if (!conf) {
+                return;
+            }
+            total += textWidth(conf.text || name) + (conf.icon ? 20 : 0) + 26;
+        });
+        return Math.min(760, Math.round(total));
+    }
+
+    /**
      * 生成操作列
      * @param {object} opts
      * @returns {object}
      */
     function operateCol(opts) {
         var list = opts.operate || [];
+        // 自动估算宽度与手填值取大者，杜绝按钮被「…」截断
+        var width = Math.max(opts.operateWidth || 0, estimateOperateWidth(opts), Math.max(120, list.length * 66 + 24));
         return {
             field: '__operate__',
             title: '操作',
-            width: opts.operateWidth || Math.max(120, list.length * 66 + 24),
+            width: width,
             fixed: 'right',
             align: 'center',
             templet: function (d) {

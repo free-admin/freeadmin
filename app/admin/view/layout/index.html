@@ -50,7 +50,18 @@
             <label class="layui-form-label">多标签页</label>
             <div class="layui-input-block">
                 <input type="checkbox" name="tab_mode" value="1" lay-skin="switch" lay-text="开启|关闭" {if condition="$pref.tab_mode == 1"}checked{/if}>
-                <div class="layui-form-mid layui-word-aux">最多同时打开 {$options.tab_max} 个标签页</div>
+                <div class="layui-form-mid layui-word-aux">开启后，打开的页面以标签形式并排展示</div>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">标签页上限</label>
+            <div class="layui-input-block">
+                <select name="tab_max">
+                    {volist name="options.tab_max_list" id="vo"}
+                    <option value="{$vo}" {if condition="$pref.tab_max == $vo"}selected{/if}>最多 {$vo} 个</option>
+                    {/volist}
+                </select>
+                <div class="layui-form-mid layui-word-aux">超出上限时自动关闭最早打开的标签页（1-30 之间）</div>
             </div>
         </div>
 

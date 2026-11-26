@@ -85,7 +85,7 @@ abstract class BaseAdminController
             'theme'       => $pref['theme'],
             'sidebar'     => $pref['sidebar_theme'],
             'tab_mode'    => $pref['tab_mode'],
-            'tab_max'     => (int) config('freeadmin.admin.tab_max', 10),
+            'tab_max'     => (int) $pref['tab_max'],
             'collapse'    => $pref['menu_collapse'],
             'site_name'   => fa_config('site_name', 'FreeAdmin'),
             'site_logo'   => fa_config('site_logo', ''),

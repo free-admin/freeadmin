@@ -76,7 +76,7 @@ define(['FA', 'fa.table', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
                 {field: 'create_time', title: '创建时间', width: 160, time: true, sort: true}
             ],
             operate: ['edit', 'reset', 'unlock', 'kick', 'delete'],
-            operateWidth: 500,
+            operateWidth: 420,
             ops: {
                 batchKick: function (ctx) {
                     var ids = ctx.ids || [];
