@@ -87,15 +87,19 @@ abstract class BaseAdminController
             'sidebar'     => $pref['sidebar_theme'],
             'tab_mode'    => $pref['tab_mode'],
             'tab_max'     => (int) $pref['tab_max'],
+            'tab_radius'  => (int) $pref['tab_radius'],
+            'tab_icon'    => (int) $pref['tab_icon'],
             'collapse'    => $pref['menu_collapse'],
             'site_name'   => fa_config('site_name', 'FreeAdmin'),
             'site_logo'   => fa_config('site_logo', ''),
-            'page_title'  => '控制台',
+            'page_title'  => '后台首页',
             'menus'       => $layoutService->menus(),
             'top_menus'   => $layoutService->topMenus(),
             'auth_nodes'  => $layoutService->authNodeJson(),
             'version'     => (string) config('freeadmin.version'),
             'csrf_token'  => Session::get('__token__', ''),
+            // 演示模式标记（.env [APP] DEMO_MODE）：前端据此拦截写请求并在顶栏显示徽标
+            'demo'        => (int) (bool) config('freeadmin.demo.enable', false),
         ], $vars);
 
         // 布局模板以 JSON 接收菜单树，由前端 FA.layout 统一渲染，四种布局共用一套渲染逻辑
@@ -189,6 +193,8 @@ abstract class BaseAdminController
             // 独立页面同样需要权限节点，供 FA.auth 控制按钮显隐
             'auth_nodes'  => $layoutService->authNodeJson(),
             'pref'        => $layoutService->current(),
+            // 演示模式标记（.env [APP] DEMO_MODE）
+            'demo'        => (int) (bool) config('freeadmin.demo.enable', false),
         ];
     }
 

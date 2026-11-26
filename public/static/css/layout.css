@@ -78,6 +78,27 @@ body.fa-layout {
     margin-right: 8px;
 }
 
+/* 内置品牌徽标（未配置 site_logo 时）：白底圆角块 + 透明 logo */
+.fa-logo-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    flex: 0 0 auto;
+    margin-right: 8px;
+    border-radius: 8px;
+    background: #fff;
+    overflow: hidden;
+}
+
+.fa-logo-mark img {
+    width: 24px;
+    height: 24px;
+    margin: 0;
+    object-fit: contain;
+}
+
 .fa-logo-text {
     font-size: 16px;
     font-weight: 600;
@@ -939,16 +960,16 @@ body.fa-layout-side-top .fa-st-sidebar {
     height: 34px;
     flex: 0 0 auto;
     border-radius: 10px;
-    background: linear-gradient(135deg, var(--fa-primary, #2f6bff), var(--fa-primary-2, #5b8cff));
-    color: #fff;
+    background: #fff;
+    color: var(--fa-primary, #2f6bff);
     font-size: 18px;
-    box-shadow: 0 6px 14px -6px rgba(47, 107, 255, .55);
+    box-shadow: 0 6px 14px -6px rgba(16, 24, 40, .55);
     overflow: hidden;
 }
 
 .fa-st-logo-badge img {
-    width: 100%;
-    height: 100%;
+    width: 26px;
+    height: 26px;
     object-fit: contain;
 }
 
@@ -1072,49 +1093,66 @@ body.fa-layout-side-top .fa-st-topbar .fa-user-trigger:hover {
     background: #f2f5fa;
 }
 
-/* 顶部一级菜单（纯文字横排，选中项下划线） */
+/* 顶部一级菜单（EasyAdmin8 风格：纯文字块，选中整块浅蓝底，无箭头无下划线） */
 body.fa-layout-side-top .fa-top-menu {
+    display: flex;
+    align-items: center;
     flex: 0 1 auto;
+    height: 100%;
     margin-left: 6px;
+    background: none !important;
 }
 
 body.fa-layout-side-top .fa-top-menu .layui-nav-item {
     position: relative;
-    line-height: calc(var(--fa-topbar-h, 60px) - 2px);
+    line-height: 40px;
+    margin-right: 4px;
+    background: none !important;
 }
 
 body.fa-layout-side-top .fa-top-menu .layui-nav-item > a {
-    padding: 0 14px !important;
+    display: block;
+    height: 40px;
+    padding: 0 18px !important;
     color: #5c667a;
     font-size: 14px;
-    border-radius: 0;
+    border-radius: 8px;
+    transition: background .15s, color .15s;
 }
 
 body.fa-layout-side-top .fa-top-menu .layui-nav-item > a:hover,
 body.fa-layout-side-top .fa-top-menu .layui-nav-item a:hover {
     color: var(--fa-primary, #2f6bff);
-    background: #f5f8fd !important;
+    background: #f2f5fa !important;
 }
 
+/* 选中：整块浅蓝底 + 蓝字 */
 body.fa-layout-side-top .fa-top-menu .layui-nav-item.layui-this > a {
     color: var(--fa-primary, #2f6bff);
     font-weight: 600;
-    background: transparent !important;
+    background: var(--fa-primary-soft, rgba(47, 107, 255, .1)) !important;
 }
 
-body.fa-layout-side-top .fa-top-menu .layui-nav-item.layui-this > a:after {
-    content: "";
-    position: absolute;
-    left: 14px;
-    right: 14px;
-    bottom: 0;
-    height: 2px;
-    border-radius: 2px;
-    background: var(--fa-primary, #2f6bff);
+/* 隐藏下拉箭头（上下小三角）与底部滑动条 */
+body.fa-layout-side-top .fa-top-menu .layui-nav-more,
+body.fa-layout-side-top .fa-top-menu .layui-nav-bar,
+body.fa-layout-side-top .fa-top-menu .layui-nav-item.layui-this:after {
+    display: none !important;
 }
 
-body.fa-layout-side-top .fa-top-menu .layui-nav-bar {
-    display: none;
+/* 顶部一级点击只切换分组，不弹下拉面板 */
+body.fa-layout-side-top .fa-top-menu .layui-nav-child {
+    display: none !important;
+}
+
+body.fa-layout-side-top .fa-top-menu .layui-nav-itemed > a {
+    color: #5c667a;
+    background: none !important;
+}
+
+body.fa-layout-side-top .fa-top-menu .layui-nav-itemed.layui-this > a {
+    color: var(--fa-primary, #2f6bff);
+    background: var(--fa-primary-soft, rgba(47, 107, 255, .1)) !important;
 }
 
 body.fa-layout-side-top .fa-st-topbar .fa-topbar-right {
@@ -1202,4 +1240,9 @@ body.fa-menu-fold.fa-layout-side-top .fa-st-sidebar .fa-menu-scroll {
     body.fa-layout-side-top .fa-top-menu .layui-nav-item > a {
         padding: 0 8px !important;
     }
+}
+
+/* ---- 标签页：布局设置关闭「标签页圆角」时切换为直角 ---- */
+.fa-tabs.fa-tabs-flat .fa-tab {
+    border-radius: 0;
 }

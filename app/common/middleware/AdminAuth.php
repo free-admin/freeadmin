@@ -87,6 +87,9 @@ class AdminAuth
             if ($this->isJsonWant($request)) {
                 return json(['code' => 423, 'msg' => '界面已锁定，请解锁后继续操作']);
             }
+            if ($this->isFrameNavigation($request)) {
+                return $this->frameEscape('/admin/login/lock', '界面已锁定');
+            }
             return redirect('/admin/login/lock');
         }
 
@@ -124,7 +127,40 @@ class AdminAuth
         if ($this->isJsonWant($request)) {
             return json(['code' => $code, 'msg' => $msg, 'data' => ['login_url' => Config::get('freeadmin.admin.login_url')]])->code(401);
         }
-        return redirect((string) Config::get('freeadmin.admin.login_url'));
+        $loginUrl = (string) Config::get('freeadmin.admin.login_url');
+        // 标签页/弹层等 iframe 内的页面导航：登录页不能嵌在里面展示，返回顶层跳转页
+        if ($this->isFrameNavigation($request)) {
+            return $this->frameEscape($loginUrl, $msg);
+        }
+        return redirect($loginUrl);
+    }
+
+    /**
+     * 是否 iframe 内的页面导航请求（浏览器对 iframe 导航自动携带 Sec-Fetch-Dest: iframe）
+     * @param \think\Request $request
+     * @return bool
+     */
+    protected function isFrameNavigation($request): bool
+    {
+        return strtolower(trim((string) $request->header('sec-fetch-dest', ''))) === 'iframe';
+    }
+
+    /**
+     * 顶层跳转页：iframe 内无法直接驱动顶层导航，输出一段脚本让顶框架跳转
+     * @param string $url
+     * @param string $msg
+     * @return Response
+     */
+    protected function frameEscape(string $url, string $msg): Response
+    {
+        $target = (string) json_encode($url, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE);
+        $html   = '<!DOCTYPE html><html><head><meta charset="utf-8"><title>跳转中</title></head>'
+            . '<body><p style="padding:24px;font:14px/1.8 sans-serif;color:#666">'
+            . htmlspecialchars($msg, ENT_QUOTES, 'UTF-8') . '，正在跳转…</p>'
+            . '<script>window.top.location.replace(' . $target . ');</script>'
+            . '</body></html>';
+
+        return Response::create($html, 'html', 200);
     }
 
     /**

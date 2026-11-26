@@ -67,6 +67,9 @@ define([], function () {
                 cfg.csrf = meta.getAttribute('content') || '';
             }
         }
+        // 演示模式标记（.env [APP] DEMO_MODE）：页面外壳与布局对象二选一注入
+        cfg.demo = (page && parseInt(page.demo_mode, 10) === 1)
+            || (lay && parseInt(lay.demo, 10) === 1) ? 1 : 0;
         cfg.controller = cfg.script ? cfg.script.split('/').pop() : '';
         return cfg;
     };

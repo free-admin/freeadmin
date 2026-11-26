@@ -7,6 +7,7 @@
 <html lang="zh-CN">
 <head>
     <meta charset="utf-8">
+    <script>if (window.self !== window.top) { window.top.location.replace(window.location.href); }</script>
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="renderer" content="webkit">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -102,12 +103,11 @@
             align-items: center;
             justify-content: center;
             border-radius: 12px;
-            background: rgba(255, 255, 255, .16);
-            border: 1px solid rgba(255, 255, 255, .28);
-            backdrop-filter: blur(4px);
+            background: #fff;
+            box-shadow: 0 10px 22px -10px rgba(9, 26, 60, .55);
         }
 
-        .logo-badge svg { width: 22px; height: 22px; }
+        .logo-badge img { width: 28px; height: 28px; object-fit: contain; }
 
         .logo-text b {
             display: block;
@@ -205,8 +205,9 @@
         .brand-mobile { display: none; align-items: center; gap: 10px; margin-bottom: 30px; }
 
         .brand-mobile .logo-badge {
-            background: linear-gradient(135deg, var(--brand-2), var(--brand));
-            border: 0;
+            background: #f2f6ff;
+            border: 1px solid #e3ebff;
+            box-shadow: none;
         }
 
         .brand-mobile .logo-text b { color: var(--ink); font-size: 16px; }
@@ -460,7 +461,7 @@
             .foot { position: static; margin-top: 44px; padding: 0; }
         }
     </style>
-    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <link rel="icon" type="image/png" href="/static/favicon.png">
 </head>
 <body data-style="{$style}" data-layout="{$login_layout}">
 <div class="page">
@@ -468,10 +469,7 @@
     <aside class="brand-side" aria-label="{$site_name|htmlentities}">
         <div class="brand-top">
             <span class="logo-badge" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M12 2 3 7v5c0 5 3.8 8.6 9 10 5.2-1.4 9-5 9-10V7l-9-5Z"/>
-                    <path d="M8.8 12.2l2.2 2.2 4.2-4.4"/>
-                </svg>
+                <img src="/static/img/logo-mark.png" alt="">
             </span>
             <span class="logo-text">
                 <b>{$site_name|htmlentities}</b>
@@ -509,10 +507,7 @@
         <div class="form">
             <div class="brand-mobile">
                 <span class="logo-badge" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
-                        <path d="M12 2 3 7v5c0 5 3.8 8.6 9 10 5.2-1.4 9-5 9-10V7l-9-5Z"/>
-                        <path d="M8.8 12.2l2.2 2.2 4.2-4.4"/>
-                    </svg>
+                    <img src="/static/img/logo-mark.png" alt="">
                 </span>
                 <span class="logo-text">
                     <b>{$site_name|htmlentities}</b>

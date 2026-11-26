@@ -18,6 +18,15 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form', 'fa.dict'], function (FA) {
     /** 当前页表格实例信息 */
     var inst = null;
 
+    /** 弹窗 iframe 的标题栏高度兜底值（运行时优先实测，layer 默认约 51px） */
+    var DIALOG_TITLE_H = 51;
+
+    /** iframe 内表格 maxHeight 基准（渲染时的视口高与推算值，窗口缩放按差值同步） */
+    var frameBase = null;
+
+    /** 页面级 resize 监听是否已绑定（每个页面文档只绑一次） */
+    var frameResizeBound = false;
+
     /** 动作注册表（工具栏按钮 data-fa-op） */
     var ops = {};
 
@@ -41,6 +50,31 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form', 'fa.dict'], function (FA) {
      */
     function jq() {
         return FA.$;
+    }
+
+    /**
+     * 当前页面是否位于 layer 弹窗的 iframe 内
+     * （弹窗 done 后还需回写弹窗尺寸，见 fitDialog）
+     * @returns {boolean}
+     */
+    function inDialogFrame() {
+        try {
+            return window.self !== window.top && /^layui-layer/.test(String(window.name || ''));
+        } catch (e) {
+            return false;
+        }
+    }
+
+    /**
+     * 当前页面是否位于 iframe 内（标签页或 layer 弹窗）
+     * @returns {boolean}
+     */
+    function inFrame() {
+        try {
+            return window.self !== window.top;
+        } catch (e) {
+            return true;
+        }
     }
 
     /**
@@ -93,6 +127,44 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form', 'fa.dict'], function (FA) {
             }
         });
         return rows;
+    }
+
+    /**
+     * 平铺树数据转嵌套：layui 树形表格依赖 children 嵌套渲染展开箭头，
+     * 接口返回带 pid 的平铺行时（如菜单列表）在此按父级组装；已是嵌套结构则原样返回
+     * @param {Array} rows
+     * @param {object} opts
+     * @returns {Array}
+     */
+    function buildTree(rows, opts) {
+        var cn = (opts.tree && opts.tree.customName) || {};
+        var idKey = cn.id || opts.pk;
+        var pidKey = cn.pid || 'pid';
+        var childKey = cn.children || 'children';
+        var nested = false;
+        (rows || []).forEach(function (row) {
+            if (row && row[childKey] && row[childKey].length) {
+                nested = true;
+            }
+        });
+        if (nested) {
+            return rows;
+        }
+        var map = {};
+        var roots = [];
+        (rows || []).forEach(function (row) {
+            row[childKey] = [];
+            map[row[idKey]] = row;
+        });
+        (rows || []).forEach(function (row) {
+            var parent = map[row[pidKey]];
+            if (row[pidKey] && parent && parent !== row) {
+                parent[childKey].push(row);
+            } else {
+                roots.push(row);
+            }
+        });
+        return roots;
     }
 
     /**
@@ -504,6 +576,8 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form', 'fa.dict'], function (FA) {
 
     /**
      * 展开/折叠全部（树形表格）
+     * layui 2.11 树表格为独立模块 treeTable，优先用官方 expandAll（级联展开、状态同步）；
+     * 未加载 treeTable 时退回按箭头图标状态逐个点击（右三角=折叠、下三角=展开）
      * @param {boolean} expand
      * @returns {void}
      */
@@ -511,7 +585,19 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form', 'fa.dict'], function (FA) {
         if (!inst) {
             return;
         }
-        FA.layui.table.expandAll(inst.id, !!expand);
+        if (inst.opts && inst.opts.tree && FA.layui.treeTable
+            && typeof FA.layui.treeTable.expandAll === 'function') {
+            FA.layui.treeTable.expandAll(inst.id, !!expand);
+            return;
+        }
+        var $ = jq();
+        viewEl().find('.layui-table-tree-flexIcon').each(function () {
+            var el = $(this);
+            var isOpen = el.html().indexOf('layui-icon-triangle-d') >= 0;
+            if (isOpen !== !!expand) {
+                el.trigger('click');
+            }
+        });
     };
 
     /**
@@ -586,7 +672,9 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form', 'fa.dict'], function (FA) {
      */
     function doRender(opts) {
         var $ = jq();
-        var tableApi = FA.layui.table;
+        // 树形表格在 layui 2.11 中是独立模块 treeTable（核心 table 的 tree 配置不生效），
+        // 带树配置时改走 treeTable.render，由其内部包装核心 table 完成树渲染
+        var tableApi = (opts.tree && FA.layui.treeTable) ? FA.layui.treeTable : FA.layui.table;
 
         inst = {
             id: opts.id,
@@ -599,6 +687,7 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form', 'fa.dict'], function (FA) {
             curr: 1
         };
 
+        var dialog = inDialogFrame();
         var config = {
             elem: opts.elem,
             id: opts.id,
@@ -620,11 +709,11 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form', 'fa.dict'], function (FA) {
             text: {none: '暂无数据'},
             defaultToolbar: opts.defaultToolbar || [],
             toolbar: false,
-            height: opts.height || 'full-120',
             cellMinWidth: opts.cellMinWidth || 80,
             parseData: function (res) {
                 var data = (res && res.data) ? res.data : [];
                 if (opts.tree) {
+                    data = buildTree(data, opts);
                     markParent(data, (opts.tree.customName && opts.tree.customName.children) || 'children');
                 }
                 if (opts.dataFilter) {
@@ -645,17 +734,56 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form', 'fa.dict'], function (FA) {
                 if (opts.done) {
                     opts.done(res, curr, count);
                 }
+                if (dialog) {
+                    fitDialog(opts);
+                } else if (inFrame()) {
+                    // 标签页内：先按视口基准同步，再兜底消除页面右侧滚动条
+                    syncTableMax();
+                    clampOverflow();
+                }
             }
         };
 
         if (opts.tree) {
+            // 树箭头与缩进只渲染在 customName.name 对应列：缺省取标题列（titleField），
+            // 再否则取第一个字段列（跳过复选框/序号等特殊列）
+            var nameField = opts.titleField || '';
+            if (!nameField) {
+                var firstCols = (opts.cols && opts.cols.length && Array.isArray(opts.cols[0])) ? opts.cols[0] : (opts.cols || []);
+                firstCols.forEach(function (col) {
+                    if (!nameField && col && col.field
+                        && ['checkbox', 'radio', 'numbers', 'index'].indexOf(col.type) < 0) {
+                        nameField = col.field;
+                    }
+                });
+            }
+            var customName = {
+                id: opts.pk, pid: 'pid', children: 'children', isParent: 'isParent', name: nameField
+            };
+            if (opts.tree.customName) {
+                customName = FA.util.extend(customName, opts.tree.customName);
+            }
             config.tree = FA.util.extend({
-                customName: {id: opts.pk, children: 'children', isParent: 'isParent'},
+                customName: customName,
                 view: {indent: 22, showIcon: false, showFlexIconIfNotParent: false, dblClickExpand: false}
             }, opts.tree);
+            // 浅合并会整体覆盖 customName，这里回写合并后的完整映射
+            config.tree.customName = customName;
         }
         if (opts.maxHeight) {
             config.maxHeight = opts.maxHeight;
+        }
+        // 高度策略：显式配置优先；iframe 内（标签页/弹窗）统一用 maxHeight 模式——
+        // 行少时表格随内容自然撑开、行多时表体内部滚动且分页始终可见，页面不会
+        // 出现右侧纵向滚动条；done 后弹窗再收缩贴合内容；顶层独立页保持撑满内容区
+        if (opts.height) {
+            config.height = opts.height;
+        } else if (inFrame()) {
+            if (!config.maxHeight) {
+                config.maxHeight = frameMaxHeight($(opts.elem), opts);
+            }
+        } else {
+            config.height = 'full-120';
         }
         if (opts.totalRow) {
             config.totalRow = true;
@@ -665,6 +793,223 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form', 'fa.dict'], function (FA) {
         bindEvents(opts);
         bindSearch(opts);
         bindToolbar(opts);
+        if (!dialog && inFrame()) {
+            // 记录本次渲染的高度基准，供窗口缩放时同步与翻页后重新应用
+            if (config.maxHeight) {
+                frameBase = {vh: window.innerHeight || 0, max: config.maxHeight};
+            }
+            bindFrameResize();
+        }
+    }
+
+    /**
+     * iframe 内表格的最大高度（像素）
+     * 渲染前测量：表格元素此时高度为 0，位置不可用，
+     * 改以容器当前内容高（搜索区、工具栏、内边距）推算表格上方占用的空间；
+     * 作为 layui maxHeight：行少随内容收缩（自然撑开）、行多内部滚动
+     * @param {jQuery} $table 表格元素（渲染前即已存在）
+     * @param {object} opts
+     * @returns {number}
+     */
+    function frameMaxHeight($table, opts) {
+        var wrapEl = ($table && $table.length) ? ($table.closest('.fa-page-wrap')[0] || document.body) : document.body;
+        var above = 0;
+        try {
+            above = (wrapEl === document.body ? document.body.scrollHeight : wrapEl.scrollHeight) || 0;
+        } catch (e) {
+            above = 0;
+        }
+        // 分页条（实测约 51px）与总计行
+        var pageH = opts.page === false ? 0 : 52;
+        if (opts.totalRow) {
+            pageH += 40;
+        }
+        var avail = (window.innerHeight || 0) - above - pageH - 2;
+        return Math.max(180, Math.floor(avail));
+    }
+
+    /**
+     * 弹窗内列表：弹窗高度贴合实际内容
+     * 表格高度已由 maxHeight 模式控制（行少随内容收缩、行多内部滚动），
+     * 这里按内容实测高度收缩/还原弹窗，消除大片留白
+     * @param {object} opts
+     * @returns {void}
+     */
+    function fitDialog(opts) {
+        var $ = jq();
+        var $view = viewEl();
+        if (!$view.length) {
+            return;
+        }
+        var topWin = null;
+        try {
+            topWin = window.top;
+        } catch (e) {
+            return;
+        }
+        // layer 实例保存在顶层框架的 FA.layui 上（window.layer 未必存在）
+        var topFA = topWin.FA || null;
+        var topLayer = (topFA && topFA.layui && topFA.layui.layer) || topWin.layer || null;
+        var index = null;
+        try {
+            index = (topLayer && topLayer.getFrameIndex) ? topLayer.getFrameIndex(window.name) : null;
+        } catch (e) {
+            index = null;
+        }
+        if (!index || !topLayer || typeof topLayer.style !== 'function') {
+            return;
+        }
+
+        // 重新触发布局：翻页/搜索后数据行变化时，让 maxHeight 模式重新按内容计算高度
+        // （resize 仅重排不重新请求，行少时表格自动收缩）
+        try {
+            FA.layui.table.resize(opts.id);
+        } catch (e) { /* 重排失败时按当前尺寸计算 */ }
+
+        // 标题栏按实际渲染高度测量（不同皮肤略有差异；实测须不低于兜底值，
+        // 标题层元素高不含弹窗内容区偏移，直接采用会偏小导致内容溢出）
+        var titleH = DIALOG_TITLE_H;
+        try {
+            var layerEl = topWin.document.getElementById('layui-layer' + index);
+            var titleEl = layerEl ? layerEl.querySelector('.layui-layer-title') : null;
+            if (titleEl) {
+                titleH = Math.max(titleEl.getBoundingClientRect().height || 0, DIALOG_TITLE_H);
+            }
+        } catch (e) { /* 取不到时用兜底值 */ }
+
+        // 内容高：容器实际渲染高度（页面无最小高度拉伸，即内容撑开的高度）
+        var contentH = 0;
+        var wrap = $view.closest('.fa-page-wrap')[0];
+        if (wrap) {
+            contentH = wrap.getBoundingClientRect().height;
+        } else {
+            contentH = (document.body && document.body.scrollHeight) || 0;
+        }
+        var frameH = Math.ceil(contentH + titleH + 2);
+        // 不低于可用下限，不超过浏览器窗口可用高度
+        var frameMax = (topWin.innerHeight || 900) - 40;
+        frameH = Math.min(Math.max(frameH, 220), frameMax);
+        topLayer.style(index, {height: frameH + 'px'});
+
+        // 二次校正：done 时表格可能尚未完成最终布局（行高/分页/滚动条），
+        // 延迟重新测量容器高度并逐步收敛，避免弹窗内出现纵向滚动条
+        var attempts = 0;
+        function refit() {
+            attempts++;
+            try {
+                var wrapRe = $view.closest('.fa-page-wrap')[0];
+                if (wrapRe) {
+                    var h = Math.ceil(wrapRe.getBoundingClientRect().height) + titleH + 2;
+                    h = Math.min(Math.max(h, 220), frameMax);
+                    var layerEl2 = topWin.document.getElementById('layui-layer' + index);
+                    var cur = layerEl2 ? Math.ceil(layerEl2.getBoundingClientRect().height) : 0;
+                    if (cur > 0 && Math.abs(h - cur) >= 3) {
+                        topLayer.style(index, {height: h + 'px'});
+                    }
+                }
+            } catch (e2) { /* 校正失败时保持原尺寸 */ }
+            if (attempts < 3) {
+                window.setTimeout(refit, 160);
+            }
+        }
+        window.setTimeout(refit, 80);
+    }
+
+    /**
+     * 按增量调整页内全部 maxHeight 表格（视图与表体同步，各自保留下限）
+     * @param {number} delta 像素增量（负值为收缩）
+     * @returns {void}
+     */
+    function shiftTableMax(delta) {
+        var views = document.querySelectorAll('.layui-table-view');
+        for (var i = 0; i < views.length; i++) {
+            var view = views[i];
+            var vMax = parseFloat(view.style.maxHeight);
+            if (!isFinite(vMax)) {
+                continue;
+            }
+            var main = view.querySelector('.layui-table-main');
+            var mMax = main ? parseFloat(main.style.maxHeight) : NaN;
+            view.style.maxHeight = Math.max(180, Math.floor(vMax + delta)) + 'px';
+            if (main && isFinite(mMax)) {
+                main.style.maxHeight = Math.max(120, Math.floor(mMax + delta)) + 'px';
+            }
+        }
+    }
+
+    /**
+     * iframe 内页面溢出兜底：页面高于视口出现右侧滚动条时，按溢出量逐轮收缩
+     * maxHeight 表格视图（窗口偏矮、字体/皮肤差异等场景），最多 3 轮
+     * @returns {void}
+     */
+    function clampOverflow() {
+        var rounds = 0;
+
+        function apply() {
+            rounds++;
+            var de = document.documentElement;
+            var over = de ? (de.scrollHeight - de.clientHeight) : 0;
+            if (over <= 1) {
+                return;
+            }
+            shiftTableMax(-over);
+            if (rounds < 3) {
+                window.setTimeout(apply, 120);
+            }
+        }
+
+        window.setTimeout(apply, 60);
+    }
+
+    /**
+     * 窗口尺寸变化时按视口高度基准差值同步 maxHeight 表格（放大恢复、缩小收敛），
+     * 随后再跑一轮溢出兜底，保证任何窗口高度下页面都不出现右侧滚动条
+     * @returns {void}
+     */
+    function bindFrameResize() {
+        if (frameResizeBound) {
+            return;
+        }
+        frameResizeBound = true;
+        var timer = null;
+        window.addEventListener('resize', function () {
+            if (timer) {
+                window.clearTimeout(timer);
+            }
+            timer = window.setTimeout(function () {
+                syncTableMax();
+                clampOverflow();
+            }, 200);
+        });
+    }
+
+    /**
+     * 按视口基准同步 maxHeight：目标 = 基准值 +（当前视口高 - 基准视口高），
+     * 同时重新应用内联样式（翻页重建后 layui 会重置为配置值，此处重新覆盖）
+     * @returns {void}
+     */
+    function syncTableMax() {
+        if (!frameBase) {
+            return;
+        }
+        var target = Math.max(180, Math.floor(frameBase.max + ((window.innerHeight || 0) - frameBase.vh)));
+        var views = document.querySelectorAll('.layui-table-view');
+        for (var i = 0; i < views.length; i++) {
+            var view = views[i];
+            var vMax = parseFloat(view.style.maxHeight);
+            if (!isFinite(vMax)) {
+                continue;
+            }
+            var main = view.querySelector('.layui-table-main');
+            var mMax = main ? parseFloat(main.style.maxHeight) : NaN;
+            var diff = isFinite(mMax) ? Math.floor(vMax - mMax) : 0;
+            if (Math.abs(vMax - target) >= 2) {
+                view.style.maxHeight = target + 'px';
+                if (main && isFinite(mMax)) {
+                    main.style.maxHeight = Math.max(120, target - diff) + 'px';
+                }
+            }
+        }
     }
 
     /**

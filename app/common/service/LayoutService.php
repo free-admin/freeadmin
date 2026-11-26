@@ -28,7 +28,7 @@ class LayoutService
 
     /**
      * 当前管理员的布局配置
-     * @return array{layout:string,theme:string,sidebar_theme:string,menu_collapse:int,tab_mode:int,tab_max:int,admin_id:int}
+     * @return array{layout:string,theme:string,sidebar_theme:string,menu_collapse:int,tab_mode:int,tab_max:int,tab_radius:int,tab_icon:int,admin_id:int}
      */
     public function current(): array
     {
@@ -42,7 +42,7 @@ class LayoutService
     /**
      * 指定管理员的布局配置（不依赖会话，API 应用与命令行使用）
      * @param int $adminId 0 表示未登录，返回默认值
-     * @return array{layout:string,theme:string,sidebar_theme:string,menu_collapse:int,tab_mode:int,tab_max:int,admin_id:int}
+     * @return array{layout:string,theme:string,sidebar_theme:string,menu_collapse:int,tab_mode:int,tab_max:int,tab_radius:int,tab_icon:int,admin_id:int}
      */
     public function of(int $adminId): array
     {
@@ -53,6 +53,8 @@ class LayoutService
             'menu_collapse' => 0,
             'tab_mode'      => (int) config('freeadmin.admin.default_tab_mode', 1),
             'tab_max'       => (int) config('freeadmin.admin.tab_max', 10),
+            'tab_radius'    => (int) config('freeadmin.admin.default_tab_radius', 1),
+            'tab_icon'      => (int) config('freeadmin.admin.default_tab_icon', 1),
             'admin_id'      => $adminId,
         ];
 
@@ -69,6 +71,8 @@ class LayoutService
             'menu_collapse' => (int) $pref['menu_collapse'],
             'tab_mode'      => (int) ($pref['tab_mode'] ?? 1),
             'tab_max'       => (int) ($extra['tab_max'] ?? $default['tab_max']),
+            'tab_radius'    => (int) ($extra['tab_radius'] ?? $default['tab_radius']),
+            'tab_icon'      => (int) ($extra['tab_icon'] ?? $default['tab_icon']),
             'admin_id'      => $adminId,
         ]);
     }
@@ -98,13 +102,16 @@ class LayoutService
         $pref['tab_max'] = $tabMax >= 1 && $tabMax <= 30
             ? $tabMax
             : (int) config('freeadmin.admin.tab_max', 10);
+        // 标签页圆角 / 图标：仅 0/1 两态
+        $pref['tab_radius'] = (int) ($pref['tab_radius'] ?? 1) === 1 ? 1 : 0;
+        $pref['tab_icon']   = (int) ($pref['tab_icon'] ?? 1) === 1 ? 1 : 0;
         return $pref;
     }
 
     /**
      * 保存个性化配置（按 admin_id 唯一 Upsert）
      * @param int   $adminId
-     * @param array $data layout/theme/sidebar_theme/menu_collapse/tab_mode/tab_max
+     * @param array $data layout/theme/sidebar_theme/menu_collapse/tab_mode/tab_max/tab_radius/tab_icon
      * @return array 保存后的配置
      */
     public function save(int $adminId, array $data): array
@@ -131,11 +138,23 @@ class LayoutService
             }
             $save[$field] = (int) $data[$field] === 1 ? 1 : 0;
         }
-        // 标签页上限存 extra JSON，限制 1-30
+        // 标签页上限 / 圆角 / 图标存 extra JSON
+        $extra = is_array($pref['extra']) ? $pref['extra'] : [];
+        $extraDirty = false;
         if (array_key_exists('tab_max', $data)) {
-            $extra = is_array($pref['extra']) ? $pref['extra'] : [];
             $extra['tab_max'] = max(1, min(30, (int) $data['tab_max']));
-            $save['extra']    = $extra;
+            $extraDirty = true;
+        }
+        if (array_key_exists('tab_radius', $data)) {
+            $extra['tab_radius'] = (int) $data['tab_radius'] === 1 ? 1 : 0;
+            $extraDirty = true;
+        }
+        if (array_key_exists('tab_icon', $data)) {
+            $extra['tab_icon'] = (int) $data['tab_icon'] === 1 ? 1 : 0;
+            $extraDirty = true;
+        }
+        if ($extraDirty) {
+            $save['extra'] = $extra;
         }
         if ($save !== []) {
             $pref->save($save);
@@ -166,6 +185,11 @@ class LayoutService
         $menus = $this->menus();
         $top   = [];
         foreach ($menus as $menu) {
+            // 控制台（后台首页）只作为标签栏首位的固定标签，不进入顶部一级菜单
+            $sign = strtolower((string) ($menu['node_sign'] ?? ''));
+            if ($sign === 'admin/index/console' || preg_match('#/index/console$#', trim((string) ($menu['url'] ?? '')))) {
+                continue;
+            }
             $top[] = [
                 'id'       => (int) $menu['id'],
                 'title'    => (string) $menu['title'],
@@ -222,10 +246,10 @@ class LayoutService
             $themes[] = [
                 'name'  => (string) $key,
                 'title' => (string) match ((string) $key) {
-                    'default' => '默认浅色',
-                    'dark'    => '深色',
-                    'blue'    => '蓝色',
-                    'green'   => '绿色',
+                    'default' => '浅色（白天）',
+                    'dark'    => '深色（黑夜）',
+                    'blue'    => '蓝色（浅色）',
+                    'green'   => '绿色（浅色）',
                     default    => (string) $key,
                 },
             ];

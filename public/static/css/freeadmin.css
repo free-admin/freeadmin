@@ -41,13 +41,27 @@ body.fa-theme-default {
     --fa-side-bg: #1c2436;
 }
 
+/* dark = 全局黑夜模式：页面底、卡片、表格、表单、弹窗均为深色（见文件尾部暗色覆盖） */
 body.fa-theme-dark {
     --fa-primary: #7a8cff;
     --fa-primary-2: #9aa8ff;
-    --fa-primary-soft: rgba(122, 140, 255, .14);
+    --fa-primary-soft: rgba(122, 140, 255, .16);
     --fa-head-bg: #1a1d27;
     --fa-side-bg: #1a1d27;
-    --fa-bg: #f4f5f7;
+    --fa-bg: #12151c;
+    --fa-border: #2b3140;
+    --fa-text: #d8deea;
+    --fa-text-sub: #8f9ab0;
+    --fa-card-shadow: 0 1px 2px rgba(0, 0, 0, .4);
+    --fa-card-shadow-hover: 0 2px 4px rgba(0, 0, 0, .45), 0 18px 36px -16px rgba(0, 0, 0, .6);
+    /* 暗色层级：card 卡片底 / elev 表头与输入底 / deep 按钮块 / hover 悬浮 / zebra 斑马行 / divider 表格线 */
+    --fa-card: #1a1e28;
+    --fa-elev: #1e2330;
+    --fa-deep: #232936;
+    --fa-hover: #232a37;
+    --fa-zebra: #1d222d;
+    --fa-divider: #262c38;
+    --fa-input-border: #333b4d;
 }
 
 body.fa-theme-blue {
@@ -1509,37 +1523,13 @@ body.fa-lock-body {
     border-top: 1px solid rgba(255, 255, 255, .07);
 }
 
-.fa-author {
-    font-size: 12px;
-    color: rgba(255, 255, 255, .52);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.fa-author-mail {
-    font-size: 11px;
-    color: rgba(255, 255, 255, .34);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
 body.fa-menu-fold .fa-sidebar-footer {
     display: none;
 }
 
-/* 浅色侧栏下作者文字配色 */
+/* 浅色侧栏配色 */
 body.fa-sidebar-light .fa-sidebar .fa-logo {
     border-bottom-color: #eef1f6;
-}
-
-body.fa-sidebar-light .fa-author {
-    color: #8d97aa;
-}
-
-body.fa-sidebar-light .fa-author-mail {
-    color: #aab3c4;
 }
 
 body.fa-sidebar-light .fa-sidebar-footer {
@@ -1610,17 +1600,6 @@ body .layui-nav-bar {
     padding: 0 12px;
 }
 
-.fa-user-about {
-    padding: 6px 12px 2px;
-    margin-top: 4px;
-    border-top: 1px dashed var(--fa-border, #e9edf4);
-    font-size: 12px;
-    line-height: 18px;
-    color: var(--fa-text-sub, #7a8499);
-    cursor: default;
-    user-select: text;
-}
-
 /* ---------------- 标签页：胶囊化 ---------------- */
 .fa-tabs {
     height: 46px;
@@ -1629,6 +1608,11 @@ body .layui-nav-bar {
     border-bottom: 1px solid var(--fa-border, #e9edf4);
     box-shadow: 0 2px 8px -6px rgba(16, 24, 40, .1);
     align-items: center;
+}
+
+/* 标签过多时隐藏横向滚动条（仍可滚动，激活标签自动滚入可视区） */
+.fa-tabs::-webkit-scrollbar {
+    height: 0;
 }
 
 .fa-tab {
@@ -1663,6 +1647,112 @@ body .layui-nav-bar {
 
 .fa-tab-actions i:hover {
     background: var(--fa-primary-soft, rgba(47, 107, 255, .1));
+}
+
+/* 操作按钮贴右固定：标签横向滚动时「关闭其他 / 关闭全部 / 更多」始终可见 */
+.fa-tabs .fa-tab-actions {
+    position: sticky;
+    right: 0;
+    z-index: 5;
+    padding-left: 6px;
+    background: #fff;
+    box-shadow: -8px 0 10px -8px rgba(16, 24, 40, .14);
+}
+
+/* 溢出下拉按钮：仅当有标签被滚动遮挡时出现 */
+.fa-tab-actions .fa-tab-more-btn {
+    display: none;
+}
+
+.fa-tab-actions .fa-tab-more-btn.fa-on {
+    display: inline-block;
+}
+
+/* 溢出标签下拉面板（挂在 body 下，fixed 跟随按钮定位） */
+.fa-tab-more-panel {
+    position: fixed;
+    z-index: 19891010;
+    min-width: 190px;
+    max-width: 300px;
+    max-height: 322px;
+    overflow-y: auto;
+    padding: 6px;
+    background: #fff;
+    border: 1px solid rgba(16, 24, 40, .08);
+    border-radius: 10px;
+    box-shadow: 0 12px 32px -8px rgba(16, 24, 40, .22), 0 2px 6px rgba(16, 24, 40, .06);
+    display: none;
+}
+
+.fa-tab-more-panel.fa-tab-more-on {
+    display: block;
+}
+
+.fa-tab-more-item {
+    display: flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 8px;
+    border-radius: 6px;
+    color: #4a5468;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+}
+
+.fa-tab-more-item > .layui-icon:first-child {
+    margin-right: 6px;
+    font-size: 14px;
+}
+
+.fa-tab-more-item:hover,
+.fa-tab-more-item.fa-tab-more-active {
+    color: var(--fa-primary, #2f6bff);
+    background: var(--fa-primary-soft, rgba(47, 107, 255, .1));
+}
+
+.fa-tab-more-title {
+    flex: 1 1 auto;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.fa-tab-more-close {
+    margin-left: 8px;
+    font-size: 12px;
+    color: #98a2b3;
+    visibility: hidden;
+}
+
+.fa-tab-more-item:hover .fa-tab-more-close {
+    visibility: visible;
+}
+
+.fa-tab-more-close:hover {
+    color: #f0532f;
+}
+
+/* 演示模式徽标（.env [APP] DEMO_MODE=true 时显示于顶栏） */
+.fa-demo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    margin-right: 10px;
+    padding: 0 10px;
+    font-size: 12px;
+    line-height: 1;
+    color: #b25e09;
+    background: #fff4e5;
+    border: 1px solid #ffd9a8;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex: 0 0 auto;
+}
+
+.fa-demo-badge .layui-icon {
+    font-size: 13px;
 }
 
 /* ---------------- 卡片 / 面板 ---------------- */
@@ -2318,4 +2408,860 @@ form > .fa-form-action {
 form > .fa-form-action .layui-input-block {
     margin-left: 0;
     margin-right: 0;
+}
+
+/* ================================================================
+   黑夜模式（dark）：全局深色覆盖层
+   说明：body 带 fa-theme-dark 时页面底、卡片、表格、表单、弹窗统一深色；
+         仅覆盖颜色，不改动任何布局与交互；白天模式不受影响。
+   作者：赵建闯    邮箱：ansuxinkf@163.com
+   ================================================================ */
+
+/* ---------------- 基础：页面底 / 文字 / 滚动条 ---------------- */
+body.fa-theme-dark.fa-layout,
+body.fa-theme-dark.fa-page-body {
+    color: var(--fa-text);
+    background: var(--fa-bg);
+}
+
+body.fa-theme-dark ::-webkit-scrollbar-thumb {
+    background: #3a4356;
+}
+
+body.fa-theme-dark ::-webkit-scrollbar-thumb:hover {
+    background: #4a5468;
+}
+
+/* ---------------- 卡片 / 面板 / 统计 / 代码块 ---------------- */
+body.fa-theme-dark .fa-block,
+body.fa-theme-dark .fa-panel,
+body.fa-theme-dark .fa-stat {
+    background: var(--fa-card);
+    border-color: var(--fa-border);
+    box-shadow: var(--fa-card-shadow);
+}
+
+body.fa-theme-dark .fa-stat:hover {
+    box-shadow: var(--fa-card-shadow-hover);
+}
+
+body.fa-theme-dark .fa-panel-head {
+    color: var(--fa-text);
+    background: var(--fa-card);
+    border-bottom-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .fa-info-table th {
+    color: var(--fa-text-sub);
+    background: var(--fa-elev);
+}
+
+body.fa-theme-dark .fa-code-block {
+    color: #aab4c8;
+    background: #151923;
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .layui-code {
+    color: #9fb0cc;
+    background: var(--fa-elev);
+}
+
+body.fa-theme-dark .fa-empty,
+body.fa-theme-dark .fa-empty-block,
+body.fa-theme-dark .layui-table tbody tr td.fa-empty {
+    color: var(--fa-text-sub);
+}
+
+/* ---------------- 分隔线：搜索区 / 表单操作栏 / 各类面板头 ---------------- */
+body.fa-theme-dark .fa-search-form {
+    border-bottom-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .fa-form-action {
+    border-top-color: var(--fa-divider);
+}
+
+body.fa-theme-dark form > .fa-form-action {
+    background: rgba(24, 28, 38, .94);
+    border-top-color: var(--fa-divider);
+    box-shadow: 0 -8px 20px -14px rgba(0, 0, 0, .65);
+}
+
+body.fa-theme-dark .fa-auth-head,
+body.fa-theme-dark .fa-dict-head,
+body.fa-theme-dark .fa-chooser-head,
+body.fa-theme-dark .fa-chooser-foot {
+    border-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .fa-form-error {
+    color: #ff8f7a;
+    background: rgba(255, 87, 34, .12);
+    border-color: rgba(255, 112, 67, .35);
+}
+
+body.fa-theme-dark .fa-form-tip,
+body.fa-theme-dark .fa-tip-inline,
+body.fa-theme-dark .fa-upload-file,
+body.fa-theme-dark .fa-upload-file .layui-word-aux,
+body.fa-theme-dark .layui-word-aux {
+    color: var(--fa-text-sub) !important;
+}
+
+body.fa-theme-dark .layui-table-none {
+    color: #667085;
+}
+
+/* ---------------- 表单：输入框 / 下拉框 / 文本域 / 标签 ---------------- */
+body.fa-theme-dark .layui-input,
+body.fa-theme-dark .layui-select,
+body.fa-theme-dark .layui-textarea {
+    color: var(--fa-text);
+    background: var(--fa-elev);
+    border-color: var(--fa-input-border);
+}
+
+body.fa-theme-dark .layui-input::placeholder,
+body.fa-theme-dark .layui-textarea::placeholder {
+    color: #667085;
+}
+
+body.fa-theme-dark .layui-input:hover,
+body.fa-theme-dark .layui-select:hover,
+body.fa-theme-dark .layui-textarea:hover {
+    border-color: #46516b !important;
+}
+
+body.fa-theme-dark .layui-input:focus,
+body.fa-theme-dark .layui-select:focus,
+body.fa-theme-dark .layui-textarea:focus {
+    background: var(--fa-elev);
+    border-color: var(--fa-primary) !important;
+}
+
+body.fa-theme-dark .layui-form-label,
+body.fa-theme-dark .fa-search-form .layui-form-label,
+body.fa-theme-dark .layui-layer-page .layui-form-label,
+body.fa-theme-dark .fa-modal-form .layui-form-label {
+    color: var(--fa-text-sub);
+}
+
+body.fa-theme-dark .layui-form-mid {
+    color: var(--fa-text);
+}
+
+/* 下拉面板 */
+body.fa-theme-dark .layui-form-select dl {
+    background: var(--fa-elev);
+    border-color: var(--fa-border);
+    box-shadow: 0 16px 40px -12px rgba(0, 0, 0, .6), 0 4px 10px rgba(0, 0, 0, .4);
+}
+
+body.fa-theme-dark .layui-form-select dl dt,
+body.fa-theme-dark .layui-form-select dl dd.layui-select-tips {
+    color: #667085;
+}
+
+body.fa-theme-dark .layui-form-select dl dd {
+    color: #c3ccdd;
+}
+
+body.fa-theme-dark .layui-form-select dl dd:hover {
+    background: var(--fa-primary-soft);
+}
+
+body.fa-theme-dark .layui-form-select dl dd.layui-disabled {
+    color: #667085;
+    background: var(--fa-elev);
+}
+
+body.fa-theme-dark .layui-form-select .layui-edge {
+    border-top-color: #667085;
+}
+
+/* 复选框 / 单选框 / 开关 */
+body.fa-theme-dark .layui-form-checkbox {
+    border-color: var(--fa-input-border);
+    background-color: transparent;
+}
+
+body.fa-theme-dark .layui-form-checkbox[lay-skin="primary"] i {
+    border-color: var(--fa-input-border);
+    background-color: var(--fa-elev);
+}
+
+body.fa-theme-dark .layui-form-checked[lay-skin="primary"] > i,
+body.fa-theme-dark .layui-form-checked > i {
+    border-color: var(--fa-primary) !important;
+    background-color: var(--fa-primary) !important;
+}
+
+body.fa-theme-dark .layui-form-radio > i {
+    color: #5b6580;
+}
+
+body.fa-theme-dark .layui-form-radioed > i,
+body.fa-theme-dark .layui-form-radio > i:hover {
+    color: var(--fa-primary);
+}
+
+body.fa-theme-dark .layui-form-switch {
+    background-color: var(--fa-elev);
+    border-color: var(--fa-input-border);
+}
+
+body.fa-theme-dark .layui-form-onswitch {
+    background-color: var(--fa-primary);
+    border-color: var(--fa-primary) !important;
+}
+
+/* ---------------- 按钮：朴素按钮 / 表格内操作按钮 ---------------- */
+body.fa-theme-dark .layui-btn.layui-btn-primary {
+    color: #c3ccdd;
+    background: var(--fa-deep);
+    border-color: var(--fa-input-border);
+}
+
+body.fa-theme-dark .layui-btn.layui-btn-primary:hover {
+    color: var(--fa-primary);
+    background: var(--fa-primary-soft);
+}
+
+body.fa-theme-dark .layui-table-cell .layui-btn-xs.layui-btn-primary {
+    color: #aab4c8 !important;
+    background: var(--fa-deep) !important;
+}
+
+body.fa-theme-dark .layui-table-cell .layui-btn-xs.layui-btn-primary:hover {
+    color: #fff !important;
+    background: #64748b !important;
+}
+
+/* ---------------- 表格：表头 / 边框 / 斑马纹 / 悬浮 / 固定列 ---------------- */
+/* layui 的 table 元素自带白底，必须一并换掉，否则奇数行透出白底 */
+body.fa-theme-dark .layui-table {
+    color: #d3dae6;
+    background-color: var(--fa-card);
+}
+
+body.fa-theme-dark .layui-table-view {
+    background: var(--fa-card);
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .layui-table-view:after {
+    background-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .layui-table thead tr,
+body.fa-theme-dark .layui-table-view .layui-table-header {
+    background: var(--fa-elev);
+}
+
+body.fa-theme-dark .layui-table th,
+body.fa-theme-dark .layui-table-view .layui-table-header th {
+    color: #aab4c8 !important;
+    background: var(--fa-elev) !important;
+}
+
+body.fa-theme-dark .layui-table th,
+body.fa-theme-dark .layui-table td,
+body.fa-theme-dark .layui-table-view .layui-table th,
+body.fa-theme-dark .layui-table-view .layui-table td {
+    border-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .layui-table-view .layui-table-body .layui-table td,
+body.fa-theme-dark .layui-table-view .layui-table .layui-table-cell {
+    color: #d3dae6;
+}
+
+body.fa-theme-dark .layui-table[lay-even] tbody tr:nth-child(even) {
+    background-color: var(--fa-zebra);
+}
+
+body.fa-theme-dark .layui-table tbody tr:hover,
+body.fa-theme-dark .layui-table-hover,
+body.fa-theme-dark .layui-table-view .layui-table-body .layui-table-hover td {
+    background-color: var(--fa-hover);
+}
+
+body.fa-theme-dark .layui-table-click {
+    background-color: var(--fa-hover);
+}
+
+body.fa-theme-dark .layui-table-checked {
+    background-color: #223047;
+}
+
+body.fa-theme-dark .layui-table-mend {
+    background-color: var(--fa-card);
+}
+
+body.fa-theme-dark .layui-table-fixed-l {
+    box-shadow: 1px 0 8px rgba(0, 0, 0, .35);
+}
+
+body.fa-theme-dark .layui-table-fixed-r {
+    box-shadow: -1px 0 8px rgba(0, 0, 0, .35);
+}
+
+body.fa-theme-dark .layui-table-tool {
+    background: var(--fa-card);
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .layui-table-tool-panel {
+    background: var(--fa-elev);
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .layui-table-total {
+    background: var(--fa-card);
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .layui-table-page {
+    background: var(--fa-card);
+    border-top-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .layui-table-tips-main {
+    color: var(--fa-text);
+    background: var(--fa-elev);
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .fa-table-thumb {
+    background: var(--fa-deep);
+}
+
+body.fa-theme-dark .fa-table-more {
+    color: #667085;
+}
+
+/* 行内编辑框 / 列宽拖动手柄 / 单元格展开按钮 */
+body.fa-theme-dark .layui-table-edit {
+    color: var(--fa-text);
+    background-color: var(--fa-elev);
+}
+
+body.fa-theme-dark .layui-table-col-set {
+    background-color: var(--fa-card);
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .layui-table-grid-down {
+    color: #8f9ab0;
+    background-color: var(--fa-elev);
+    border-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .layui-table-grid-down:hover {
+    background-color: var(--fa-hover);
+}
+
+body.fa-theme-dark .layui-table-cell-c {
+    background-color: var(--fa-elev);
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .layui-table-tool-panel li:hover {
+    background-color: var(--fa-hover);
+}
+
+/* ---------------- 分页 ---------------- */
+body.fa-theme-dark .layui-laypage a,
+body.fa-theme-dark .layui-laypage span,
+body.fa-theme-dark .layui-laypage button,
+body.fa-theme-dark .layui-laypage input,
+body.fa-theme-dark .layui-laypage select {
+    color: #aab4c8;
+    border-color: var(--fa-border);
+    background-color: transparent;
+}
+
+body.fa-theme-dark .layui-laypage a:hover {
+    color: var(--fa-primary);
+}
+
+body.fa-theme-dark .layui-laypage .layui-laypage-curr em {
+    color: #fff;
+}
+
+body.fa-theme-dark .layui-laypage .layui-laypage-skip {
+    color: var(--fa-text-sub);
+}
+
+/* ---------------- 弹窗 layer ---------------- */
+body.fa-theme-dark .layui-layer {
+    background-color: var(--fa-card);
+}
+
+body.fa-theme-dark .layui-layer-title {
+    color: var(--fa-text);
+    background: var(--fa-elev);
+    border-bottom-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .layui-layer-dialog .layui-layer-content {
+    color: var(--fa-text);
+}
+
+body.fa-theme-dark .layui-layer-btn a {
+    color: #c3ccdd;
+    background-color: var(--fa-deep);
+    border-color: var(--fa-input-border);
+}
+
+body.fa-theme-dark .layui-layer-btn .layui-layer-btn0 {
+    color: #fff;
+    background: linear-gradient(135deg, var(--fa-primary), var(--fa-primary-2));
+    border-color: transparent;
+}
+
+body.fa-theme-dark .layui-layer-prompt .layui-layer-input {
+    color: var(--fa-text);
+    background: var(--fa-elev);
+    border-color: var(--fa-input-border);
+}
+
+/* ---------------- 日期面板 ---------------- */
+body.fa-theme-dark .layui-laydate {
+    background: var(--fa-card);
+    border: 1px solid var(--fa-border);
+    box-shadow: 0 16px 40px -12px rgba(0, 0, 0, .6);
+}
+
+body.fa-theme-dark .layui-laydate-header,
+body.fa-theme-dark .layui-laydate-content,
+body.fa-theme-dark .layui-laydate-footer {
+    background: var(--fa-card);
+    border-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .layui-laydate-header span,
+body.fa-theme-dark .layui-laydate-header i {
+    color: var(--fa-text);
+}
+
+body.fa-theme-dark .layui-laydate-header i:hover,
+body.fa-theme-dark .layui-laydate-header span:hover {
+    color: var(--fa-primary);
+}
+
+body.fa-theme-dark .layui-laydate-content td {
+    color: var(--fa-text);
+}
+
+body.fa-theme-dark .layui-laydate-content td:hover,
+body.fa-theme-dark .layui-laydate-list > li:hover {
+    background: var(--fa-primary-soft);
+}
+
+body.fa-theme-dark .layui-laydate-list > li {
+    color: var(--fa-text);
+}
+
+body.fa-theme-dark .layui-laydate-footer span {
+    color: #c3ccdd;
+    background: var(--fa-deep);
+    border-color: var(--fa-input-border);
+}
+
+/* ---------------- 布局外壳：顶栏 / 页头 / 标签页 ---------------- */
+body.fa-theme-dark .fa-topbar:not(.fa-topbar-sub) {
+    background: linear-gradient(90deg, #171b24 0%, #1f2433 100%);
+    box-shadow: 0 2px 14px rgba(0, 0, 0, .45);
+}
+
+body.fa-theme-dark .fa-topbar-sub {
+    background: rgba(23, 27, 36, .94);
+    border-bottom-color: var(--fa-border);
+}
+
+body.fa-theme-dark .fa-header {
+    background: rgba(23, 27, 36, .92);
+    border-bottom-color: var(--fa-border);
+    box-shadow: none;
+}
+
+body.fa-theme-dark .fa-header .fa-tool:hover,
+body.fa-theme-dark .fa-header .fa-user-trigger:hover {
+    background: rgba(255, 255, 255, .08);
+}
+
+body.fa-theme-dark .fa-tabs {
+    background: #171b24;
+    border-bottom-color: var(--fa-border);
+    box-shadow: none;
+}
+
+body.fa-theme-dark .fa-tab:not(.fa-tab-active) {
+    color: #aab4c8;
+    background: var(--fa-deep);
+}
+
+body.fa-theme-dark .fa-tab:not(.fa-tab-active):hover {
+    color: var(--fa-primary);
+    background: var(--fa-primary-soft);
+}
+
+body.fa-theme-dark .fa-tab-actions {
+    color: #667085;
+}
+
+body.fa-theme-dark .fa-tabs .fa-tab-actions {
+    background: #171b24;
+    box-shadow: -8px 0 10px -8px rgba(0, 0, 0, .55);
+}
+
+body.fa-theme-dark .fa-tab-more-panel {
+    background: var(--fa-card);
+    border-color: var(--fa-border);
+    box-shadow: 0 12px 32px -8px rgba(0, 0, 0, .6), 0 2px 6px rgba(0, 0, 0, .4);
+}
+
+body.fa-theme-dark .fa-tab-more-item {
+    color: #c3ccdd;
+}
+
+body.fa-theme-dark .fa-tab-more-item:hover,
+body.fa-theme-dark .fa-tab-more-item.fa-tab-more-active {
+    color: var(--fa-primary);
+    background: var(--fa-hover);
+}
+
+body.fa-theme-dark .fa-tab-more-close {
+    color: #667085;
+}
+
+body.fa-theme-dark .fa-demo-badge {
+    color: #ffb45c;
+    background: rgba(255, 159, 54, .12);
+    border-color: rgba(255, 159, 54, .35);
+}
+
+body.fa-theme-dark .fa-crumb {
+    color: #667085;
+}
+
+body.fa-theme-dark .fa-crumb span + span:before {
+    color: #3a4356;
+}
+
+body.fa-theme-dark .fa-avatar {
+    background: var(--fa-deep);
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, .12);
+}
+
+/* ---------------- 布局外壳：顶部一级菜单 / 子顶栏菜单 ---------------- */
+body.fa-theme-dark .fa-sub-menu .layui-nav-item > a {
+    color: #aab4c8;
+}
+
+body.fa-theme-dark .fa-sub-menu .layui-nav-item > a:hover,
+body.fa-theme-dark .fa-sub-menu .layui-nav-item.layui-this > a {
+    color: var(--fa-primary);
+    background: var(--fa-primary-soft) !important;
+}
+
+/* side_top：白色顶栏 -> 深色顶栏 */
+body.fa-theme-dark.fa-layout-side-top .fa-st-topbar {
+    background: #171b24;
+    border-bottom-color: var(--fa-border);
+}
+
+body.fa-theme-dark.fa-layout-side-top .fa-st-topbar .fa-tool {
+    color: #8f9ab0;
+}
+
+body.fa-theme-dark.fa-layout-side-top .fa-st-topbar .fa-tool:hover {
+    color: var(--fa-primary);
+    background: var(--fa-deep);
+}
+
+body.fa-theme-dark.fa-layout-side-top .fa-st-topbar .fa-user-trigger {
+    color: #c3ccdd;
+}
+
+body.fa-theme-dark.fa-layout-side-top .fa-st-topbar .fa-user-trigger:hover {
+    background: var(--fa-deep);
+}
+
+body.fa-theme-dark.fa-layout-side-top .fa-top-menu .layui-nav-item > a {
+    color: #aab4c8;
+}
+
+body.fa-theme-dark.fa-layout-side-top .fa-top-menu .layui-nav-item > a:hover,
+body.fa-theme-dark.fa-layout-side-top .fa-top-menu .layui-nav-item a:hover {
+    color: var(--fa-primary);
+    background: var(--fa-deep) !important;
+}
+
+/* ---------------- 用户下拉 / 站内消息面板 ---------------- */
+body.fa-theme-dark .fa-user .layui-nav-child {
+    background: var(--fa-card);
+    border-color: var(--fa-border);
+    box-shadow: 0 12px 32px -8px rgba(0, 0, 0, .6), 0 2px 6px rgba(0, 0, 0, .4);
+}
+
+body.fa-theme-dark .fa-user .layui-nav-child dd a {
+    color: #c3ccdd;
+}
+
+body.fa-theme-dark .fa-user .layui-nav-child dd a:hover {
+    color: var(--fa-primary);
+    background: var(--fa-hover);
+}
+
+body.fa-theme-dark .fa-message-panel {
+    color: var(--fa-text);
+    background: var(--fa-card);
+    border-color: var(--fa-border);
+    box-shadow: 0 12px 32px -8px rgba(0, 0, 0, .6), 0 2px 6px rgba(0, 0, 0, .4);
+}
+
+body.fa-theme-dark .fa-message-head,
+body.fa-theme-dark .fa-message-foot {
+    border-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .fa-message-item a {
+    color: #c3ccdd;
+}
+
+body.fa-theme-dark .fa-message-item a:hover {
+    background: var(--fa-hover);
+}
+
+body.fa-theme-dark .fa-message-item-meta {
+    color: #667085;
+}
+
+body.fa-theme-dark .fa-message-empty {
+    color: #5b6580;
+}
+
+/* ---------------- 白天/黑夜切换胶囊（黑夜态） ---------------- */
+body.fa-theme-dark .fa-theme-toggle {
+    background: var(--fa-deep);
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .fa-theme-toggle .fa-theme-dot {
+    background: var(--fa-primary);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .55);
+}
+
+body.fa-theme-dark .fa-theme-toggle .fa-theme-sun {
+    color: #8f9ab0;
+}
+
+body.fa-theme-dark .fa-theme-toggle .fa-theme-moon {
+    color: #f7b731;
+}
+
+/* ---------------- 页面组件：树 / 配置导航 / 附件选择器 ---------------- */
+body.fa-theme-dark .fa-tree-box {
+    background: var(--fa-card);
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .layui-tree-txt {
+    color: #aab4c8;
+}
+
+body.fa-theme-dark .fa-tree-box .layui-tree-set.fa-tree-dim > .layui-tree-entry .layui-tree-txt {
+    color: #5b6580;
+}
+
+body.fa-theme-dark .fa-config-nav .fa-nav-list {
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .fa-config-nav .fa-nav-list li {
+    border-bottom-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .fa-config-nav .fa-nav-list a {
+    color: #aab4c8;
+}
+
+body.fa-theme-dark .fa-config-nav .fa-nav-list a:hover {
+    background: var(--fa-hover);
+    color: var(--fa-primary);
+}
+
+body.fa-theme-dark .fa-node-list span,
+body.fa-theme-dark .fa-dict-code,
+body.fa-theme-dark .fa-tag {
+    color: #aab4c8;
+    background: var(--fa-deep);
+}
+
+body.fa-theme-dark .layui-badge.fa-tag-normal {
+    color: #aab4c8 !important;
+    background-color: var(--fa-deep) !important;
+}
+
+body.fa-theme-dark .fa-chooser-file {
+    color: #667085;
+    background: var(--fa-deep);
+}
+
+body.fa-theme-dark .fa-receiver-list {
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .fa-loading {
+    color: var(--fa-text-sub);
+    background: rgba(18, 21, 28, .55);
+}
+
+/* ---------------- 页面组件：上传 / 布局设置卡片 ---------------- */
+body.fa-theme-dark .fa-upload-preview img,
+body.fa-theme-dark .fa-upload-images .fa-image-item {
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .fa-upload-images .fa-image-item.fa-image-add {
+    color: #667085;
+    background: rgba(30, 35, 48, .6);
+    border-color: var(--fa-input-border);
+}
+
+body.fa-theme-dark .fa-upload-item {
+    background: var(--fa-elev);
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .fa-upload-item.fa-upload-on:after {
+    background: var(--fa-elev);
+}
+
+body.fa-theme-dark .fa-layout-card {
+    background: var(--fa-card);
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .fa-layout-card-name {
+    color: #c3ccdd;
+}
+
+body.fa-theme-dark .fa-layout-card-key {
+    color: #667085;
+}
+
+body.fa-theme-dark .fa-layout-card.fa-layout-card-on {
+    background: var(--fa-primary-soft);
+}
+
+/* ---------------- 页面组件：Markdown / 消息详情 ---------------- */
+body.fa-theme-dark .fa-markdown-editor {
+    background: var(--fa-card);
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .fa-markdown-toolbar {
+    background: var(--fa-elev);
+    border-bottom-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .fa-md-btn {
+    color: #aab4c8;
+}
+
+body.fa-theme-dark .fa-md-btn:hover,
+body.fa-theme-dark .fa-md-btn-active {
+    color: var(--fa-primary);
+    background: var(--fa-primary-soft);
+    border-color: transparent;
+}
+
+body.fa-theme-dark .fa-markdown-body {
+    color: var(--fa-text);
+}
+
+body.fa-theme-dark .fa-markdown-body h1,
+body.fa-theme-dark .fa-markdown-body h2,
+body.fa-theme-dark .fa-markdown-body hr {
+    border-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .fa-markdown-body blockquote {
+    color: var(--fa-text-sub);
+    background: var(--fa-hover);
+}
+
+body.fa-theme-dark .fa-markdown-body code {
+    color: #ff9d85;
+    background: var(--fa-elev);
+}
+
+body.fa-theme-dark .fa-markdown-body th {
+    background: var(--fa-elev);
+}
+
+body.fa-theme-dark .fa-markdown-body th,
+body.fa-theme-dark .fa-markdown-body td {
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .fa-message-detail-meta {
+    color: #667085;
+    border-bottom-color: var(--fa-divider);
+}
+
+/* ---------------- 浅色侧栏在黑夜模式下的融合 ---------------- */
+body.fa-theme-dark.fa-sidebar-light {
+    --fa-side-bg: #1a1d27;
+    --fa-side-text: rgba(255, 255, 255, .72);
+    --fa-side-hover: rgba(255, 255, 255, .08);
+}
+
+body.fa-theme-dark.fa-sidebar-light .fa-sidebar {
+    background: linear-gradient(180deg, var(--fa-side-bg) 0%, #10151f 100%);
+    border-right-color: var(--fa-border);
+}
+
+body.fa-theme-dark.fa-sidebar-light .fa-logo {
+    color: #fff;
+    background: transparent;
+    border-right-color: transparent;
+}
+
+body.fa-theme-dark.fa-sidebar-light .fa-menu .layui-nav-item > a,
+body.fa-theme-dark.fa-sidebar-light .fa-menu .layui-nav-child dd a {
+    color: var(--fa-side-text);
+}
+
+body.fa-theme-dark.fa-sidebar-light .fa-menu .layui-nav-item > a:hover,
+body.fa-theme-dark.fa-sidebar-light .fa-menu .layui-nav-child dd a:hover,
+body.fa-theme-dark.fa-sidebar-light .fa-menu .layui-nav-child dd.layui-this a {
+    color: #fff;
+    background: var(--fa-side-hover) !important;
+}
+
+body.fa-theme-dark.fa-sidebar-light .fa-menu .layui-nav-child dd.layui-this a {
+    background: linear-gradient(90deg, rgba(122, 140, 255, .34), rgba(122, 140, 255, .10)) !important;
+    box-shadow: inset 0 0 0 1px rgba(122, 140, 255, .22);
+}
+
+body.fa-theme-dark.fa-sidebar-light .fa-sidebar-footer {
+    color: rgba(255, 255, 255, .4);
+    border-top-color: rgba(255, 255, 255, .07);
+}
+
+body.fa-theme-dark.fa-sidebar-light.fa-layout-side-top .fa-st-logo {
+    border-bottom-color: rgba(255, 255, 255, .06);
+}
+
+body.fa-theme-dark.fa-sidebar-light.fa-layout-side-top .fa-st-logo-name {
+    color: #fff;
+}
+
+body.fa-theme-dark.fa-sidebar-light.fa-layout-side-top .fa-st-logo-sub {
+    color: rgba(255, 255, 255, .4);
 }

@@ -14,7 +14,7 @@
     <meta name="contact" content="ansuxinkf@163.com">
     <meta name="fa-csrf-token" content="{$csrf_token}">
     <title>{$page_title|htmlentities} - {$site_name|htmlentities}</title>
-    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <link rel="icon" type="image/png" href="/static/favicon.png">
     <link rel="stylesheet" href="/static/layui/css/layui.css">
     <link rel="stylesheet" href="/static/css/freeadmin.css">
 </head>
@@ -24,7 +24,7 @@
     <aside class="fa-sidebar fa-st-sidebar" id="fa-sidebar">
         <div class="fa-st-logo">
             <span class="fa-st-logo-badge">
-                {if condition="$site_logo"}<img src="{$site_logo|htmlentities}" alt="logo">{else/}<i class="layui-icon layui-icon-home"></i>{/if}
+                {if condition="$site_logo"}<img src="{$site_logo|htmlentities}" alt="logo">{else/}<img src="/static/img/logo-mark.png" alt="logo">{/if}
             </span>
             <span class="fa-st-logo-box">
                 <b class="fa-st-logo-name">{$site_name|htmlentities}</b>
@@ -36,8 +36,6 @@
         </div>
         <div class="fa-sidebar-footer">
             <span class="fa-version">v{$version|htmlentities}</span>
-            <span class="fa-author" title="作者：赵建闯">作者：赵建闯</span>
-            <span class="fa-author-mail" title="ansuxinkf@163.com">ansuxinkf@163.com</span>
         </div>
     </aside>
 
@@ -51,7 +49,7 @@
             <span class="fa-page-title" id="fa-page-title" style="display:none"></span>
             <span class="fa-crumb" id="fa-crumb" style="display:none"></span>
             <div class="fa-topbar-right">
-                <a href="javascript:;" class="fa-tool" id="fa-home-tool" title="回到控制台"><i class="layui-icon layui-icon-home"></i></a>
+                <a href="javascript:;" class="fa-tool" id="fa-home-tool" title="回到后台首页"><i class="layui-icon layui-icon-home"></i></a>
                 <div class="fa-message" id="fa-message">
                     <a href="javascript:;" class="fa-tool fa-message-trigger" title="站内消息"><i class="layui-icon layui-icon-notice"></i><span class="fa-message-badge" style="display:none">0</span></a>
                     <div class="fa-message-panel">
@@ -62,6 +60,7 @@
                 </div>
                 <a href="javascript:;" class="fa-tool" id="fa-refresh" title="刷新当前页"><i class="layui-icon layui-icon-refresh"></i></a>
                 <a href="javascript:;" class="fa-tool" id="fa-fullscreen" title="全屏"><i class="layui-icon layui-icon-screen-full"></i></a>
+                {if condition="$demo"}<span class="fa-demo-badge" title="演示模式：仅可浏览，禁止新增 / 修改 / 删除"><i class="layui-icon layui-icon-tips"></i>演示模式</span>{/if}
                 <a href="javascript:;" class="fa-theme-toggle" id="fa-theme-toggle" title="切换深浅配色">
                     <i class="layui-icon layui-icon-light fa-theme-sun"></i>
                     <i class="layui-icon layui-icon-moon fa-theme-moon"></i>
@@ -80,7 +79,6 @@
                         <dd><a href="javascript:;" data-fa-open="/admin/index/changepwd">修改密码</a></dd>
                         <dd><a href="javascript:;" data-fa-lock="1">锁定屏幕</a></dd>
                         <dd><a href="javascript:;" id="fa-logout">退出登录</a></dd>
-                        <dd class="fa-user-about">赵建闯 · ansuxinkf@163.com</dd>
                     </dl>
                 </div>
             </div>
@@ -100,7 +98,10 @@
         sidebar: '{$sidebar|htmlentities}',
         tab_mode: {$tab_mode},
         tab_max: {$tab_max},
+        tab_radius: {$tab_radius},
+        tab_icon: {$tab_icon},
         collapse: {$collapse},
+        demo: {$demo},
         site_name: '{$site_name|htmlentities}',
         version: '{$version|htmlentities}',
         csrf_token: '{$csrf_token|htmlentities}',

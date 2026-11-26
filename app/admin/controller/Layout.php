@@ -54,7 +54,7 @@ class Layout extends BaseAdminController
     #[AuthNode(title: '保存布局', module: '个人配置')]
     public function save(): Response
     {
-        $data = $this->only(['layout', 'theme', 'sidebar_theme', 'menu_collapse', 'tab_mode', 'tab_max']);
+        $data = $this->only(['layout', 'theme', 'sidebar_theme', 'menu_collapse', 'tab_mode', 'tab_max', 'tab_radius', 'tab_icon']);
         if ($data === []) {
             return $this->error('没有需要保存的配置');
         }

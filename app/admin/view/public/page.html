@@ -13,11 +13,11 @@
     <meta name="contact" content="ansuxinkf@163.com">
     <meta name="fa-csrf-token" content="{$csrf_token}">
     <title>{if condition="$page_title"}{$page_title|htmlentities} - {/if}{$site_name|htmlentities}</title>
-    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+    <link rel="icon" type="image/png" href="/static/favicon.png">
     <link rel="stylesheet" href="/static/layui/css/layui.css">
     <link rel="stylesheet" href="/static/css/freeadmin.css">
 </head>
-<body class="fa-page-body">
+<body class="fa-page-body fa-theme-{$pref.theme|htmlentities}">
 <div class="fa-page-wrap">{$content|raw}</div>
 <script>
     window.FA_CONFIG = {
@@ -28,7 +28,8 @@
         csrf_token: '{$csrf_token|htmlentities}',
         auth_nodes: {$auth_nodes|raw},
         site_name: '{$site_name|htmlentities}',
-        is_super: {if condition="isset($admin['is_super']) && $admin['is_super'] == 1"}1{else/}0{/if}
+        is_super: {if condition="isset($admin['is_super']) && $admin['is_super'] == 1"}1{else/}0{/if},
+        demo_mode: {$demo}
     };
 </script>
 <script src="/static/layui/layui.js"></script>

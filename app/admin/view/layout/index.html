@@ -65,6 +65,20 @@
                 <div class="layui-form-mid layui-word-aux">超出上限时自动关闭最早打开的标签页（1-30 之间）</div>
             </div>
         </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">标签页圆角</label>
+            <div class="layui-input-block">
+                <input type="checkbox" name="tab_radius" value="1" lay-skin="switch" lay-text="圆角|直角" {if condition="$pref.tab_radius == 1"}checked{/if}>
+                <div class="layui-form-mid layui-word-aux">开启后标签呈现圆角胶囊样式，关闭为直角</div>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">标签页图标</label>
+            <div class="layui-input-block">
+                <input type="checkbox" name="tab_icon" value="1" lay-skin="switch" lay-text="显示|隐藏" {if condition="$pref.tab_icon == 1"}checked{/if}>
+                <div class="layui-form-mid layui-word-aux">在标签标题前显示对应菜单图标</div>
+            </div>
+        </div>
 
         <input type="hidden" name="__token__" value="{$csrf_token}">
         <div class="layui-form-item fa-form-action">

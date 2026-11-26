@@ -4,7 +4,7 @@
  | 加载顺序：/static/layui/layui.js（全局） → /static/requirejs/require.js → 本文件
  | 职责：
  |   1) 配置 RequireJS 模块路径（全部位于 /static/js 下，按应用目录区分页面脚本）
- |   2) 先取 Layui 内置模块（jquery/layer/form/table/laydate/tree/upload），再装载 FA 工具集
+ |   2) 先取 Layui 内置模块（jquery/layer/form/table/treeTable/laydate/tree/upload），再装载 FA 工具集
  |   3) 后台框架页装载 FA.layout 并初始化；独立页面额外加载 window.FA_CONFIG.page_script
  | 约定：页面脚本名 = {app}/{controller}，物理路径 public/static/js/{app}/{controller}.js
  +----------------------------------------------------------------------
@@ -50,7 +50,7 @@
     ];
 
     // Layui 内置模块（dist/layui.js 为全量包，use 时不再发起网络请求）
-    layui.use(['jquery', 'layer', 'form', 'table', 'tree', 'upload', 'laydate', 'element', 'laypage'], function () {
+    layui.use(['jquery', 'layer', 'form', 'table', 'treeTable', 'tree', 'upload', 'laydate', 'element', 'laypage'], function () {
         window.requirejs(['FA'], function (FA) {
             // 注入 layui 上下文，之后所有 FA 模块都可以使用 FA.$ / FA.layui
             FA.boot(layui);

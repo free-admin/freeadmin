@@ -33,6 +33,15 @@ define(['FA'], function (FA) {
     }
 
     /**
+     * 演示模式允许的写操作（登录/退出/解锁、个人布局偏好、消息已读）
+     * @param {string} url
+     * @returns {boolean}
+     */
+    function demoAllow(url) {
+        return /\/(login\/(dologin|logout|unlock)|layout\/save|message\/(read|read_all))/i.test(String(url));
+    }
+
+    /**
      * 统一错误处理
      * @param {number} code
      * @param {string} msg
@@ -75,6 +84,12 @@ define(['FA'], function (FA) {
         var data = opts.data || {};
         var $ = FA.$;
         var close = null;
+
+        // 演示模式：非 GET 请求统一在前端拦截（后端 DemoGuard 双重把关）
+        if (type !== 'get' && FA.config.demo && !demoAllow(opts.url)) {
+            FA.modal.msg('演示模式已开启：仅可浏览，禁止新增 / 修改 / 删除', {icon: 2, time: 1800});
+            return null;
+        }
 
         if (opts.loading === undefined ? type !== 'get' : opts.loading) {
             close = FA.modal.loading(opts.loadingText);

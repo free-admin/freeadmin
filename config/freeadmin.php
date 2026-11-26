@@ -78,12 +78,16 @@ return [
         'batch_limit'      => 100,
         // 默认布局：side_top（顶部一级 + 左侧二级） / side / top / mixed
         'default_layout'   => 'side_top',
-        // 默认主题：default / dark / blue / green
-        'default_theme'    => 'dark',
+        // 默认主题：default（浅色/白天） / dark（深色/黑夜） / blue / green
+        'default_theme'    => 'default',
         // 是否默认开启多标签页
         'default_tab_mode' => 1,
         // 最大可同时打开的标签页数量
         'tab_max'          => 10,
+        // 标签页默认圆角：1 圆角胶囊 / 0 直角
+        'default_tab_radius' => 1,
+        // 标签页默认显示菜单图标：1 显示 / 0 隐藏
+        'default_tab_icon'   => 1,
         // 支持的布局列表（非法值回退 side）
         'layout_list'      => ['side', 'side_top', 'top', 'mixed'],
         // 支持的主题列表
@@ -210,6 +214,23 @@ return [
                 'sub'      => '请使用企业账号登录',
                 'copyright' => '© {year} {site}',
             ],
+        ],
+    ],
+
+    // 演示模式（由 .env 的 [APP] DEMO_MODE 控制，默认关闭）
+    // 开启后：GET/HEAD/OPTIONS 浏览请求全部放行，其余写操作（POST/PUT/DELETE/PATCH）一律拦截，
+    // 仅 demo.allow 白名单（登录相关 / 个人布局偏好 / 消息已读）可继续提交
+    'demo'             => [
+        // 是否开启演示模式
+        'enable' => (bool) env('app.demo_mode', false),
+        // 演示模式下仍允许的写操作（sign：app/controller/action 全小写）
+        'allow'  => [
+            'admin/login/dologin',
+            'admin/login/logout',
+            'admin/login/unlock',
+            'admin/layout/save',
+            'admin/message/read',
+            'admin/message/read_all',
         ],
     ],
 

@@ -266,6 +266,8 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
         groupId = id;
         if (mk === 'side_top') {
             layout.renderSide(children.length ? children : (menu ? [menu] : []));
+            // 顶部一级菜单高亮互斥：始终只选中当前分组
+            $('#fa-top-menu > li.layui-this').removeClass('layui-this');
             $('#fa-top-menu > li[data-id="' + id + '"]').addClass('layui-this');
         } else if (mk === 'mixed') {
             layout.renderSub(children);
@@ -325,10 +327,13 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
     }
 
     function tabHtml(tab) {
+        var d = conf() || {};
         var closable = tab.id !== 'home';
+        // 标签页图标可在布局设置中关闭
+        var showIcon = parseInt(d.tab_icon, 10) !== 0;
         return '<span class="fa-tab' + (tab.id === active ? ' fa-tab-active' : '') + '"'
             + ' data-id="' + tab.id + '" data-url="' + esc(tab.url) + '">'
-            + iconHtml(tab.icon) + esc(tab.title)
+            + (showIcon ? iconHtml(tab.icon) : '') + esc(tab.title)
             + (closable ? '<i class="layui-icon layui-icon-close fa-tab-close"></i>' : '')
             + '</span>';
     }
@@ -336,6 +341,7 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
     var ACTIONS = '<span class="fa-tab-actions" id="fa-tab-actions">'
         + '<i class="layui-icon layui-icon-close" title="关闭其他" data-fa-tab="closeOther"></i>'
         + '<i class="layui-icon layui-icon-delete" title="关闭全部" data-fa-tab="closeAll"></i>'
+        + '<i class="layui-icon layui-icon-down fa-tab-more-btn" id="fa-tab-more" title="显示被隐藏的标签"></i>'
         + '</span>';
 
     function renderTabs() {
@@ -348,6 +354,7 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
             html += tabHtml(tabs[i]);
         }
         box.html(html + ACTIONS);
+        refreshMore();
     }
 
     function scrollActive() {
@@ -360,6 +367,137 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
             box.scrollLeft = Math.max(0, el.offsetLeft - 8);
         } else if (el.offsetLeft + el.offsetWidth > box.scrollLeft + box.clientWidth) {
             box.scrollLeft = el.offsetLeft + el.offsetWidth - box.clientWidth + 8;
+        }
+        refreshMore();
+    }
+
+    /* ---- 溢出标签下拉：标签超出可视区域时，在操作按钮旁列出被隐藏的标签 ---- */
+
+    var morePanel = null;
+    var moreTick = false;
+
+    function tabBox() {
+        var box = jj()('#fa-tabs');
+        return box.length ? box[0] : null;
+    }
+
+    /**
+     * 当前不完全可见（被滚动遮挡）的标签，已扣除右侧固定操作按钮的占位
+     * @returns {Array} 标签对象列表
+     */
+    function hiddenTabs() {
+        var out = [];
+        var box = tabBox();
+        if (!box) {
+            return out;
+        }
+        var br = box.getBoundingClientRect();
+        var left = br.left;
+        var right = br.right;
+        var act = box.querySelector('#fa-tab-actions');
+        if (act) {
+            var ar = act.getBoundingClientRect();
+            if (ar.width > 0 && ar.right > br.right - 2) {
+                right = Math.min(right, ar.left - 2);
+            }
+        }
+        jj()(box).find('.fa-tab').each(function () {
+            var rect = this.getBoundingClientRect();
+            if (rect.left < left - 1 || rect.right > right + 1) {
+                var t = tabOf(jj()(this).attr('data-id'));
+                if (t) {
+                    out.push(t);
+                }
+            }
+        });
+        return out;
+    }
+
+    function ensureMorePanel() {
+        if (morePanel && document.body.contains(morePanel)) {
+            return morePanel;
+        }
+        morePanel = document.createElement('div');
+        morePanel.className = 'fa-tab-more-panel';
+        morePanel.id = 'fa-tab-more-panel';
+        document.body.appendChild(morePanel);
+        return morePanel;
+    }
+
+    /**
+     * 渲染下拉列表：点击条目切换页面，条目右侧 × 关闭该标签
+     * @param {Array} [list] 省略则取当前被隐藏的标签
+     * @returns {void}
+     */
+    function renderMorePanel(list) {
+        var html = '';
+        (list || hiddenTabs()).forEach(function (t) {
+            html += '<div class="fa-tab-more-item' + (t.id === active ? ' fa-tab-more-active' : '') + '" data-id="' + t.id + '">'
+                + (t.icon ? iconHtml(t.icon) : '')
+                + '<span class="fa-tab-more-title">' + esc(t.title) + '</span>'
+                + (t.id !== 'home' ? '<i class="layui-icon layui-icon-close fa-tab-more-close" title="关闭"></i>' : '')
+                + '</div>';
+        });
+        ensureMorePanel().innerHTML = html;
+    }
+
+    function showMorePanel() {
+        var btn = jj()('#fa-tab-more')[0];
+        if (!btn) {
+            return;
+        }
+        renderMorePanel();
+        var panel = jj()(ensureMorePanel());
+        panel.addClass('fa-tab-more-on');
+        var pw = morePanel.offsetWidth;
+        var rect = btn.getBoundingClientRect();
+        morePanel.style.left = Math.max(8, Math.min(window.innerWidth - pw - 8, rect.right - pw)) + 'px';
+        morePanel.style.top = (rect.bottom + 6) + 'px';
+    }
+
+    function hideMorePanel() {
+        if (morePanel) {
+            jj()(morePanel).removeClass('fa-tab-more-on');
+        }
+    }
+
+    /**
+     * 刷新溢出下拉：按钮显隐跟随「是否有被隐藏标签」，面板打开时同步重建
+     * @returns {void}
+     */
+    function refreshMore() {
+        var btn = jj()('#fa-tab-more');
+        if (!btn.length) {
+            return;
+        }
+        var hidden = hiddenTabs();
+        btn.toggleClass('fa-on', hidden.length > 0);
+        if (!hidden.length) {
+            hideMorePanel();
+            return;
+        }
+        if (morePanel && jj()(morePanel).hasClass('fa-tab-more-on')) {
+            showMorePanel();
+        }
+    }
+
+    /**
+     * 滚动 / 缩放后合并刷新（rAF 节流，避免滚动时高频布局计算）
+     * @returns {void}
+     */
+    function queueMore() {
+        if (moreTick) {
+            return;
+        }
+        moreTick = true;
+        var run = function () {
+            moreTick = false;
+            refreshMore();
+        };
+        if (window.requestAnimationFrame) {
+            window.requestAnimationFrame(run);
+        } else {
+            window.setTimeout(run, 16);
         }
     }
 
@@ -454,7 +592,7 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
         return {
             id: 'home',
             url: FA.url(d.home || '/admin/index/console'),
-            title: '控制台',
+            title: '后台首页',
             icon: 'layui-icon-home'
         };
     }
@@ -507,7 +645,7 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
             return;
         }
         if (id === 'home') {
-            FA.modal.msg('控制台标签不允许关闭');
+            FA.modal.msg('后台首页标签不允许关闭');
             return;
         }
         var f = frameOf(id);
@@ -738,6 +876,13 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
     layout.syncActive = function (url) {
         var $ = jj();
         var mk = mode();
+        var d = conf() || {};
+        // 后台首页不挂在菜单树里：仅清理侧栏选中，保留顶部一级菜单当前分组高亮
+        if (mk !== 'side' && sameUrl(url, FA.url(d.home || '/admin/index/console'))) {
+            $('#fa-menu .layui-this, #fa-sub-menu .layui-this').removeClass('layui-this');
+            layout.crumb([]);
+            return;
+        }
         var path = findPath(menuTree(), url, []);
         $('#fa-menu .layui-this, #fa-top-menu .layui-this, #fa-sub-menu .layui-this').removeClass('layui-this');
         if (!path.length) {
@@ -816,7 +961,9 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
     };
 
     /**
-     * 即时切换主题色（只改 body class，CSS 变量自动生效，无需刷新）
+     * 即时切换主题（只改 body class，CSS 变量自动生效，无需刷新）
+     * fa-theme-* 为整体明暗主题（default 白天 / dark 黑夜），切换时同步到
+     * 已打开的标签页与弹窗 iframe（它们各自是独立文档，需同步 body class）
      * @param {string} name
      * @param {string} prefix fa-theme- / fa-sidebar-
      * @returns {void}
@@ -830,6 +977,25 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
         }
         if (name) {
             body.addClass(prefix + name);
+        }
+        // 整体明暗主题同步到已打开的 iframe（标签页 + 弹窗），无需刷新页面
+        if (prefix === 'fa-theme-') {
+            var frames = document.querySelectorAll('#fa-contents iframe, .layui-layer-iframe iframe');
+            for (var j = 0; j < frames.length; j++) {
+                try {
+                    var doc = frames[j].contentDocument;
+                    var fb = doc && doc.body;
+                    if (!fb) {
+                        continue;
+                    }
+                    for (var k = 0; k < list.length; k++) {
+                        fb.classList.remove(prefix + list[k]);
+                    }
+                    if (name) {
+                        fb.classList.add(prefix + name);
+                    }
+                } catch (e) { /* 跨域文档跳过 */ }
+            }
         }
     };
 
@@ -992,6 +1158,34 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
                 layout.closeAll();
             }
         });
+
+        // 溢出标签下拉：展开被隐藏的标签列表（点击项切页，项内 × 关闭）
+        $('#fa-tabs').on('click.faLayout', '#fa-tab-more', function (event) {
+            event.stopPropagation();
+            if (morePanel && jj()(morePanel).hasClass('fa-tab-more-on')) {
+                hideMorePanel();
+            } else {
+                showMorePanel();
+            }
+        });
+        $(document).on('click.faLayout', '#fa-tab-more-panel .fa-tab-more-item', function (event) {
+            var id = $(this).attr('data-id');
+            if ($(event.target).hasClass('fa-tab-more-close')) {
+                event.stopPropagation();
+                layout.close(id);
+                return;
+            }
+            hideMorePanel();
+            layout.activate(id);
+        });
+        $(document).on('mousedown.faLayout', function (event) {
+            if (morePanel && jj()(morePanel).hasClass('fa-tab-more-on')
+                && !$(event.target).closest('#fa-tab-more-panel, #fa-tab-more').length) {
+                hideMorePanel();
+            }
+        });
+        $('#fa-tabs').on('scroll.faLayout', queueMore);
+        $(window).on('resize.faLayout', queueMore);
     }
 
     /**
@@ -1103,21 +1297,22 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
             layout.fold();
         });
 
-        // 顶栏工具：回到控制台
+        // 顶栏工具：回到后台首页
         $('#fa-home-tool').on('click.faLayout', function () {
             if (tabOf('home')) {
                 layout.activate('home');
                 return;
             }
-            layout.openUrl((conf() || {}).home || '/admin/index/console', '控制台');
+            layout.openUrl((conf() || {}).home || '/admin/index/console', '后台首页');
         });
 
-        // 深浅配色胶囊（即时生效并写入个人偏好）
+        // 白天/黑夜切换胶囊（即时生效并写入个人偏好，已打开的页面同步换色）
         $('#fa-theme-toggle').on('click.faLayout', function () {
             var d = conf() || {};
             var next = trim(d.theme) === 'dark' ? 'default' : 'dark';
             d.theme = next;
             layout.theme(next, 'fa-theme-');
+            $(this).attr('title', next === 'dark' ? '切换到白天模式' : '切换到夜晚模式');
             FA.request.post('/' + FA.config.app + '/layout/save', {theme: next}, null, {
                 loading: false,
                 silent: true
@@ -1139,8 +1334,15 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
             event.stopPropagation();
             $('#fa-user').toggleClass('fa-user-on');
         });
-        $(document).on('mousedown.faLayout', function () {
+        // 点击菜单项后收起下拉
+        $('#fa-user .layui-nav-child').on('click.faLayout', 'dd a', function () {
             $('#fa-user').removeClass('fa-user-on');
+        });
+        // 仅点击下拉外部才关闭：若 mousedown 就直接隐藏，click 永远落不到菜单项上（点击无反应）
+        $(document).on('mousedown.faLayout', function (event) {
+            if (!$(event.target).closest('#fa-user').length) {
+                $('#fa-user').removeClass('fa-user-on');
+            }
         });
         $(document).on('click.faLayout', '#fa-logout', function () {
             layout.logout();
@@ -1224,6 +1426,10 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
         } else {
             layout.renderTop(tops);
             groupId = tops.length ? (parseInt(tops[0].id, 10) || 0) : 0;
+            // 默认高亮第一个一级菜单（后台首页标签激活时保持该分组选中）
+            if (groupId) {
+                $('#fa-top-menu > li[data-id="' + groupId + '"]').addClass('layui-this');
+            }
             if (mk === 'mixed') {
                 layout.renderRail(tops);
                 layout.renderSub(tops.length ? (tops[0].children || []) : []);
@@ -1232,6 +1438,11 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
                     ? ((tops[0].children && tops[0].children.length) ? tops[0].children : [tops[0]])
                     : []);
             }
+        }
+
+        // 标签页外观：布局设置关闭「标签页圆角」时使用直角
+        if (parseInt(d.tab_radius, 10) === 0) {
+            $('#fa-tabs').addClass('fa-tabs-flat');
         }
 
         // 恢复上次打开的标签（布局切换后保持现场）
