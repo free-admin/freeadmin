@@ -14,6 +14,7 @@
  |   单图 .fa-upload-preview>img；多图 .fa-upload-images>.fa-image-item>img+i.fa-image-del
  |   选择器 .fa-upload-grid>.fa-upload-item>img+span.fa-file-name，选中 .fa-upload-on
  +----------------------------------------------------------------------
+ | 作者：赵建闯    邮箱：ansuxinkf@163.com
  */
 define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
     'use strict';

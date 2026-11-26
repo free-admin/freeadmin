@@ -39,8 +39,8 @@ class Profile extends BaseAdminController
         $row = $admin->toArray();
         unset($row['password'], $row['salt']);
         $row['role_names']       = AdminService::roleNames($this->adminId());
-        $row['last_login_text']  = (int) $row['last_login_time'] > 0 ? fa_time((int) $row['last_login_time']) : '从未登录';
-        $row['create_text']      = fa_time((int) $row['create_time']);
+        $row['last_login_text']  = (int) $row['last_login_time'] > 0 ? fa_time($row['last_login_time']) : '从未登录';
+        $row['create_text']      = fa_time($row['create_time']);
 
         $layoutService = new LayoutService($this->app);
 
@@ -122,7 +122,7 @@ class Profile extends BaseAdminController
         $list  = $query->order('id desc')->page($page, $limit)->select()->toArray();
         foreach ($list as &$item) {
             $item['status_text'] = (int) $item['status'] === 1 ? '成功' : '失败';
-            $item['create_text'] = fa_time((int) $item['create_time']);
+            $item['create_text'] = fa_time($item['create_time']);
         }
         unset($item);
 

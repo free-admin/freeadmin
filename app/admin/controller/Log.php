@@ -53,7 +53,7 @@ class Log extends BaseAdminController
         }
         $data           = $row->toArray();
         $data['params'] = (array) $row['params'];
-        $data['create_text'] = fa_time((int) $row['create_time']);
+        $data['create_text'] = fa_time($row['create_time']);
         $data['node_title']  = LogService::nodeTitle((string) $row['url']);
 
         return $this->success($data);
@@ -98,7 +98,7 @@ class Log extends BaseAdminController
                 'code'          => $row['code'] ?? '',
                 'msg'           => $row['msg'] ?? '',
                 'duration_text' => (int) ($row['duration'] ?? 0) . ' ms',
-                'create_text'   => fa_time((int) ($row['create_time'] ?? 0)),
+                'create_text'   => fa_time(($row['create_time'] ?? 0)),
             ];
         }
 
@@ -164,7 +164,7 @@ class Log extends BaseAdminController
         foreach ($list as &$row) {
             $row['params']       = (array) $row['params'];
             $row['encrypt_text'] = (int) $row['is_encrypt'] === 1 ? '加密' : '明文';
-            $row['create_text']  = fa_time((int) $row['create_time']);
+            $row['create_text']  = fa_time($row['create_time']);
         }
         unset($row);
 
@@ -236,7 +236,7 @@ class Log extends BaseAdminController
             : $query->order('id desc')->page($page, $limit)->select()->toArray();
         foreach ($list as &$row) {
             $row['params']      = (array) $row['params'];
-            $row['create_text'] = fa_time((int) $row['create_time']);
+            $row['create_text'] = fa_time($row['create_time']);
             $row['result_text'] = (int) $row['code'] === 0 ? '成功' : '失败';
         }
         unset($row);

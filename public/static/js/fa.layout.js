@@ -8,6 +8,7 @@
  |   top       仅顶部菜单
  |   mixed     左侧一级图标栏 + 顶部二级菜单
  +----------------------------------------------------------------------
+ | 作者：赵建闯    邮箱：ansuxinkf@163.com
  */
 define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
     'use strict';

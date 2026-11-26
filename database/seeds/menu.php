@@ -175,7 +175,7 @@ return [
             [
                 'app'       => 'admin',
                 'type'      => 1,
-                'title'     => '文件上传',
+                'title'     => '附件管理',
                 'icon'      => 'layui-icon-upload-drag',
                 'url'       => 'admin/upload/index',
                 'node_sign' => 'admin/upload/index',

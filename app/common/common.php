@@ -99,13 +99,26 @@ if (!function_exists('fa_mask_params')) {
 
 if (!function_exists('fa_time')) {
     /**
-     * 时间戳格式化（0 返回空串）
-     * @param int    $time
+     * 时间格式化（兼容 int 时间戳与日期字符串，0/空返回空串）
+     * 说明：模型 autoWriteTimestamp 读取时会把 create_time 输出为日期字符串，
+     *       调用方不要再用 (int) 强转（"2026-11-26 …" 会被截成 2026 导致 1970 年）
+     * @param mixed  $time
      * @param string $format
      */
-    function fa_time(int $time, string $format = 'Y-m-d H:i:s'): string
+    function fa_time(mixed $time, string $format = 'Y-m-d H:i:s'): string
     {
-        return $time > 0 ? date($format, $time) : '';
+        if ($time === null || $time === '' || $time === 0 || $time === '0') {
+            return '';
+        }
+        if ($time instanceof \DateTimeInterface) {
+            return $time->format($format);
+        }
+        if (is_string($time) && !ctype_digit($time)) {
+            $ts = strtotime($time);
+            return $ts !== false ? date($format, $ts) : $time;
+        }
+        $ts = (int) $time;
+        return $ts > 0 ? date($format, $ts) : '';
     }
 }
 

@@ -49,9 +49,9 @@ class Crontab extends BaseAdminController
         $count = $query->count();
         $list  = $query->order('id desc')->page($page, $limit)->select()->toArray();
         foreach ($list as &$row) {
-            $row['last_text']   = (int) $row['last_run'] > 0 ? fa_time((int) $row['last_run']) : '从未执行';
-            $row['next_text']   = (int) $row['next_run'] > 0 ? fa_time((int) $row['next_run']) : '未排期';
-            $row['create_text'] = fa_time((int) $row['create_time']);
+            $row['last_text']   = (int) $row['last_run'] > 0 ? fa_time($row['last_run']) : '从未执行';
+            $row['next_text']   = (int) $row['next_run'] > 0 ? fa_time($row['next_run']) : '未排期';
+            $row['create_text'] = fa_time($row['create_time']);
         }
         unset($row);
 
@@ -211,7 +211,7 @@ class Crontab extends BaseAdminController
         foreach ($list as &$item) {
             $item['task_name']   = (string) ($names[$item['crontab_id']] ?? '已删除任务');
             $item['status_text'] = (int) $item['status'] === 1 ? '成功' : '失败';
-            $item['start_text']  = fa_time((int) $item['start_time']);
+            $item['start_text']  = fa_time($item['start_time']);
             $item['output_text'] = mb_substr(trim((string) $item['output']), 0, 200);
         }
         unset($item);

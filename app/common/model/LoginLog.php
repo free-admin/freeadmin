@@ -45,7 +45,7 @@ class LoginLog extends BaseModel
      */
     public function getCreateTimeTextAttr(mixed $value, array $data): string
     {
-        return fa_time((int) ($data['create_time'] ?? 0));
+        return fa_time(($data['create_time'] ?? 0));
     }
 
     /**

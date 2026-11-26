@@ -72,7 +72,7 @@ class Admin extends BaseAdminController
             $row['lock_text']     = (int) $row['lock_until'] > time()
                 ? '锁定中（剩余 ' . (int) ceil(((int) $row['lock_until'] - time()) / 60) . ' 分钟）'
                 : '';
-            $row['last_login_text'] = fa_time((int) $row['last_login_time']);
+            $row['last_login_text'] = fa_time($row['last_login_time']);
         }
         unset($row);
 
@@ -289,7 +289,7 @@ class Admin extends BaseAdminController
         $list  = $query->page($page, $limit)->select()->toArray();
         foreach ($list as &$row) {
             $row['status_text']  = (int) $row['status'] === 1 ? '成功' : '失败';
-            $row['create_text']  = fa_time((int) $row['create_time']);
+            $row['create_text']  = fa_time($row['create_time']);
         }
         unset($row);
 
@@ -395,7 +395,7 @@ class Admin extends BaseAdminController
     {
         $data = $row->hidden(['password', 'salt'])->toArray();
         $data['role_ids']  = RoleService::adminRoleIds((int) $data['id']);
-        $data['last_login_text'] = (int) $data['last_login_time'] > 0 ? fa_time((int) $data['last_login_time']) : '从未登录';
+        $data['last_login_text'] = (int) $data['last_login_time'] > 0 ? fa_time($data['last_login_time']) : '从未登录';
         return $data;
     }
 }

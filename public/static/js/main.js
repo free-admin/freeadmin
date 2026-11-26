@@ -8,6 +8,7 @@
  |   3) 后台框架页装载 FA.layout 并初始化；独立页面额外加载 window.FA_CONFIG.page_script
  | 约定：页面脚本名 = {app}/{controller}，物理路径 public/static/js/{app}/{controller}.js
  +----------------------------------------------------------------------
+ | 作者：赵建闯    邮箱：ansuxinkf@163.com
  */
 (function (window) {
     'use strict';

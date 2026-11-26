@@ -8,6 +8,7 @@
  | 工具栏：容器内 [data-fa-op] 按钮 → 内置动作或 FA.table.op(name, handler) 注册的动作
  | 行操作：FA.table.render({operate:['edit','delete','detail'], ops:{...}})
  +----------------------------------------------------------------------
+ | 作者：赵建闯    邮箱：ansuxinkf@163.com
  */
 define(['FA', 'fa.modal', 'fa.request', 'fa.form', 'fa.dict'], function (FA) {
     'use strict';
@@ -72,7 +73,8 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form', 'fa.dict'], function (FA) {
      * @returns {object}
      */
     table.tool = function (name, config) {
-        tools[name] = FA.util.extend({}, tools[name] || {}, config || {});
+        // FA.util.extend 仅支持两个参数，分两次合并：先继承既有配置，再覆盖新配置
+        tools[name] = FA.util.extend(FA.util.extend({}, tools[name] || {}), config || {});
         return table;
     };
 

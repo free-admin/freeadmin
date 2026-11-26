@@ -8,6 +8,7 @@
  |           自动包裹工具栏，支持编辑 / 预览切换（Ctrl+B 加粗、Ctrl+I 斜体）
  | 公开方法：FA.markdown.render(text) / plain(text) / init(scope) / create(textarea)
  +----------------------------------------------------------------------
+ | 作者：赵建闯    邮箱：ansuxinkf@163.com
  */
 define(['FA'], function (FA) {
     'use strict';

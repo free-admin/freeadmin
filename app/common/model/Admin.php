@@ -63,7 +63,7 @@ class Admin extends BaseModel
      */
     public function getLastLoginTimeTextAttr(mixed $value, array $data): string
     {
-        return fa_time((int) ($data['last_login_time'] ?? 0));
+        return fa_time(($data['last_login_time'] ?? 0));
     }
 
     /**

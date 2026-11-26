@@ -110,6 +110,8 @@ class MenuService
 
     /**
      * 构造菜单访问地址：/app/controller/action
+     * 兼容两种录入习惯：url 已带应用前缀（如 admin/index/console）时不再重复拼接，
+     * 否则会生成 /admin/admin/xxx 的双前缀死链（被解析成 admin 控制器导致 404 或打开错误页）
      * @param string $app
      * @param string $url
      * @return string
@@ -123,7 +125,11 @@ class MenuService
         if (str_starts_with($url, 'http://') || str_starts_with($url, 'https://')) {
             return $url;
         }
-        return '/' . trim($app, '/') . '/' . $url;
+        $app = trim($app, '/');
+        if ($app === '' || $url === $app || str_starts_with($url, $app . '/')) {
+            return '/' . $url;
+        }
+        return '/' . $app . '/' . $url;
     }
 
     /**

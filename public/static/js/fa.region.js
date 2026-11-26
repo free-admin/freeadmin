@@ -8,6 +8,7 @@
  | 用法二（JS）：
  |   FA.region.cascade({elem:'#region-box', value:['330000','330100',''], onChange:function(values){}});
  +----------------------------------------------------------------------
+ | 作者：赵建闯    邮箱：ansuxinkf@163.com
  */
 define(['FA', 'fa.request', 'fa.form'], function (FA) {
     'use strict';

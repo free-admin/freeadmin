@@ -79,7 +79,7 @@ define(['FA', 'fa.table', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
                 {field: 'sort', title: '排序', width: 90, align: 'center', sortInput: true}
             ],
             operate: ['addChild', 'edit', 'delete'],
-            operateWidth: 210,
+            operateWidth: 240,
             ops: {
                 addChild: function (ctx) {
                     FA.modal.open(base + '/add?pid=' + ctx.id, '新增子菜单 - ' + ctx.row.title);

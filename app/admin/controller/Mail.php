@@ -68,7 +68,7 @@ class Mail extends BaseAdminController
             $row['status_text']     = (int) $row['status'] === 1 ? '成功' : '失败';
             $row['admin_name']      = (int) $row['admin_id'] > 0 ? (string) ($names[$row['admin_id']] ?? '') : '系统';
             $row['content_summary'] = mb_substr((string) $row['content'], 0, 500);
-            $row['create_text']     = fa_time((int) $row['create_time']);
+            $row['create_text']     = fa_time($row['create_time']);
             unset($row['content']);
         }
         unset($row);

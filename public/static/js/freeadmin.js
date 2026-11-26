@@ -5,6 +5,7 @@
  | 提供：FA.config / FA.url / FA.auth / FA.util / FA.boot / FA.start
  | 其余 FA.xxx 能力由 fa.*.js 模块挂载到本对象上
  +----------------------------------------------------------------------
+ | 作者：赵建闯    邮箱：ansuxinkf@163.com
  */
 define([], function () {
     'use strict';

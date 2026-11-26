@@ -7,6 +7,7 @@
  |   GET /admin/dict/types            → [{id,name,code,...}]
  | 视图约定：<select name="xx" data-dict="code"></select> 自动填充
  +----------------------------------------------------------------------
+ | 作者：赵建闯    邮箱：ansuxinkf@163.com
  */
 define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
     'use strict';

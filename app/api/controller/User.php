@@ -104,8 +104,8 @@ class User extends BaseApiController
                 'is_super'        => (int) $row['is_super'],
                 'status'          => (int) $row['status'],
                 'roles'           => AdminService::roleNames((int) $row['id']),
-                'last_login_time' => fa_time((int) $row['last_login_time']),
-                'create_time'     => fa_time((int) $row['create_time']),
+                'last_login_time' => fa_time($row['last_login_time']),
+                'create_time'     => fa_time($row['create_time']),
             ];
         }
 

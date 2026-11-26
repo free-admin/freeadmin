@@ -8,6 +8,7 @@
  |   3. 隐藏域 __token__ 由模板渲染，提交前统一用 FA.config.csrf 覆盖，防止令牌过期
  |   4. password 与 password_confirm 同时存在时做前端一致性校验
  +----------------------------------------------------------------------
+ | 作者：赵建闯    邮箱：ansuxinkf@163.com
  */
 define(['FA', 'fa.modal', 'fa.request'], function (FA) {
     'use strict';

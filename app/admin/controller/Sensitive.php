@@ -56,7 +56,7 @@ class Sensitive extends BaseAdminController
             $row['replace_text'] = trim((string) $row['replace_with']) !== ''
                 ? (string) $row['replace_with']
                 : $global . '（默认）';
-            $row['create_text']  = (int) $row['create_time'] > 0 ? fa_time((int) $row['create_time']) : '';
+            $row['create_text']  = (int) $row['create_time'] > 0 ? fa_time($row['create_time']) : '';
         }
         unset($row);
 

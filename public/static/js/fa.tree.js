@@ -6,6 +6,7 @@
  |   [{id,title,children:[{id:'g_admin_x',title,children:[{id:12,title,sign}]}]}]
  | 分组节点 id 为字符串，真实节点 id 为数字 → 保存时只取数字
  +----------------------------------------------------------------------
+ | 作者：赵建闯    邮箱：ansuxinkf@163.com
  */
 define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
     'use strict';

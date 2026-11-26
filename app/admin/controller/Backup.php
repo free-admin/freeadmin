@@ -56,7 +56,7 @@ class Backup extends BaseAdminController
         $adminNames = $adminIds === [] ? [] : Admin::whereIn('id', $adminIds)->column('nickname', 'id');
         foreach ($list as &$row) {
             $row['size_text']   = BackupService::formatSize((int) $row['size']);
-            $row['create_text'] = (int) $row['create_time'] > 0 ? fa_time((int) $row['create_time']) : '';
+            $row['create_text'] = (int) $row['create_time'] > 0 ? fa_time($row['create_time']) : '';
             $row['admin_name']  = (string) ($adminNames[(int) $row['admin_id']] ?? ((int) $row['admin_id'] > 0 ? '管理员#' . $row['admin_id'] : '系统'));
             $row['filename']    = (string) $row['filename'];
         }

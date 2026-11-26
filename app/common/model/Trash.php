@@ -61,7 +61,7 @@ class Trash extends BaseModel
      */
     public function getCreateTimeTextAttr(mixed $value, array $data): string
     {
-        return fa_time((int) ($data['create_time'] ?? 0));
+        return fa_time(($data['create_time'] ?? 0));
     }
 
     /**
@@ -69,7 +69,7 @@ class Trash extends BaseModel
      */
     public function getRestoreTimeTextAttr(mixed $value, array $data): string
     {
-        return fa_time((int) ($data['restore_time'] ?? 0));
+        return fa_time(($data['restore_time'] ?? 0));
     }
 
     /**

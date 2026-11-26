@@ -43,7 +43,7 @@ class Index extends BaseAdminController
     {
         $logs = SystemService::recentLogs(8);
         foreach ($logs as &$log) {
-            $log['create_text'] = $log['create_time'] ? fa_time((int) $log['create_time']) : '-';
+            $log['create_text'] = $log['create_time'] ? fa_time($log['create_time']) : '-';
         }
         unset($log);
 

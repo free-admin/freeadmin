@@ -185,7 +185,7 @@ class Upload extends BaseAdminController
         $list  = $query->order($sort, $order)->page($page, $limit)->select()->toArray();
         foreach ($list as &$row) {
             $row['size_text']   = $this->humanSize((int) $row['size']);
-            $row['create_text'] = fa_time((int) $row['create_time']);
+            $row['create_text'] = fa_time($row['create_time']);
         }
         unset($row);
 

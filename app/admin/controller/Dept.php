@@ -196,7 +196,7 @@ class Dept extends BaseAdminController
         foreach ($nodes as &$node) {
             $node['pid_name'] = (int) $node['pid'] > 0 ? (string) ($names[$node['pid']] ?? '') : '顶级部门';
             $node['level']    = $level;
-            $node['create_text'] = fa_time((int) ($node['create_time'] ?? 0));
+            $node['create_text'] = fa_time(($node['create_time'] ?? 0));
             if (!empty($node['children'])) {
                 $this->fillTree($node['children'], $names, $level + 1);
             }

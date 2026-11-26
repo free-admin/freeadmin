@@ -117,7 +117,7 @@ class MessageService
             ->toArray();
         foreach ($list as &$row) {
             $row['type_text'] = self::TYPES[(int) $row['type']] ?? '';
-            $row['time_text'] = fa_time((int) $row['create_time']);
+            $row['time_text'] = fa_time($row['create_time']);
         }
         unset($row);
         return $list;

@@ -60,7 +60,7 @@ class Trash extends BaseAdminController
         foreach ($list as &$row) {
             $row['summary']       = TrashService::summary((array) $row['data']);
             $row['restored_text'] = (int) $row['is_restored'] === 1 ? '已还原' : '待还原';
-            $row['create_text']   = fa_time((int) $row['create_time']);
+            $row['create_text']   = fa_time($row['create_time']);
         }
         unset($row);
 
@@ -85,7 +85,7 @@ class Trash extends BaseAdminController
             'pk'          => (string) $row['pk'],
             'admin_name'  => (string) $row['admin_name'],
             'data'        => (array) $row['data'],
-            'create_text' => fa_time((int) $row['create_time']),
+            'create_text' => fa_time($row['create_time']),
         ]);
     }
 

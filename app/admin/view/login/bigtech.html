@@ -1,10 +1,16 @@
 <!DOCTYPE html>
+<!--
+    后台登录模板：大厂科技风
+    作者：赵建闯    邮箱：ansuxinkf@163.com
+-->
 <html lang="zh-CN">
 <head>
     <meta charset="utf-8">
     <meta http-equiv="X-UA-Compatible" content="IE=edge">
     <meta name="renderer" content="webkit">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="author" content="赵建闯">
+    <meta name="contact" content="ansuxinkf@163.com">
     <meta name="fa-csrf-token" content="{$csrf_token}">
     <title>登录 - {$site_name|htmlentities}</title>
     <style>
@@ -329,6 +335,7 @@
             .card { padding: 28px 20px 22px; }
         }
     </style>
+    <link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
 </head>
 <body data-style="{$style}" data-layout="{$login_layout}">
 <div class="aurora" aria-hidden="true">
@@ -428,6 +435,7 @@
             <div class="card-foot">
                 <span>{$m_copy|htmlentities}</span>
                 {if condition="$site_icp"}<span>{$site_icp|htmlentities}</span>{/if}
+                <span>作者：赵建闯 ansuxinkf@163.com</span>
             </div>
         </div>
     </main>

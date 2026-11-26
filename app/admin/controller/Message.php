@@ -59,7 +59,7 @@ class Message extends BaseAdminController
             $row['sender_name']   = (int) $row['sender_id'] > 0 ? (string) ($names[$row['sender_id']] ?? '') : '系统';
             $row['receiver_name'] = (string) ($names[$row['receiver_id']] ?? '');
             $row['type_text']     = MessageService::TYPES[(int) $row['type']] ?? '';
-            $row['create_text']   = fa_time((int) $row['create_time']);
+            $row['create_text']   = fa_time($row['create_time']);
             $row['read_text']     = (int) $row['is_read'] === 1 ? '已读' : '未读';
             $row['summary']       = MarkdownService::plain((string) $row['content'], 60);
             unset($row['content'], $row['delete_time']);
@@ -119,7 +119,7 @@ class Message extends BaseAdminController
             'row'        => $row->toArray(),
             'sender'     => $sender,
             'type_text'  => MessageService::TYPES[(int) $row['type']] ?? '',
-            'create_text' => fa_time((int) $row['create_time']),
+            'create_text' => fa_time($row['create_time']),
             'content_html' => MarkdownService::render((string) $row['content']),
         ]);
     }

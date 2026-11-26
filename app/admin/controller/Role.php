@@ -66,7 +66,7 @@ class Role extends BaseAdminController
             $row['node_count']  = count(RoleService::roleNodeIds((int) $row['id']));
             $row['admin_count'] = AdminRole::where('role_id', '=', (int) $row['id'])->count();
             $row['data_scope_text'] = DataScopeService::label((int) ($row['data_scope'] ?? 0));
-            $row['create_text'] = fa_time((int) $row['create_time']);
+            $row['create_text'] = fa_time($row['create_time']);
         }
         unset($row);
 

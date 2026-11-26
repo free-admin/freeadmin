@@ -59,7 +59,7 @@ class Region extends BaseAdminController
         foreach ($list as &$row) {
             $row['pid_name']   = (int) $row['pid'] > 0 ? (string) ($names[$row['pid']] ?? '') : '顶级';
             $row['level_text'] = RegionService::LEVELS[(int) $row['level']] ?? '';
-            $row['create_text'] = fa_time((int) ($row['create_time'] ?? 0));
+            $row['create_text'] = fa_time(($row['create_time'] ?? 0));
         }
         unset($row);
 
