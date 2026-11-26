@@ -175,13 +175,14 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
      * 单个导航节点（一级 li，深层 dd），支持无限级嵌套
      * @param {object} menu
      * @param {boolean} top
+     * @param {boolean} [plain] 为真时顶层不输出图标（side_top 纯文字顶栏）
      * @returns {string}
      */
-    function nodeHtml(menu, top) {
+    function nodeHtml(menu, top, plain) {
         var children = menu.children || [];
         var tag = top ? 'li' : 'dd';
         var html = '<' + tag + (top ? ' class="layui-nav-item"' : '') + attrsOf(menu) + '>';
-        html += '<a href="javascript:;">' + iconHtml(menu.icon) + '<span>' + esc(menu.title || '') + '</span></a>';
+        html += '<a href="javascript:;">' + (top && plain ? '' : iconHtml(menu.icon)) + '<span>' + esc(menu.title || '') + '</span></a>';
         if (children.length) {
             html += '<dl class="layui-nav-child">';
             for (var i = 0; i < children.length; i++) {
@@ -192,10 +193,10 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
         return html + '</' + tag + '>';
     }
 
-    function navHtml(list) {
+    function navHtml(list, plain) {
         var html = '', i;
         for (i = 0; i < (list || []).length; i++) {
-            html += nodeHtml(list[i], true);
+            html += nodeHtml(list[i], true, plain);
         }
         return html;
     }
@@ -221,7 +222,8 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
         if (!$('#fa-top-menu').length) {
             return;
         }
-        $('#fa-top-menu').html(navHtml(list || topList()));
+        // side_top 的一级菜单横排在白色顶栏上，保持纯文字更清爽
+        $('#fa-top-menu').html(navHtml(list || topList(), mode() === 'side_top'));
         renderNav('fa-top-menu');
     };
 
@@ -1100,6 +1102,28 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
         $('#fa-fold').on('click.faLayout', function () {
             layout.fold();
         });
+
+        // 顶栏工具：回到控制台
+        $('#fa-home-tool').on('click.faLayout', function () {
+            if (tabOf('home')) {
+                layout.activate('home');
+                return;
+            }
+            layout.openUrl((conf() || {}).home || '/admin/index/console', '控制台');
+        });
+
+        // 深浅配色胶囊（即时生效并写入个人偏好）
+        $('#fa-theme-toggle').on('click.faLayout', function () {
+            var d = conf() || {};
+            var next = trim(d.theme) === 'dark' ? 'default' : 'dark';
+            d.theme = next;
+            layout.theme(next, 'fa-theme-');
+            FA.request.post('/' + FA.config.app + '/layout/save', {theme: next}, null, {
+                loading: false,
+                silent: true
+            });
+        });
+
         $('#fa-refresh').on('click.faLayout', function () {
             layout.refresh();
         });

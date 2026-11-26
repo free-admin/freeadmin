@@ -1,4 +1,5 @@
 <?php
+// 作者：赵建闯    邮箱：ansuxinkf@163.com
 // +----------------------------------------------------------------------
 // | FreeAdmin 初始化数据：字典类型 + 字典项（fa_dict_type / fa_dict_item）
 // | items 由安装命令解析为 fa_dict_item，并按 type_id + value 幂等写入

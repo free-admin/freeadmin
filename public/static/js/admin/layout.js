@@ -1,4 +1,7 @@
 /*
+ | 作者：赵建闯    邮箱：ansuxinkf@163.com
+ */
+/*
  +----------------------------------------------------------------------
  | 布局设置页面脚本
  | 后端契约：
@@ -12,8 +15,8 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request', 'fa.layout'], function (FA) {
 
     var base = '/' + FA.config.app + '/layout';
 
-    /** 默认布局（与 config/freeadmin.php 的 admin.layout_list 第一项一致） */
-    var DEFAULT_LAYOUT = 'side';
+    /** 默认布局（与 config/freeadmin.php 的 admin.default_layout 一致） */
+    var DEFAULT_LAYOUT = 'side_top';
 
     /**
      * 选中卡片高亮（layui 渲染 radio 后原生 input 不触发 change，改用点击委托 + 延时读取）
@@ -93,7 +96,7 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request', 'fa.layout'], function (FA) {
     });
 
     FA.$('#fa-layout-reset').on('click', function () {
-        FA.modal.confirm('将恢复为默认布局「仅侧边菜单」，配色与其它偏好保持不变，确认继续？', function () {
+        FA.modal.confirm('将恢复为默认布局「顶部一级 + 左侧二级」，配色与其它偏好保持不变，确认继续？', function () {
             save({layout: DEFAULT_LAYOUT});
         });
     });

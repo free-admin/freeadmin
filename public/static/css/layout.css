@@ -902,3 +902,304 @@ body.fa-menu-fold .fa-logo-mini {
     padding: 0 !important;
     justify-content: center;
 }
+
+/* ======================== 顶部一级 + 左侧二级（side_top 重制版） ======================== */
+/* 形态：全高深色左侧栏（Logo 区 + 二级菜单 + 版本信息） | 右侧白色顶栏（一级菜单横排 + 工具区） + 内容区 */
+
+body.fa-layout-side-top .fa-st-wrap {
+    flex-direction: row;
+    height: 100vh;
+}
+
+body.fa-layout-side-top .fa-st-sidebar {
+    width: var(--fa-side-w, 236px);
+    height: 100vh;
+    background: var(--fa-side-bg, #1c2436);
+}
+
+/* ---- Logo 区 ---- */
+.fa-st-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: var(--fa-topbar-h, 60px);
+    padding: 0 18px;
+    flex: 0 0 auto;
+    overflow: hidden;
+    white-space: nowrap;
+    border-bottom: 1px solid rgba(255, 255, 255, .06);
+    box-sizing: border-box;
+}
+
+.fa-st-logo-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 34px;
+    height: 34px;
+    flex: 0 0 auto;
+    border-radius: 10px;
+    background: linear-gradient(135deg, var(--fa-primary, #2f6bff), var(--fa-primary-2, #5b8cff));
+    color: #fff;
+    font-size: 18px;
+    box-shadow: 0 6px 14px -6px rgba(47, 107, 255, .55);
+    overflow: hidden;
+}
+
+.fa-st-logo-badge img {
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+}
+
+.fa-st-logo-badge .layui-icon {
+    font-size: 18px;
+}
+
+.fa-st-logo-box {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.3;
+}
+
+.fa-st-logo-name {
+    font-size: 15px;
+    font-weight: 600;
+    color: #fff;
+    letter-spacing: .3px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fa-st-logo-sub {
+    font-style: normal;
+    font-size: 11px;
+    color: rgba(255, 255, 255, .4);
+    letter-spacing: .4px;
+}
+
+/* ---- 侧栏二级菜单（圆角块 + 蓝底选中） ---- */
+body.fa-layout-side-top .fa-st-sidebar .fa-menu-scroll {
+    padding: 10px 10px 16px;
+    box-sizing: border-box;
+}
+
+body.fa-layout-side-top .fa-st-sidebar .fa-menu .layui-nav-item {
+    line-height: 42px;
+    margin-bottom: 2px;
+}
+
+body.fa-layout-side-top .fa-st-sidebar .fa-menu .layui-nav-item > a,
+body.fa-layout-side-top .fa-st-sidebar .fa-menu .layui-nav-child dd a {
+    border-radius: 8px;
+    padding: 0 12px !important;
+}
+
+body.fa-layout-side-top .fa-st-sidebar .fa-menu .layui-nav-child dd a {
+    margin: 2px 0;
+    line-height: 38px;
+}
+
+body.fa-layout-side-top .fa-st-sidebar .fa-menu .layui-nav-child dd a:hover {
+    color: #fff;
+}
+
+body.fa-layout-side-top .fa-st-sidebar .fa-menu .layui-nav-child dd.layui-this a {
+    background: var(--fa-primary, #2f6bff) !important;
+    color: #fff;
+    box-shadow: 0 8px 16px -10px rgba(47, 107, 255, .9);
+}
+
+body.fa-layout-side-top .fa-st-sidebar .fa-menu .layui-nav-child dd.layui-this a:after {
+    display: none;
+}
+
+body.fa-layout-side-top .fa-st-sidebar .fa-menu > .layui-nav-item.layui-nav-itemed > a {
+    color: #fff;
+}
+
+/* 浅色侧栏主题下的圆角块配色（保留可读性） */
+body.fa-sidebar-light.fa-layout-side-top .fa-st-logo-name {
+    color: #2c3444;
+}
+
+body.fa-sidebar-light.fa-layout-side-top .fa-st-logo-sub {
+    color: #98a2b3;
+}
+
+body.fa-sidebar-light.fa-layout-side-top .fa-st-logo {
+    border-bottom-color: #eef0f3;
+}
+
+/* ---- 右侧主体 ---- */
+.fa-st-right {
+    flex: 1 1 auto;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    height: 100vh;
+    overflow: hidden;
+}
+
+/* ---- 白色顶栏 ---- */
+.fa-st-topbar {
+    display: flex;
+    align-items: center;
+    height: var(--fa-topbar-h, 60px);
+    flex: 0 0 auto;
+    padding: 0 8px 0 6px;
+    background: #fff;
+    border-bottom: 1px solid var(--fa-border, #e9edf4);
+    box-sizing: border-box;
+    z-index: 1002;
+}
+
+body.fa-layout-side-top .fa-st-topbar .fa-tool {
+    color: #5c667a;
+}
+
+body.fa-layout-side-top .fa-st-topbar .fa-tool:hover {
+    background: #f2f5fa;
+    color: var(--fa-primary, #2f6bff);
+}
+
+body.fa-layout-side-top .fa-st-topbar .fa-user-trigger {
+    color: #3c4557;
+}
+
+body.fa-layout-side-top .fa-st-topbar .fa-user-trigger:hover {
+    background: #f2f5fa;
+}
+
+/* 顶部一级菜单（纯文字横排，选中项下划线） */
+body.fa-layout-side-top .fa-top-menu {
+    flex: 0 1 auto;
+    margin-left: 6px;
+}
+
+body.fa-layout-side-top .fa-top-menu .layui-nav-item {
+    position: relative;
+    line-height: calc(var(--fa-topbar-h, 60px) - 2px);
+}
+
+body.fa-layout-side-top .fa-top-menu .layui-nav-item > a {
+    padding: 0 14px !important;
+    color: #5c667a;
+    font-size: 14px;
+    border-radius: 0;
+}
+
+body.fa-layout-side-top .fa-top-menu .layui-nav-item > a:hover,
+body.fa-layout-side-top .fa-top-menu .layui-nav-item a:hover {
+    color: var(--fa-primary, #2f6bff);
+    background: #f5f8fd !important;
+}
+
+body.fa-layout-side-top .fa-top-menu .layui-nav-item.layui-this > a {
+    color: var(--fa-primary, #2f6bff);
+    font-weight: 600;
+    background: transparent !important;
+}
+
+body.fa-layout-side-top .fa-top-menu .layui-nav-item.layui-this > a:after {
+    content: "";
+    position: absolute;
+    left: 14px;
+    right: 14px;
+    bottom: 0;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--fa-primary, #2f6bff);
+}
+
+body.fa-layout-side-top .fa-top-menu .layui-nav-bar {
+    display: none;
+}
+
+body.fa-layout-side-top .fa-st-topbar .fa-topbar-right {
+    margin-left: auto;
+}
+
+/* 深浅配色切换胶囊 */
+.fa-theme-toggle {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 46px;
+    height: 24px;
+    margin-left: 6px;
+    padding: 0 5px;
+    box-sizing: border-box;
+    border-radius: 999px;
+    background: #f1f4f9;
+    border: 1px solid var(--fa-border, #e9edf4);
+    font-size: 13px;
+    cursor: pointer;
+    transition: background .2s;
+}
+
+.fa-theme-toggle .layui-icon {
+    font-size: 13px;
+    line-height: 1;
+}
+
+.fa-theme-toggle .fa-theme-sun {
+    color: #f7b731;
+}
+
+.fa-theme-toggle .fa-theme-moon {
+    color: #b7c0d1;
+}
+
+.fa-theme-toggle .fa-theme-dot {
+    position: absolute;
+    left: 2px;
+    top: 50%;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 4px rgba(16, 24, 40, .25);
+    transform: translateY(-50%);
+    transition: left .2s ease;
+}
+
+body.fa-theme-dark .fa-theme-toggle .fa-theme-dot {
+    left: 26px;
+}
+
+body.fa-theme-dark .fa-theme-toggle {
+    background: #eceefb;
+}
+
+/* ---- 折叠态：侧栏整体收起 ---- */
+body.fa-menu-fold.fa-layout-side-top .fa-st-sidebar {
+    width: 0;
+}
+
+body.fa-menu-fold.fa-layout-side-top .fa-st-logo {
+    padding: 0;
+    justify-content: center;
+}
+
+body.fa-menu-fold.fa-layout-side-top .fa-st-logo-box {
+    display: none;
+}
+
+body.fa-menu-fold.fa-layout-side-top .fa-st-sidebar .fa-menu-scroll {
+    padding: 0;
+}
+
+/* ---- 移动端：侧栏覆盖内容，全高显示 ---- */
+@media (max-width: 1024px) {
+    .fa-layout-side-top .fa-st-sidebar {
+        top: 0;
+        bottom: 0;
+    }
+
+    body.fa-layout-side-top .fa-top-menu .layui-nav-item > a {
+        padding: 0 8px !important;
+    }
+}

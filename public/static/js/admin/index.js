@@ -1,4 +1,7 @@
 /*
+ | 作者：赵建闯    邮箱：ansuxinkf@163.com
+ */
+/*
  +----------------------------------------------------------------------
  | 框架页面脚本（控制台 / 修改密码）
  | 说明：后台框架页 index/index 由 view/layout/*.html 渲染，不加载页面脚本
@@ -11,10 +14,10 @@
 define(['FA', 'fa.form', 'fa.modal', 'fa.request', 'fa.table'], function (FA) {
     'use strict';
 
-    /** 布局标识 → 中文名称（与 LayoutService::options() 保持一致） */
+    /** 布局标识 → 中文名称（与 LayoutService::options() 对应） */
     var LAYOUT_TEXT = {
         side: '仅侧边菜单（经典）',
-        side_top: '侧边菜单 + 顶部菜单',
+        side_top: '顶部一级 + 左侧二级',
         top: '仅顶部菜单',
         mixed: '混合（左侧一级 + 顶部二级）'
     };

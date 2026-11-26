@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <!--
-    后台框架布局：顶部菜单 + 侧边二级菜单
+    后台框架布局：顶部一级菜单 + 左侧二级菜单（参考主流企业后台，简洁大气）
+    全高深色侧栏 + 右侧白色顶栏：顶栏左侧折叠按钮与一级菜单横排，右侧为工具区
     作者：赵建闯    邮箱：ansuxinkf@163.com
 -->
 <html lang="zh-CN">
@@ -18,67 +19,73 @@
     <link rel="stylesheet" href="/static/css/freeadmin.css">
 </head>
 <body class="fa-layout fa-layout-side-top fa-theme-{$theme|htmlentities} fa-sidebar-{$sidebar|htmlentities}">
-<div class="fa-wrapper">
-    <!-- 顶部菜单 + 侧边二级菜单 -->
-    <header class="fa-topbar">
-        <div class="fa-logo">
-            {if condition="$site_logo"}<img src="{$site_logo|htmlentities}" alt="logo">{else/}<i class="layui-icon layui-icon-home"></i>{/if}
-            <span class="fa-logo-text">{$site_name|htmlentities}</span>
+<div class="fa-wrapper fa-st-wrap">
+    <!-- 全高深色侧栏：Logo 区 + 二级菜单 + 底部版本 -->
+    <aside class="fa-sidebar fa-st-sidebar" id="fa-sidebar">
+        <div class="fa-st-logo">
+            <span class="fa-st-logo-badge">
+                {if condition="$site_logo"}<img src="{$site_logo|htmlentities}" alt="logo">{else/}<i class="layui-icon layui-icon-home"></i>{/if}
+            </span>
+            <span class="fa-st-logo-box">
+                <b class="fa-st-logo-name">{$site_name|htmlentities}</b>
+                <i class="fa-st-logo-sub">ThinkPHP · Layui</i>
+            </span>
         </div>
-        <ul class="layui-nav fa-top-menu" lay-filter="fa-top-menu" id="fa-top-menu"></ul>
-        <div class="fa-topbar-right">
-            <div class="fa-message" id="fa-message">
-                <a href="javascript:;" class="fa-tool fa-message-trigger" title="站内消息"><i class="layui-icon layui-icon-notice"></i><span class="fa-message-badge" style="display:none">0</span></a>
-                <div class="fa-message-panel">
-                    <div class="fa-message-head"><span>未读消息</span><a href="javascript:;" class="fa-message-readall">全部已读</a></div>
-                    <ul class="fa-message-list"><li class="fa-message-empty">暂无未读消息</li></ul>
-                    <div class="fa-message-foot"><a href="javascript:;" data-fa-message-all="1">查看全部消息</a></div>
-                </div>
-            </div>
-            <a href="javascript:;" class="fa-tool" id="fa-refresh" title="刷新当前页"><i class="layui-icon layui-icon-refresh"></i></a>
-            <a href="javascript:;" class="fa-tool" id="fa-fullscreen" title="全屏"><i class="layui-icon layui-icon-screen-full"></i></a>
-            <a href="javascript:;" class="fa-tool" id="fa-layout-setting" title="布局设置"><i class="layui-icon layui-icon-set"></i></a>
-            <div class="fa-user" id="fa-user">
-                <a href="javascript:;" class="fa-user-trigger">
-                    {if condition="$admin['avatar']"}<img src="{$admin.avatar|htmlentities}" class="fa-avatar" alt="">{else/}<i class="layui-icon layui-icon-username"></i>{/if}
-                    <cite>{$admin_name|htmlentities}</cite>
-                    <i class="layui-icon layui-icon-down"></i>
-                </a>
-                <dl class="layui-nav-child">
-                    <dd><a href="javascript:;" data-fa-open="/admin/profile/index">个人中心</a></dd>
-                    <dd><a href="javascript:;" data-fa-open="/admin/layout/index">布局设置</a></dd>
-                    <dd><a href="javascript:;" data-fa-open="/admin/index/changepwd">修改密码</a></dd>
-                    <dd><a href="javascript:;" data-fa-lock="1">锁定屏幕</a></dd>
-                    <dd><a href="javascript:;" id="fa-logout">退出登录</a></dd>
-                    <dd class="fa-user-about">赵建闯 · ansuxinkf@163.com</dd>
-                </dl>
-            </div>
+        <div class="fa-menu-scroll">
+            <ul class="layui-nav layui-nav-tree fa-menu" lay-filter="fa-menu" id="fa-menu" lay-shrink="all"></ul>
         </div>
-    </header>
+        <div class="fa-sidebar-footer">
+            <span class="fa-version">v{$version|htmlentities}</span>
+            <span class="fa-author" title="作者：赵建闯">作者：赵建闯</span>
+            <span class="fa-author-mail" title="ansuxinkf@163.com">ansuxinkf@163.com</span>
+        </div>
+    </aside>
 
-    <div class="fa-wrapper fa-wrapper-row">
-        <aside class="fa-sidebar" id="fa-sidebar">
-            <div class="fa-menu-scroll">
-                <ul class="layui-nav layui-nav-tree fa-menu" lay-filter="fa-menu" id="fa-menu" lay-shrink="all"></ul>
-            </div>
-            <div class="fa-sidebar-footer">
-                <span class="fa-version">v{$version|htmlentities}</span>
-                <span class="fa-author" title="作者：赵建闯">作者：赵建闯</span>
-                <span class="fa-author-mail" title="ansuxinkf@163.com">ansuxinkf@163.com</span>
-            </div>
-        </aside>
-        <section class="fa-main">
-            <header class="fa-header">
-                <div class="fa-header-left">
-                    <a href="javascript:;" class="fa-tool fa-fold" id="fa-fold" title="折叠/展开菜单">
-                        <i class="layui-icon layui-icon-shrink-right"></i>
+    <!-- 右侧：白色顶栏（一级菜单 + 工具区）+ 内容区 -->
+    <div class="fa-st-right">
+        <header class="fa-st-topbar">
+            <a href="javascript:;" class="fa-tool fa-fold" id="fa-fold" title="折叠/展开菜单">
+                <i class="layui-icon layui-icon-shrink-right"></i>
+            </a>
+            <ul class="layui-nav fa-top-menu" lay-filter="fa-top-menu" id="fa-top-menu"></ul>
+            <span class="fa-page-title" id="fa-page-title" style="display:none"></span>
+            <span class="fa-crumb" id="fa-crumb" style="display:none"></span>
+            <div class="fa-topbar-right">
+                <a href="javascript:;" class="fa-tool" id="fa-home-tool" title="回到控制台"><i class="layui-icon layui-icon-home"></i></a>
+                <div class="fa-message" id="fa-message">
+                    <a href="javascript:;" class="fa-tool fa-message-trigger" title="站内消息"><i class="layui-icon layui-icon-notice"></i><span class="fa-message-badge" style="display:none">0</span></a>
+                    <div class="fa-message-panel">
+                        <div class="fa-message-head"><span>未读消息</span><a href="javascript:;" class="fa-message-readall">全部已读</a></div>
+                        <ul class="fa-message-list"><li class="fa-message-empty">暂无未读消息</li></ul>
+                        <div class="fa-message-foot"><a href="javascript:;" data-fa-message-all="1">查看全部消息</a></div>
+                    </div>
+                </div>
+                <a href="javascript:;" class="fa-tool" id="fa-refresh" title="刷新当前页"><i class="layui-icon layui-icon-refresh"></i></a>
+                <a href="javascript:;" class="fa-tool" id="fa-fullscreen" title="全屏"><i class="layui-icon layui-icon-screen-full"></i></a>
+                <a href="javascript:;" class="fa-theme-toggle" id="fa-theme-toggle" title="切换深浅配色">
+                    <i class="layui-icon layui-icon-light fa-theme-sun"></i>
+                    <i class="layui-icon layui-icon-moon fa-theme-moon"></i>
+                    <span class="fa-theme-dot"></span>
+                </a>
+                <a href="javascript:;" class="fa-tool" id="fa-layout-setting" title="布局设置"><i class="layui-icon layui-icon-set"></i></a>
+                <div class="fa-user" id="fa-user">
+                    <a href="javascript:;" class="fa-user-trigger">
+                        {if condition="$admin['avatar']"}<img src="{$admin.avatar|htmlentities}" class="fa-avatar" alt="">{else/}<i class="layui-icon layui-icon-username"></i>{/if}
+                        <cite>{$admin_name|htmlentities}</cite>
+                        <i class="layui-icon layui-icon-down"></i>
                     </a>
-                    <span class="fa-page-title" id="fa-page-title">{$page_title|htmlentities}</span>
+                    <dl class="layui-nav-child">
+                        <dd><a href="javascript:;" data-fa-open="/admin/profile/index">个人中心</a></dd>
+                        <dd><a href="javascript:;" data-fa-open="/admin/layout/index">布局设置</a></dd>
+                        <dd><a href="javascript:;" data-fa-open="/admin/index/changepwd">修改密码</a></dd>
+                        <dd><a href="javascript:;" data-fa-lock="1">锁定屏幕</a></dd>
+                        <dd><a href="javascript:;" id="fa-logout">退出登录</a></dd>
+                        <dd class="fa-user-about">赵建闯 · ansuxinkf@163.com</dd>
+                    </dl>
                 </div>
-                <div class="fa-header-right">
-                    <span class="fa-crumb" id="fa-crumb"></span>
-                </div>
-            </header>
+            </div>
+        </header>
+        <section class="fa-main">
             {$content|raw}
         </section>
     </div>

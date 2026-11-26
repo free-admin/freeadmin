@@ -1,4 +1,5 @@
 <?php
+// 作者：赵建闯    邮箱：ansuxinkf@163.com
 // +----------------------------------------------------------------------
 // | FreeAdmin 自定义配置
 // | 安全密钥类配置只允许写在 .env / config，禁止写入数据库明文
@@ -75,8 +76,8 @@ return [
         'login_lock_time'  => 1800,
         // 批量操作上限
         'batch_limit'      => 100,
-        // 默认布局：side / side_top / top / mixed
-        'default_layout'   => 'side',
+        // 默认布局：side_top（顶部一级 + 左侧二级） / side / top / mixed
+        'default_layout'   => 'side_top',
         // 默认主题：default / dark / blue / green
         'default_theme'    => 'dark',
         // 是否默认开启多标签页
@@ -115,11 +116,17 @@ return [
         'login_material'     => [
             'split'   => [
                 'layout'   => 'split',
-                'headline' => '{site}',
-                'slogan'   => '企业级后台管理系统',
-                'features' => [],
+                'badge'    => '{site}',
+                'headline' => '让系统开发，更简单一点',
+                'slogan'   => '从账号权限到操作日志，常用能力开箱即用，让团队把时间花在业务本身。',
+                'features' => [
+                    ['text' => '统一身份认证，登录更安全'],
+                    ['text' => '角色化分级授权，职责清晰'],
+                    ['text' => '全程操作留痕，问题可追溯'],
+                ],
                 'title'    => '账号登录',
-                'sub'      => '请输入账号与密码',
+                'sub'      => '请输入账号与密码，进入管理后台',
+                'notice'   => '默认账号 admin · 初始密码 123456，登录后请及时修改',
                 'copyright' => '© {year} {site}',
             ],
             'center'  => [

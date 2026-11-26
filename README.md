@@ -403,7 +403,7 @@ CRUD 代码生成器，读表结构生成：控制器、模型、验证器、视
 - **节点标识**：`app/controller/action` 全小写，例如 `admin/role/add`。
 - **判定链**：`permission.allow` 白名单 → 超级管理员（`fa_admin.is_super=1`，后台与 API 统一放行，前端下发节点为 `["*"]`）→ 角色并集（`fa_admin_role` → `fa_role_node`），结果按 `admin_id + sign` 缓存 300 秒，改动权限即时清缓存。
 - **菜单可见性**：`fa_menu.node_sign` 绑定节点，无权限的菜单与按钮自动不出现。
-- **多布局**：`side`（仅侧边）、`side_top`（侧边+顶部）、`top`（仅顶部）、`mixed`（混合），主题 `default/dark/blue/green`。
+- **多布局**：`side_top`（顶部一级 + 左侧二级，默认）、`side`（仅侧边）、`top`（仅顶部）、`mixed`（混合），主题 `default/dark/blue/green`。
   偏好按管理员独立存储在 `fa_admin_pref`（`layout`、`theme`、`sidebar_theme`、`menu_collapse`、`tab_mode`、`extra`），
   保存时做白名单校验，非白名单值不入库；`/admin/layout/index` 为设置页，`/admin/layout/config` 读取当前配置。
 
@@ -415,7 +415,7 @@ CRUD 代码生成器，读表结构生成：控制器、模型、验证器、视
 
 | 标识 | 名称 | 布局 | 观感要点 | 模板文件 |
 | --- | --- | --- | --- | --- |
-| `split` | 经典左右 | 左右 | 灰蓝网格 + 内联 SVG 几何插画，右侧白底表单，细边框胶囊按钮 | `login/split.html` |
+| `split` | 经典左右 | 左右 | 蓝色渐变品牌栏（大标题 + 卖点清单）+ 白色简洁表单，见下方 v4 记录 | `login/split.html` |
 | `center` | 极简居中 | 居中 | 浅色网格底 + 单张 424px 卡片，品牌字标 + 实心深色按钮 | `login/center.html` |
 | `tech` | 科技风 | 左右 | 深空网格 + 霓虹青蓝 + 玻璃卡片，能力项 `01-04` 编号 | `login/tech.html` |
 | `corp` | 企业风 | 左右 | 商务深蓝 + 衬线标题 + 直角卡片，强调分级授权与留痕 | `login/corp.html` |
@@ -656,3 +656,34 @@ php think freeadmin:menu --nodes=0   # 只同步菜单，不扫描节点
 > 回归验证：php -l 全库 193 个文件通过；浏览器实测列表 / 弹窗 / 布局设置 / 代码生成页零 JS 报错；
 > 实测生成 crontab_log 七个文件后已清理，存量库菜单同步命令实测「首跑新增 95 条 / 二跑 0 条」幂等，
 > 交付状态保持「未安装」。
+
+## 十六、布局重制与登录页焕新记录（v4）
+
+> 作者：赵建闯　邮箱：ansuxinkf@163.com
+
+本轮针对「菜单布局要像主流企业后台」「登录页要简洁大气」完成以下升级：
+
+### 1. side_top 布局重制（顶部一级 + 左侧二级）并设为默认
+
+| 区域 | 重制说明 |
+| --- | --- |
+| 左侧栏 | 全高深色侧栏：顶部 Logo 区（渐变徽标 + 站点名 + 「ThinkPHP · Layui」副标）、中部二级菜单（圆角块 + 主色实底选中）、底部版本与作者信息 |
+| 顶栏 | 白色顶栏（60px）：折叠按钮 + 一级菜单纯文字横排（选中项主色加粗 + 2px 下划线）+ 右侧工具区（主页 / 站内消息 / 刷新 / 全屏 / 深浅配色胶囊 / 布局设置 / 用户下拉） |
+| 交互 | `#fa-home-tool` 一键回到控制台；`#fa-theme-toggle` 胶囊即时切换 default/dark 并静默写入 `fa_admin_pref.theme`；折叠时侧栏整体收起 |
+| 默认化 | `config/freeadmin.php` 的 `admin.default_layout` 改为 `side_top`；布局设置页「恢复默认」文案与控制台「当前布局」名称同步 |
+| 兼容 | 其余三套布局（side / top / mixed）样式与行为不受影响；移动端 ≤1024px 侧栏覆盖内容、`top:0` 全高显示 |
+
+### 2. split 登录页重做（蓝色品牌栏 + 简洁表单）
+
+- 左栏 46%：蓝色渐变（`#3d7bff → #2f6bff → #1d4ed8`）+ 圆点纹理与光圈装饰；左上徽标 + 站点名 + 「THINKPHP · LAYUI」；中部大标题（`m_headline`）、说明（`m_slogan`）与 3 条卖点勾选清单（`m_features`）；左下版本号与版权；
+- 右栏：`m_title` / `m_sub` 标题区 + 浅蓝提示条（`m_notice`，默认提示初始账号密码）+ 带前置图标的账号/密码输入框 + 验证码行（按 `login_captcha` 开关输出）+ 记住账号 / 忘记密码 + 蓝色渐变全宽登录按钮 + 页脚版权/ICP/作者；
+- 交互契约不变：`POST /admin/login/dologin`（带 `__token__`）、验证码 `GET /admin/login/captcha`、密码明文切换、`localStorage` 记住账号、防重复提交、轻提示；
+- 默认文案（`login_material.split`）同步为参考图口径：大标题「让后台管理，更简单一点」+ 三条卖点 + 初始账号提示。
+
+### 3. 全量作者注释
+
+- 对 app / config / database / extend / public 下全部自有 `.php`、`.html`、`.js`、`.css`、`.sql` 文件统一写入作者注释（赵建闯 / ansuxinkf@163.com），幂等脚本按「文件已含邮箱则跳过」执行；
+- 本次新增 274 个文件头注释，另有 29 个既有文件（模板 / 样式 / 脚本）原本已带作者信息，复核后未重复写入。
+
+> 回归验证：`zt_` 前缀临时安装后浏览器实测——登录页（无验证码/带验证码两种链路）、side_top 控制台、分组切换、标签页打开、布局设置页均正常且控制台零 JS 报错；`php -l` 全库 195 个 PHP 文件通过；
+> 测试后已 drop 临时表（含安装过程产生的 `fa_` 临时表，库恢复 0 表）、还原 `.env`（MD5 一致）、清空 `runtime` 并恢复 `.gitkeep`，交付状态保持「未安装」。

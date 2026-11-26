@@ -1,4 +1,5 @@
 <?php
+// 作者：赵建闯    邮箱：ansuxinkf@163.com
 // +----------------------------------------------------------------------
 // | FreeAdmin 初始化数据：配置分组（fa_config_group）
 // | 由 php think freeadmin:install 读取，按 code 幂等写入
