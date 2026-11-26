@@ -29,7 +29,7 @@ class Captcha
      * @param int $height 画布高
      * @return array{code:string,image:string}
      */
-    public static function create(int $length = 4, int $width = 130, int $height = 44): array
+    public static function create(int $length = 4, int $width = 108, int $height = 44): array
     {
         $code   = self::randomCode($length);
         $img    = self::draw($code, $width, $height);
@@ -49,7 +49,7 @@ class Captcha
      * @param int $height
      * @return string PNG 二进制内容
      */
-    public static function binaryOut(int $length = 4, int $width = 130, int $height = 44): string
+    public static function binaryOut(int $length = 4, int $width = 108, int $height = 44): string
     {
         $code = self::randomCode($length);
         $img  = self::draw($code, $width, $height);
@@ -106,35 +106,58 @@ class Captcha
         $bg = imagecolorallocate($img, random_int(235, 255), random_int(235, 255), random_int(235, 255));
         imagefilledrectangle($img, 0, 0, $width, $height, $bg);
 
-        // 干扰点
-        for ($i = 0; $i < 160; $i++) {
-            $c = imagecolorallocate($img, random_int(160, 230), random_int(160, 230), random_int(160, 230));
-            imagesetpixel($img, random_int(0, $width), random_int(0, $height), $c);
+        // 干扰点（浅色，避免噪点盖过字符）
+        for ($i = 0; $i < 70; $i++) {
+            $c = imagecolorallocate($img, random_int(190, 235), random_int(190, 235), random_int(190, 235));
+            imagesetpixel($img, random_int(0, $width - 1), random_int(0, $height - 1), $c);
         }
 
-        // 干扰线
-        for ($i = 0; $i < 4; $i++) {
-            $c = imagecolorallocate($img, random_int(150, 220), random_int(150, 220), random_int(150, 220));
-            imageline($img, random_int(0, $width), random_int(0, $height), random_int(0, $width), random_int(0, $height), $c);
+        // 干扰线（少量、浅色）
+        for ($i = 0; $i < 2; $i++) {
+            $c = imagecolorallocate($img, random_int(180, 225), random_int(180, 225), random_int(180, 225));
+            imageline($img, random_int(0, $width - 1), random_int(0, $height - 1), random_int(0, $width - 1), random_int(0, $height - 1), $c);
         }
 
-        // 字符（放大内置字体，逐字随机颜色与纵向偏移）
-        $len     = strlen($code);
-        $slot    = intdiv($width - 12, max(1, $len));
-        $factor  = 4;
-        $fontW   = imagefontwidth(5) * $factor;
-        $fontH   = imagefontheight(5) * $factor;
+        // 字符：内置 5 号字体（9x15）放大 2 倍到 18x30，完整落在画布内
+        // 注意缩放倍数必须让 fontH < height、fontW < slot，否则字符会被裁切或重叠
+        $len    = strlen($code);
+        $scale  = 2;
+        $sw     = imagefontwidth(5);            // 9
+        $sh     = imagefontheight(5);           // 15
+        $fontW  = $sw * $scale;                 // 18
+        $fontH  = $sh * $scale;                 // 30
+        $slot   = intdiv($width - 8, max(1, $len));
+        $startX = max(2, intdiv($width - $slot * $len, 2));
+        $baseY  = intdiv($height - $fontH, 2);
 
         for ($i = 0; $i < $len; $i++) {
-            $color = imagecolorallocate($img, random_int(20, 110), random_int(20, 110), random_int(20, 110));
-            $x     = 6 + $i * $slot + random_int(0, max(1, $slot - $fontW));
-            $y     = random_int(2, max(2, $height - $fontH - 2));
-            $char  = imagecreatetruecolor(imagefontwidth(5), imagefontheight(5));
-            $trans = imagecolortransparent($char, imagecolorallocate($char, 255, 255, 255));
-            imagefilledrectangle($char, 0, 0, imagefontwidth(5), imagefontheight(5), $trans);
-            imagestring($char, 5, 0, 0, $code[$i], $color);
-            imagecopyresampled($img, $char, $x, $y, 0, 0, imagefontwidth(5) * $factor, imagefontheight(5) * $factor, imagefontwidth(5), imagefontheight(5));
-            imagedestroy($char);
+            $color = imagecolorallocate($img, random_int(20, 100), random_int(20, 100), random_int(20, 100));
+            $x     = $startX + $i * $slot + random_int(0, max(1, $slot - $fontW - 1));
+            $y     = max(0, min($height - $fontH, $baseY + random_int(-2, 2)));
+
+            // 先在 9x15 小位图上绘制字符（白底），再逐像素放大：
+            // truecolor 下 imagecolortransparent 不生效，用 imagecopyresampled 会发虚甚至空心
+            $small = imagecreatetruecolor($sw, $sh);
+            $white = imagecolorallocate($small, 255, 255, 255);
+            imagefilledrectangle($small, 0, 0, $sw - 1, $sh - 1, $white);
+            imagestring($small, 5, 0, 0, $code[$i], $color);
+
+            for ($sy = 0; $sy < $sh; $sy++) {
+                for ($sx = 0; $sx < $sw; $sx++) {
+                    if ((imagecolorat($small, $sx, $sy) & 0xFFFFFF) === 0xFFFFFF) {
+                        continue;
+                    }
+                    imagefilledrectangle(
+                        $img,
+                        $x + $sx * $scale,
+                        $y + $sy * $scale,
+                        $x + $sx * $scale + $scale - 1,
+                        $y + $sy * $scale + $scale - 1,
+                        $color
+                    );
+                }
+            }
+            imagedestroy($small);
         }
 
         return $img;
