@@ -161,7 +161,7 @@ CREATE TABLE IF NOT EXISTS `fa_menu` (
   PRIMARY KEY (`id`),
   KEY `idx_menu_pid` (`pid`),
   KEY `idx_menu_node_sign` (`node_sign`)
-) ENGINE=InnoDB AUTO_INCREMENT=96 DEFAULT CHARSET=utf8mb4 COMMENT='菜单表';
+) ENGINE=InnoDB AUTO_INCREMENT=99 DEFAULT CHARSET=utf8mb4 COMMENT='菜单表';
 
 INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (1, 0, 'admin', 1, '控制台', 'layui-icon-console', 'admin/index/console', 'admin/index/console', 10, 1, 0, 1795678999, 1795678999);
 INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (2, 0, 'admin', 0, '权限管理', 'layui-icon-user', '', '', 20, 1, 0, 1795678999, 1795678999);
@@ -258,6 +258,9 @@ INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`
 INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (93, 0, 'admin', 0, '个人中心', 'layui-icon-my', '', '', 90, 1, 0, 1795678999, 1795678999);
 INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (94, 93, 'admin', 1, '基本资料', 'layui-icon-username', 'admin/profile/index', 'admin/profile/index', 10, 1, 0, 1795678999, 1795678999);
 INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (95, 93, 'admin', 1, '布局设置', 'layui-icon-screen-full', 'admin/layout/index', 'admin/layout/index', 20, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (96, 32, 'admin', 1, '代码生成', 'layui-icon-code-circle', 'admin/build/index', 'admin/build/index', 74, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (97, 96, 'admin', 2, '数据表清单', '', '', 'admin/build/tables', 1, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (98, 96, 'admin', 2, '生成 CRUD', '', '', 'admin/build/generate', 2, 1, 0, 1795678999, 1795678999);
 -- -------------------------------------------------- fa_admin_pref
 CREATE TABLE IF NOT EXISTS `fa_admin_pref` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,

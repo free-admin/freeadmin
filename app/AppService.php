@@ -26,6 +26,7 @@ class AppService extends Service
         $this->commands([
             \app\common\command\Install::class,
             \app\common\command\ScanNode::class,
+            \app\common\command\MenuSync::class,
             \app\common\command\Crud::class,
             \app\common\command\AddApp::class,
             \app\common\command\RegionImport::class,
