@@ -233,7 +233,7 @@ class Index extends BaseInstallController
             'dropped' => $result['dropped'],
             'db'      => $result['db'],
             'logs'    => $logs,
-            'next'    => $this->base() . (string) config('freeadmin.install.url', '/install'),
+            'next'    => InstallService::installUrl($this->request),
         ], '旧数据表已清空');
     }
 
@@ -300,10 +300,11 @@ class Index extends BaseInstallController
 
     /**
      * 站点根路径（兼容子目录部署）
+     * 不直接用 request->root()：部分 Nginx 配置下会把 /install 误判为入口目录
      * @return string
      */
     protected function base(): string
     {
-        return rtrim(str_replace('\\', '/', (string) $this->request->root()), '/');
+        return InstallService::sitePrefix($this->request);
     }
 }

@@ -76,6 +76,57 @@ class InstallService
     protected const PROBE_TTL = 30;
 
     // ==================================================================
+    // 安装入口地址
+    // ==================================================================
+
+    /**
+     * 站点根前缀（兼容子目录部署）
+     * 不直接使用 think\Request::root()：它依赖 SCRIPT_NAME/SCRIPT_FILENAME 推断，
+     * 部分 Nginx/FastCGI 配置下会把安装路径本身（如 /install）误判为入口目录，
+     * 导致向导接口变成 /install/install/dbtest 而 404。
+     * @param \think\Request|null $request
+     * @return string 根部署返回 ''，子目录部署返回形如 '/sub'
+     */
+    public static function sitePrefix($request = null): string
+    {
+        $request = $request ?: request();
+        $path    = '/' . trim((string) config('freeadmin.install.url', '/install'), '/');
+
+        // 优先用 REQUEST_URI 反推：当前请求就是安装入口（或子目录下的安装入口）时最可靠
+        $uri = (string) parse_url((string) $request->server('REQUEST_URI', ''), PHP_URL_PATH);
+        $uri = rtrim(str_replace('\\', '/', $uri), '/');
+        if ($uri !== '') {
+            if ($uri === $path) {
+                return '';
+            }
+            if (str_ends_with($uri, $path)) {
+                return substr($uri, 0, -strlen($path));
+            }
+        }
+
+        // 回退 root()；若其已带上安装路径本身（异常推断）则去掉，避免叠加
+        $root = rtrim(str_replace('\\', '/', (string) $request->root()), '/');
+        if ($root === $path) {
+            return '';
+        }
+        if ($root !== '' && str_ends_with($root, $path)) {
+            return substr($root, 0, -strlen($path));
+        }
+
+        return $root;
+    }
+
+    /**
+     * 安装向导入口地址（相对站点根，兼容子目录部署）
+     * @param \think\Request|null $request
+     * @return string 形如 '/install' 或 '/sub/install'
+     */
+    public static function installUrl($request = null): string
+    {
+        return self::sitePrefix($request) . '/' . trim((string) config('freeadmin.install.url', '/install'), '/');
+    }
+
+    // ==================================================================
     // 安装状态
     // ==================================================================
 

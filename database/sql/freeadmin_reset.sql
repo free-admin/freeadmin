@@ -1,12 +1,21 @@
 -- =======================================================================
 -- FreeAdmin 数据表清理脚本（自动生成）
--- 作用：删除 FreeAdmin 自身的 18 张表，得到干净的库，随后可导入 freeadmin.sql 或走安装向导重装。
+-- 作用：删除 FreeAdmin 自身的 27 张表，得到干净的库，随后可导入 freeadmin.sql 或走安装向导重装。
 -- 警告：DROP 不可撤销，执行前请先备份。本脚本只会删除下列明确列出的表，不会触及库中的其他业务表。
 -- 默认表前缀：fa_（换前缀请同步替换本文件中的表名）
 -- =======================================================================
 
 SET FOREIGN_KEY_CHECKS = 0;
 
+DROP TABLE IF EXISTS `fa_backup`;
+DROP TABLE IF EXISTS `fa_sensitive_word`;
+DROP TABLE IF EXISTS `fa_crontab_log`;
+DROP TABLE IF EXISTS `fa_crontab`;
+DROP TABLE IF EXISTS `fa_mail_log`;
+DROP TABLE IF EXISTS `fa_sms_log`;
+DROP TABLE IF EXISTS `fa_message`;
+DROP TABLE IF EXISTS `fa_region`;
+DROP TABLE IF EXISTS `fa_dept`;
 DROP TABLE IF EXISTS `fa_api_log`;
 DROP TABLE IF EXISTS `fa_api_token`;
 DROP TABLE IF EXISTS `fa_upload`;

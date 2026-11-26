@@ -8,6 +8,7 @@ declare(strict_types=1);
 namespace app\common\base;
 
 use app\common\exception\ApiException;
+use app\common\service\InstallService;
 use think\App;
 use think\facade\App as AppFacade;
 use think\facade\Session;
@@ -69,7 +70,9 @@ abstract class BaseInstallController
      */
     protected function pageVars(): array
     {
-        $base = rtrim(str_replace('\\', '/', (string) $this->request->root()), '/');
+        // 不用 request->root()：部分 Nginx 配置下会把 /install 误判为入口目录，
+        // 导致接口地址变成 /install/install/xxx（见 InstallService::sitePrefix）
+        $base = InstallService::sitePrefix($this->request);
 
         return [
             'site_name'    => 'FreeAdmin',
@@ -79,7 +82,7 @@ abstract class BaseInstallController
             'token'        => $this->token(),
             'base_url'     => $base,
             'static_base'  => $base . '/static',
-            'install_url'  => $base . '/' . ltrim((string) config('freeadmin.install.url', '/install'), '/'),
+            'install_url'  => InstallService::installUrl($this->request),
         ];
     }
 

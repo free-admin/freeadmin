@@ -78,15 +78,14 @@ class InstallCheck
 
     /**
      * 安装向导地址（兼容子目录部署）
+     * 统一走 InstallService::installUrl()，避免部分 Nginx 配置下
+     * request->root() 把 /install 误判为入口目录而跳转 404
      * @param \think\Request $request
      * @return string
      */
     protected function installUrl($request): string
     {
-        $base = rtrim(str_replace('\\', '/', (string) $request->root()), '/');
-        $path = (string) Config::get('freeadmin.install.url', '/install');
-
-        return $base . '/' . ltrim($path, '/');
+        return InstallService::installUrl($request);
     }
 
     /**
