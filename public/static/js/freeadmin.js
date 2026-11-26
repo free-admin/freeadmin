@@ -522,6 +522,10 @@ define([], function () {
         if (FA.upload && FA.upload.init) {
             FA.upload.init();
         }
+        // Markdown 编辑器（textarea[data-fa-markdown] / textarea[data-markdown]）
+        if (FA.markdown && FA.markdown.init) {
+            FA.markdown.init();
+        }
         // 按钮权限显隐
         FA.auth.apply();
 

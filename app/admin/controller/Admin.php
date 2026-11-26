@@ -198,6 +198,10 @@ class Admin extends BaseAdminController
             $query->whereNotIn('id', $super);
         }
         $updated = $query->update(['status' => $status, 'update_time' => time()]);
+        if ($status === 0) {
+            // 禁用时清空登录令牌，重新启用后旧会话不会自动恢复
+            AdminModel::whereIn('id', $ids)->where('is_super', '<>', 1)->update(['login_token' => '']);
+        }
         foreach ($ids as $id) {
             NodeService::clearCache((int) $id);
         }
@@ -226,9 +230,9 @@ class Admin extends BaseAdminController
 
         $password = (string) $this->request->param('password', '');
         $this->validate(AdminValidate::class, ['password' => $password], 'password');
-        $row->save(['password' => $password, 'login_fail' => 0, 'lock_until' => 0]);
+        $row->save(['password' => $password, 'login_fail' => 0, 'lock_until' => 0, 'login_token' => '']);
 
-        return $this->success([], '密码已重置');
+        return $this->success([], '密码已重置，该账号需重新登录');
     }
 
     /**

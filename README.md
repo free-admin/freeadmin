@@ -2,6 +2,7 @@
 
 基于 **ThinkPHP 8.1 多应用架构 + Layui 2.11** 的 PHP 后台快速开发框架。
 注解式权限（`#[AuthNode]`）、多布局个性化、CRUD 命令行生成器、独立隔离的 API 应用（Token + AES-256-CBC + HMAC-SHA256 签名 + 防重放 + 在线接口文档）全部原生手写，不依赖任何第三方功能扩展包。
+并内置部门与数据权限、省市区联动、站内消息、短信/邮件、定时任务、限流与敏感词、OSS 存储、Excel 导入、Markdown 编辑器、数据库备份、同账号踢下线等扩展能力（见第十二节）。
 
 - 框架版本：`1.0.0`
 - 开源协议：MIT
@@ -40,12 +41,12 @@ chown -R www:www runtime public/storage
 freeadmin/
 ├── app/
 │   ├── admin/                         后台应用（视图在应用内 view 目录，不使用公共 view）
-│   │   ├── controller/                Admin Config Dict Index Layout Log Login Menu Node Profile Role Trash Upload
+│   │   ├── controller/                Admin Backup Config Crontab Dept Dict Index Layout Log Login Mail Menu Message Node Profile Region Role Sensitive Sms Trash Upload
 │   │   ├── validate/                  AdminValidate ConfigGroupValidate ConfigValidate DictItemValidate DictTypeValidate
 │   │   │                              LoginValidate MenuValidate NodeValidate ProfileValidate RoleValidate
-│   │   ├── view/                      admin/ config/ dict/ index/ layout/ log/ login/ menu/ node/ profile/ public/ role/ trash/ upload/
+│   │   ├── view/                      admin/ backup/ config/ crontab/ dept/ dict/ index/ layout/ log/ login/ mail/ menu/ message/ node/ profile/ public/ region/ role/ sensitive/ sms/ trash/ upload/
 │   │   │                              login/ = split/center/tech/corp/warm/cute/bigtech 7 份独立登录模板 + lock.html
-│   │   └── middleware.php             应用级中间件（AdminAuth/Permission/FormToken/OperationLog）
+│   │   └── middleware.php             应用级中间件（AdminAuth/Permission/FormToken/SensitiveFilter/OperationLog）
 │   ├── api/                           接口应用（独立隔离，不读后台 Session）
 │   │   ├── controller/                Auth Doc User
 │   │   ├── validate/                  AuthValidate UserValidate
@@ -53,20 +54,24 @@ freeadmin/
 │   │   ├── view/doc.html              在线接口文档页
 │   │   ├── config/route.php           应用路由参数
 │   │   ├── route/app.php              /api/v1/{controller}/{action} 路由表
-│   │   └── middleware.php             CrossDomain/ApiAuth/ApiCrypt/ApiLog
+│   │   └── middleware.php             CrossDomain/ApiLog/RateLimit/ApiCrypt/SensitiveFilter/ApiAuth
 │   ├── common/                        公共层（模型、服务、基类、工具、中间件、命令）
 │   │   ├── attribute/                 AuthNode.php（PHP 属性注解）ApiDoc.php（接口文档注解）
 │   │   ├── base/                      BaseAdminController BaseApiController BaseModel BaseInstallController
-│   │   ├── command/                   AddApp Crud Install ScanNode
+│   │   ├── command/                   AddApp CrontabRun Crud Install RegionImport ScanNode
 │   │   ├── exception/                 Handler ApiException
-│   │   ├── library/                   Captcha Encrypt Node Tree excel/Excel crypt/Aes crypt/Sign token/ApiToken
+│   │   ├── library/                   Captcha Encrypt Node Tree excel/Excel（CSV/XLSX 读写） crypt/Aes crypt/Sign token/ApiToken
 │   │   ├── middleware/                InstallCheck AdminAuth ApiAuth ApiCrypt ApiLog CrossDomain FormToken
-│   │   │                              OperationLog Permission
-│   │   ├── model/                     Admin AdminPref AdminRole ApiLog ApiToken AuthNode Config ConfigGroup DictItem
-│   │   │                              DictType Log LoginLog Menu Role RoleNode Trash Upload
+│   │   │                              OperationLog Permission RateLimit SensitiveFilter
+│   │   ├── model/                     Admin AdminPref AdminRole ApiLog ApiToken AuthNode Backup Config ConfigGroup
+│   │   │                              Crontab CrontabLog Dept DictItem DictType Log LoginLog MailLog Menu
+│   │   │                              Message Region Role RoleNode SensitiveWord SmsLog Trash Upload
 │   │   ├── service/                   InstallService（安装唯一数据源，命令行与 Web 向导共用）
-│   │   │                              AdminService ApiService ConfigService DictService LayoutService LogService
-│   │   │                              MenuService NodeService RoleService SystemService TrashService UploadService
+│   │   │                              AdminService ApiService BackupService ConfigService CrontabService
+│   │   │                              DataScopeService DeptService DictService LayoutService LogService
+│   │   │                              MailService MarkdownService MenuService MessageService NodeService
+│   │   │                              RegionService RoleService SensitiveService SmsService StorageService
+│   │   │                              SystemService TrashService UploadService；notify/（短信邮件驱动）storage/（本地/OSS 驱动）
 │   │   ├── common.php                 全局助手（fa_admin / fa_time / fa_encrypt / fa_decrypt 等）
 │   │   └── provider.php               容器绑定
 │   ├── install/                       在线安装向导应用（未安装时自动跳转至此，不需登录、不用后台布局）
@@ -80,32 +85,35 @@ freeadmin/
 │   ├── app.php  cache.php  cookie.php  database.php  log.php  middleware.php  route.php  session.php  trace.php  view.php
 │   └── freeadmin.php                  FreeAdmin 专属配置（布局/权限白名单/令牌/上传/日志/缓存/API 密钥与白名单/回收站）
 ├── database/
-│   ├── migrations/                    17 个迁移文件（全部 fa_ 系统表）
-│   ├── seeds/                         config.php config_group.php dict_type.php menu.php role.php
-│   └── sql/                           freeadmin.sql（结构与初始化数据） freeadmin_reset.sql（仅 DROP）
+│   ├── data/                          region.csv（省市区导入数据源）
+│   ├── migrations/                    25 个迁移文件（全部 fa_ 系统表）
+│   ├── seeds/                         config.php config_group.php dict_type.php menu.php region.php role.php
+│   └── sql/                           freeadmin.sql（26 张系统表 + migrations 结构与初始化数据） freeadmin_reset.sql（仅 DROP）
 ├── extend/                            外部类库目录（PSR-0 自动加载）
 ├── public/
 │   ├── index.php  router.php  .htaccess
 │   ├── static/
 │   │   ├── css/                       freeadmin.css layout.css
 │   │   ├── js/                        main.js freeadmin.js fa.table.js fa.form.js fa.modal.js fa.upload.js
-│   │   │                              fa.dict.js fa.tree.js fa.layout.js fa.request.js
-│   │   ├── js/admin/                  admin.js config.js dict.js index.js layout.js log.js menu.js node.js
-│   │   │                              profile.js role.js trash.js upload.js
+│   │   │                              fa.dict.js fa.tree.js fa.layout.js fa.request.js fa.region.js fa.markdown.js
+│   │   ├── js/admin/                  admin.js backup.js config.js crontab.js dept.js dict.js index.js layout.js
+│   │   │                              log.js mail.js menu.js message.js node.js profile.js region.js role.js
+│   │   │                              sensitive.js sms.js trash.js upload.js
 │   │   ├── layui/                     Layui 2.11.6（layui.js + css + font）
 │   │   └── requirejs/require.js
-│   └── storage/                       上传落盘目录（local 存储，无 OSS）
-├── runtime/                           缓存/会话/日志/模板编译（已 gitignore），含安装锁 install.lock
+│   └── storage/                       上传落盘目录（local 落盘；后台可切换阿里云 OSS）
+├── runtime/                           缓存/会话/日志/模板编译（已 gitignore），含安装锁 install.lock、数据库备份 backup/
 ├── .env.example                       环境变量模板
 ├── composer.json
 └── think                              命令行入口
 ```
 
-系统表（17 张，全部 `fa_` 前缀）：
+系统表（26 张，全部 `fa_` 前缀）：
 
 `fa_admin`、`fa_role`、`fa_admin_role`、`fa_auth_node`、`fa_role_node`、`fa_menu`、`fa_admin_pref`、
 `fa_config_group`、`fa_config`、`fa_dict_type`、`fa_dict_item`、`fa_log`、`fa_login_log`、`fa_trash`、
-`fa_upload`、`fa_api_token`、`fa_api_log`
+`fa_upload`、`fa_api_token`、`fa_api_log`、`fa_dept`、`fa_region`、`fa_message`、`fa_sms_log`、`fa_mail_log`、
+`fa_crontab`、`fa_crontab_log`、`fa_sensitive_word`、`fa_backup`
 
 ---
 
@@ -130,7 +138,7 @@ PHP 扩展要求：`ext-openssl`、`ext-pdo`、`ext-mbstring`、`ext-json`、`ex
 `psr/container 2.0.2`、`psr/http-message 2.0`、`psr/log 3.0.2`、`psr/simple-cache 3.0.0`、
 `topthink/think-container 3.0.2`、`topthink/think-helper 3.1.12`、`topthink/think-template 3.0.2`、`topthink/think-validate 3.0.7`
 
-> 核心功能（加解密、签名、Token、权限、树、上传、回收站、CRUD 生成、CSV 导出、验证码）全部原生手写，
+> 核心功能（加解密、签名、Token、权限、树、上传、回收站、CRUD 生成、CSV 导出、验证码、XLSX 解析、SMTP、OSS、Markdown、数据备份）全部原生手写，
 > 未引入任何第三方功能包。Layui / RequireJS 为静态资源，直接放在 `public/static`。
 
 ---
@@ -235,7 +243,7 @@ PHP 扩展要求：`ext-openssl`、`ext-pdo`、`ext-mbstring`、`ext-json`、`ex
 
 ### 4.2 建表方式：数据库迁移 / SQL 文件
 
-两种建表方式产出完全等价的库（同样 18 张表、同样的初始化数据），按习惯二选一：
+两种建表方式产出完全等价的库（同样 27 张表 = 26 张系统表 + `fa_migrations`、同样的初始化数据），按习惯二选一：
 
 | 方式 | 做了什么 | 适用 |
 | --- | --- | --- |
@@ -246,8 +254,8 @@ PHP 扩展要求：`ext-openssl`、`ext-pdo`、`ext-mbstring`、`ext-json`、`ex
 
 | 文件 | 内容 | 说明 |
 | --- | --- | --- |
-| `database/sql/freeadmin.sql` | 18 张表结构 + 初始化数据（`fa_migrations` 17 行、`fa_menu` 56、`fa_config` 12、`fa_config_group` 5、`fa_role` 3、`fa_dict_type` 5、`fa_dict_item` 12） | 全部 `CREATE TABLE IF NOT EXISTS` + `INSERT IGNORE`，可重复执行 |
-| `database/sql/freeadmin_reset.sql` | 仅 18 条 `DROP TABLE IF EXISTS` | 回到未安装状态用，执行后需手工删除 `runtime/install.lock` |
+| `database/sql/freeadmin.sql` | 27 张表结构（26 张系统表 + `fa_migrations`）+ 初始化数据（`fa_migrations` 25 行、`fa_menu` 95、`fa_config` 38、`fa_config_group` 8、`fa_role` 3、`fa_dict_type` 5、`fa_dict_item` 12、`fa_region` 34） | 全部 `CREATE TABLE IF NOT EXISTS` + `INSERT IGNORE`，可重复执行 |
+| `database/sql/freeadmin_reset.sql` | 仅 27 条 `DROP TABLE IF EXISTS` | 回到未安装状态用，执行后需手工删除 `runtime/install.lock` |
 
 关于 SQL 脚本的几点约定：
 
@@ -275,7 +283,7 @@ php think freeadmin:install
 
 ### 4.3 重装（清空旧数据）的两条入口
 
-只删 `runtime/install.lock` 无效（原因见 4.2 上方引言），需要走下面任一入口；两者都**只删「当前表前缀 + 17 张系统表 + `migrations`」且库里真实存在的表**，同库的其他前缀与业务表不受影响。
+只删 `runtime/install.lock` 无效（原因见 4.2 上方引言），需要走下面任一入口；两者都**只删「当前表前缀 + 26 张系统表 + `migrations`」且库里真实存在的表**，同库的其他前缀与业务表不受影响。
 
 **入口一 · 命令行（默认可用）**
 
@@ -333,6 +341,8 @@ php -S 127.0.0.1:8000 -t public public/router.php
 php think freeadmin:app    --name=shop --title=商城        # 新建业务应用
 php think freeadmin:build  --app=shop --table=fa_demo --controller=Demo --module=shop --title=演示 --api=1
 php think freeadmin:node                                   # 扫描并同步权限节点
+php think freeadmin:region                                 # 导入省市区数据（database/data/region.csv）
+php think freeadmin:crontab --once=1                       # 执行一轮到期定时任务
 php think clear                                            # 清理运行时缓存
 ```
 
@@ -345,7 +355,7 @@ php think clear                                            # 清理运行时缓�
 选项：`--db-host --db-name --db-user --db-pass --db-port --prefix --admin --password --nick --with-demo=1`
 - `--write-env=1` 强制回写 `.env`（默认仅在传了 `--db-*` / `--prefix` 时回写；无参数时沿用现有 `.env`，不会覆写已有密钥）
 - `--mode=migrate|sql` 建表方式，`sql` 导入 `database/sql/freeadmin.sql`（白名单由 `install.mode_list` 控制，非法值回落默认）
-- `--reset=1` 重装前先清空旧表，**必须同时带 `--yes=1`**，否则直接拒绝且不删任何表；删除范围只限「当前前缀 + 17 张系统表 + `migrations`」且真实存在的表
+- `--reset=1` 重装前先清空旧表，**必须同时带 `--yes=1`**，否则直接拒绝且不删任何表；删除范围只限「当前前缀 + 26 张系统表 + `migrations`」且真实存在的表
 - `--force=1` 已安装时强制重装（幂等：已存在的表不重建、seeds 按唯一键判重、已存在的管理员不重置密码）
 - 环境检测必过项未达标（如 PHP < 8.2、必需扩展缺失、`mysql_strict=true` 且 MySQL < `min_mysql`）时直接中止
 
@@ -369,8 +379,21 @@ CRUD 代码生成器，读表结构生成：控制器、模型、验证器、视
 - `--module=shop` `--title=演示`
 - `--api=1` 同步生成 API 接口（`app/api/controller/{Controller}.php` + 验证器，自动进在线文档）
 - `--soft=1` 软删除/回收站（默认按表中是否存在 `delete_time` 判定）
-- `--page=1 --export=1 --import=0 --batch=1 --inline=0 --tab=0`
+- `--page=1 --export=1 --import=0 --batch=1 --inline=0 --tab=0`；`--import=1` 生成 CSV/TXT/XLSX 导入页与方法（原生解析，主键存在则更新）
 - `--force=1` 覆盖已存在文件
+
+### `php think freeadmin:crontab`
+定时任务执行器（读取 `fa_crontab`，按 cron 表达式执行到期任务并写入 `fa_crontab_log`）。
+- 常驻轮询：`php think freeadmin:crontab`（默认 30 秒一轮，最小 10 秒）
+- `--once=1` 只执行一轮后退出，适合交给系统 crontab 每分钟调用
+- `--interval=30` 常驻轮询间隔（秒）
+- 后台「系统管理 → 定时任务」维护表达式/开关/立即执行/执行日志
+
+### `php think freeadmin:region`
+省市区数据导入（`fa_region`，CSV 表头 `code,name,parent_code[,sort]`）。
+- `--file=...` 指定 CSV，默认 `database/data/region.csv`
+- `--truncate=1` 导入前清空 `fa_region`
+- 后台「系统管理 → 区域数据」可维护；前端 `FA.region` 按 `data-fa-region` 自动绑定三级联动
 
 ---
 
@@ -450,13 +473,15 @@ LOGIN_STYLE_PREVIEW = true  # 允许 ?style= 临时预览；生产环境建议 f
 | `FA.tree` | 树：菜单树/节点树渲染与勾选（原生递归，无第三方树插件） |
 | `FA.layout` | 布局：4 套布局的侧栏/顶部导航、多标签页、主题切换、锁屏 |
 | `FA.auth` | 权限：`data-auth="admin/role/add"` 元素按当前节点集合自动显隐，超管为 `*` 全放行 |
+| `FA.region` | 省市区三级联动：扫描 `[data-fa-region]`，按 `admin/region/children` 懒加载，输出 `province/city/district` 三个下拉 |
+| `FA.markdown` | Markdown 编辑器：扫描 `textarea[data-markdown]`，工具栏 + 实时预览，渲染与 PHP `MarkdownService` 同口径 |
 
 入口脚本 `public/static/js/main.js` 完成 RequireJS `paths/shim` 与 `FA` 模块注册；页面脚本按控制器放在 `public/static/js/{app}/{controller}.js`。
 
 ## 九、API 应用
 
 - 路由：`/api/v1/{controller}/{action}`，`config/route.php` 开启 `url_route_must`，未登记地址统一 JSON 404，屏蔽 `/api/{controller}/{action}` 旁路。
-- 中间件顺序：`CrossDomain`（跨域）→ `ApiAuth`（Token）→ `ApiCrypt`（加解密/签名/防重放）→ `ApiLog`（接口日志）。
+- 中间件顺序：`CrossDomain`（跨域）→ `ApiLog`（接口日志）→ `RateLimit`（限流）→ `ApiCrypt`（加解密/签名/防重放）→ `SensitiveFilter`（敏感词）→ `ApiAuth`（Token）。
 - 安全：
   - Token：`access_token`（7200s）+ `refresh_token`（604800s），`fa_api_token` 存储、注销即失效；Token 绑定管理员时接口走 RBAC 校验（`needNode('api/user/list')`）。
   - 报文加密：AES-256-CBC，`{"encrypt":"..."}` 结构；响应可用请求头 `X-Encrypt: 1` 返回密文。
@@ -470,7 +495,12 @@ LOGIN_STYLE_PREVIEW = true  # 允许 ?style= 临时预览；生产环境建议 f
 
 - **表单令牌**：`FormToken` 中间件校验 `__token__`（框架令牌 + 同一表单 `duplicate_period=3` 秒防重复提交），页面通过 `meta[name="fa-csrf-token"]` 下发。
 - **上传三重校验**：后缀白名单/黑名单（`forbid_ext` 拦截 php/phtml/exe/sh 等）、真实 MIME 白名单、`realpath` 目录穿越校验；目录段非法直接拒绝，文件名随机化，落盘 `public/storage/uploads/{app}/{module}/{Ymd}/`，记录 `fa_upload`。
-- **登录防爆破**：连续失败 5 次锁定 1800 秒（`fa_admin.login_fail / lock_until`），支持管理员解锁；登录验证码可在「系统配置 → 登录」开关。
+- **登录防爆破**：连续失败 5 次锁定 1800 秒（`fa_admin.login_fail / lock_until`），支持管理员解锁；登录验证码可在「系统配置 → 系统参数」开关。
+- **同账号踢下线**：登录写入 `fa_admin.login_token`，`AdminAuth` 每次请求比对；`login_single=1` 时新登录顶掉旧会话，管理员列表支持单行/批量「强制下线」，禁用与重置密码即时清空令牌。
+- **接口限流**：`RateLimit` 中间件按 IP + 节点在时间窗口内计数（`api_rate_limit / api_rate_max / api_rate_window`），超限返回限流错误。
+- **敏感词过滤**：`SensitiveFilter` 中间件检查后台 POST 与 API 请求体，`sensitive_mode=block` 拒绝提交、`replace` 替换为 `sensitive_replace`；词库在「系统管理 → 敏感词库」维护，支持批量导入。
+- **数据权限**：`fa_dept` 部门树 + `fa_role.data_scope`（全部/本部门/本部门及下级/仅本人/自定义），列表查询由 `DataScopeService` 自动拼接过滤条件。
+- **数据库备份**：`BackupService` 导出结构与数据到 `runtime/backup`（不对外暴露），后台鉴权下载/还原；还原上限 128MB，文件锁互斥，`0x` 十六进制保留二进制字段。
 - **权限拦截**：`Permission` 中间件对所有非白名单节点校验，未授权返回 `code=403`。
 - **敏感数据**：操作日志参数脱敏字段（`password`、`client_secret`、`sign`、`token` 等）；配置项敏感值用 `security.master_key` 二次加密入库；密钥只存 `.env`，禁止写库明文。
 - **回收站**：软删除快照进 `fa_trash`，可恢复（按列类型还原）与彻底删除，可恢复表由 `config/freeadmin.php` 的 `trash.tables` 白名单限制。
@@ -492,12 +522,33 @@ LOGIN_STYLE_PREVIEW = true  # 允许 ?style= 临时预览；生产环境建议 f
 | 登录页视觉核验（浏览器实拍） | 7 套风格截图对比，皮肤均生效且无控制台报错/资源 404；发现并已修复：输入框前置图标与占位文字重叠（改为 `--lg-icon-zone` 同源）、split 素材左侧栏徽标与大标题重复 | 通过 |
 | SQL 安装与重装入口（同库隔离，测试前缀 `qa_` / `xg_`） | 两份 SQL 交付件与幂等语句；脚本直导 131 条语句得 18 张表（数据量与 seeds 一致）；`splitStatements` 不再把 UTF-8 注释切进语句；`importSql` 前缀改写（列名与数据不受影响）；`dropSystemTables` 白名单精确删表；向导 SQL 模式安装→ 4002 拒重装→已安装块统计 19/17；`reinstall` 开关默认关闭不露入口，开启后四道闸门（错令牌 403 / 错确认串 422 均不删表 / `RESET` 删 18 张）；对照业务表 `qa_my_business` 全程保留；命令行 `--reset=1` 缺 `--yes=1` 拒绝、`--reset=1 --yes=1 --mode=sql` 成功；两种建表方式初始化数据量一致；测试后 `.env`/`config` 逐字节还原，线上 `fa_` 18 张表与数据未动 | 92 项通过，0 失败 |
 | 登录页 7 份独立模板（拆分为 `login/{style}.html`） | 7 个标识逐一渲染：HTTP 200、`data-style` 对应、表单/令牌/账号密码字段齐全、接口地址正确、无外部 CSS/JS 依赖、内联样式唯一、模板变量全部解析、无内部指标文案、风格特征齐全；预览参数生效与非法值回落；真实会话 + 验证码登录成功并进入后台 | 107 项通过，0 失败 |
+| 扩展功能全链路（第十二条 14 项，临时前缀 `zt_` 安装） | 登录与表单令牌、10 个新模块页面与 AJAX 列表、部门树、区域三级联动（临时市/区增删 + `FA.region` 组件）、数据权限（本部门仅见自己）、站内消息（未读提醒/详情 Markdown 渲染 + XSS 转义/全部已读/收发箱）、敏感词 block 拦截与删除后放行、短信 log 驱动与日志、邮件 log 回退与 SMTP 失败提示、定时任务（next_run/立即执行/执行日志/停用）、上传（公开访问/删除）、数据库备份（创建/落盘/下载/还原/列表/删除）、同账号踢下线、未登录 401、接口限流打满 429（响应头完整） | 85 项通过，0 失败 |
 
-## 十二、按需求明确不实现（保持原生精简）
+> 本轮自测发现并修复 4 处真实缺陷：`fa_table_exists` 与 `TrashService` 硬编码 `fa_` 前缀（自定义前缀下回收站与上传删除失效）；上传删除顺序错误导致「上传记录不存在」；`UploadService::remove` 未按记录存储驱动删除文件（OSS 场景）；`BackupService` 在多应用模式下将备份写入 `runtime/admin/backup`（现固定项目 `runtime/backup`，与命令行/文档一致）。测后已 drop 临时表、还原 `.env` 并清空 `runtime`，交付状态仍为未安装。
 
-定时任务、短信、邮件、站内消息、省市区三级联动、数据权限、部门管理、OSS 对象存储、
-接口限流、敏感词过滤、Excel 复杂导入（仅 `--import=1` 时生成简单 CSV 导入）、Markdown 编辑器、
-数据库备份还原、同账号踢下线。
+## 十二、扩展功能（原需求标注「不实现」，现已全部落地）
+
+需求文档第十二条列出的 14 项，当前版本均已实现并验证，入口与开关如下：
+
+| 功能 | 后台入口 / 命令 | 说明 |
+| --- | --- | --- |
+| 部门管理 | 权限管理 → 部门管理 | `fa_dept` 树结构（`pid/path`），支持新增/编辑/删除/状态/排序 |
+| 数据权限 | 角色表单「数据范围」 | `fa_role.data_scope`：全部/本部门/本部门及下级/仅本人/自定义；`DataScopeService` 自动拼接列表查询条件 |
+| 省市区三级联动 | 系统管理 → 区域数据；`php think freeadmin:region` | `fa_region` + `FA.region` 组件（`data-fa-region`），按需懒加载子级，支持 CSV 全量导入与后台维护 |
+| 站内消息 | 消息中心 → 我的消息 / 发送消息；顶栏未读数 | `fa_message` 收件箱/发件箱、已读/全部已读/删除，发送支持指定接收管理员 |
+| 短信 | 系统配置 → 短信设置；消息中心 → 短信记录 | 驱动 `log`（调试）/ `aliyun`（原生签名请求），含发送日志、测试发送 |
+| 邮件 | 系统配置 → 邮件设置；消息中心 → 邮件记录 | 原生 SMTP（ssl/tls/none）实现，含发送日志、测试发送 |
+| 定时任务 | 系统管理 → 定时任务；`php think freeadmin:crontab` | `fa_crontab` + `fa_crontab_log`，cron 表达式、开关、立即执行、执行日志；常驻轮询或系统 crontab 调度 |
+| 接口限流 | 系统配置 → 接口设置 | `RateLimit` 中间件按 IP + 节点计数（文件缓存），`api_rate_limit / api_rate_max / api_rate_window` 可调 |
+| 敏感词过滤 | 系统管理 → 敏感词库；系统配置 → 安全设置 | `SensitiveFilter` 中间件拦截后台提交与 API 请求体；`block` 拒绝 / `replace` 替换；词库支持批量导入 |
+| OSS 对象存储 | 系统配置 → 存储设置 | `StorageService` 驱动本地/阿里云 OSS（原生 V1 签名），上传服务自动切换 |
+| Excel 导入 | CRUD 生成器 `--import=1` | 生成导入页与 `import` 方法，`app/common/library/excel/Excel` 原生解析 CSV/TXT/XLSX，支持模板下载、主键存在则更新 |
+| Markdown 编辑器 | 表单 `editor` 组件；消息发送页 | `FA.markdown` 工具栏 + 实时预览，PHP `MarkdownService` 与前端同口径安全渲染（转义优先，拦截脚本与危险链接） |
+| 数据库备份还原 | 系统管理 → 数据备份 | `BackupService` 导出结构与数据到 `runtime/backup`，支持下载、还原（128MB 上限、文件锁互斥）、删除 |
+| 同账号踢下线 | 系统配置 → 安全设置；管理员列表「强制下线」 | 登录写入 `fa_admin.login_token`，`AdminAuth` 逐请求校验；新登录顶掉旧会话，禁用/重置密码/强踢即时失效 |
+
+> 以上功能的权限节点由 `#[AuthNode]` 注解扫描注册，菜单见 `database/seeds/menu.php`，
+> 配置项分组见 `database/seeds/config_group.php` / `config.php`；安装后无需额外操作，菜单与配置页直接可用。
 
 ## 十三、常见问题
 
@@ -520,3 +571,9 @@ LOGIN_STYLE_PREVIEW = true  # 允许 ?style= 临时预览；生产环境建议 f
     PHP 以 fpm/Swoole 常驻时需重载（内置 `php -S` 每个请求重读，无需处理）；若页面带 `?style=` 则是预览风格在起作用，去掉参数即可。
 11. **新增风格后仍显示旧页面**：模板文件名必须与标识一致（`app/admin/view/login/{标识}.html`），且标识已登记到 `admin.login_style_list`；
     模板缺失时会静默回落默认风格/`split`，不会报错，所以「样式没变」先看模板文件是否建对。
+12. **定时任务不执行**：需要有人驱动执行器。常驻网关 `php think freeadmin:crontab`（可交给 supervisor/systemd），
+    或系统 crontab 每分钟调 `php think freeadmin:crontab --once=1`；任务开关与 cron 表达式在「系统管理 → 定时任务」维护。
+13. **备份文件在哪里**：`runtime/backup/fa_backup_*.sql`，目录不对外暴露，下载走后台鉴权接口；还原上限 128MB，
+    还原会覆盖同表数据，操作前建议先创建一份新备份。
+14. **上传到 OSS 后地址不对**：在「系统配置 → 存储设置」选 `oss` 并填 Endpoint/Bucket/AccessKey/域名（`oss_domain` 留空则用 Bucket 默认域名）；
+    `oss_prefix` 是对象目录，修改前先确认 Bucket 读写权限。

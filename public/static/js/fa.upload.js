@@ -569,7 +569,7 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
     };
 
     /**
-     * CSV 导入（CRUD 生成器 --import=1 使用）
+     * CSV / XLSX 导入（CRUD 生成器 --import=1 使用）
      * @param {object} options {elem,result,url,exts,onSuccess}
      * @returns {boolean}
      */
@@ -586,7 +586,7 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
             elem: opts.elem,
             url: FA.url(opts.url),
             accept: 'file',
-            exts: opts.exts || 'csv|txt',
+            exts: opts.exts || 'csv|txt|xlsx',
             size: Math.floor(cfg.max_size / 1024),
             field: 'file',
             data: {__token__: FA.config.csrf, module: 'import', type: 'file', fieldName: 'file'},

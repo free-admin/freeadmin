@@ -36,6 +36,8 @@
             'fa.upload':  'fa.upload',
             'fa.dict':    'fa.dict',
             'fa.tree':    'fa.tree',
+            'fa.region':  'fa.region',
+            'fa.markdown': 'fa.markdown',
             'fa.layout':  'fa.layout'
         }
     });
@@ -43,7 +45,7 @@
     // FA 工具集：所有页面都会用到，统一先加载
     var faMods = [
         'fa.request', 'fa.modal', 'fa.form', 'fa.table',
-        'fa.upload', 'fa.dict', 'fa.tree', 'fa.layout'
+        'fa.upload', 'fa.dict', 'fa.tree', 'fa.region', 'fa.markdown', 'fa.layout'
     ];
 
     // Layui 内置模块（dist/layui.js 为全量包，use 时不再发起网络请求）

@@ -1061,6 +1061,286 @@ body.fa-lock-body {
     color: #bbb;
 }
 
+/* ======================== Markdown 内容排版 ======================== */
+/* 对应 MarkdownService::render 输出的安全 HTML，同时在消息详情 / 预览面板复用 */
+.fa-markdown-body {
+    font-size: 14px;
+    line-height: 1.8;
+    color: #333;
+    word-wrap: break-word;
+}
+
+.fa-markdown-body > :first-child {
+    margin-top: 0;
+}
+
+.fa-markdown-body > :last-child {
+    margin-bottom: 0;
+}
+
+.fa-markdown-body h1,
+.fa-markdown-body h2,
+.fa-markdown-body h3,
+.fa-markdown-body h4,
+.fa-markdown-body h5,
+.fa-markdown-body h6 {
+    margin: 18px 0 10px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.fa-markdown-body h1 {
+    font-size: 24px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #eee;
+}
+
+.fa-markdown-body h2 {
+    font-size: 20px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #f2f2f2;
+}
+
+.fa-markdown-body h3 {
+    font-size: 17px;
+}
+
+.fa-markdown-body h4,
+.fa-markdown-body h5,
+.fa-markdown-body h6 {
+    font-size: 15px;
+}
+
+.fa-markdown-body p {
+    margin: 8px 0;
+}
+
+.fa-markdown-body a {
+    color: var(--fa-primary, #1e9fff);
+}
+
+.fa-markdown-body ul,
+.fa-markdown-body ol {
+    margin: 8px 0;
+    padding-left: 24px;
+}
+
+.fa-markdown-body ul {
+    list-style: disc;
+}
+
+.fa-markdown-body ol {
+    list-style: decimal;
+}
+
+.fa-markdown-body li {
+    margin: 4px 0;
+}
+
+.fa-markdown-body blockquote {
+    margin: 10px 0;
+    padding: 8px 14px;
+    color: #666;
+    background: #f8f9fb;
+    border-left: 3px solid var(--fa-primary, #1e9fff);
+    border-radius: 0 3px 3px 0;
+}
+
+.fa-markdown-body code {
+    padding: 1px 5px;
+    margin: 0 2px;
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    font-size: 13px;
+    color: #c7254e;
+    background: #f6f7f9;
+    border-radius: 3px;
+}
+
+.fa-markdown-body pre {
+    margin: 10px 0;
+    padding: 12px 14px;
+    background: #2d2d2d;
+    border-radius: 4px;
+    overflow-x: auto;
+}
+
+.fa-markdown-body pre code {
+    margin: 0;
+    padding: 0;
+    color: #e6e6e6;
+    background: none;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.fa-markdown-body hr {
+    margin: 16px 0;
+    border: 0;
+    border-top: 1px solid #eee;
+}
+
+.fa-markdown-body table {
+    margin: 10px 0;
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.fa-markdown-body th,
+.fa-markdown-body td {
+    padding: 8px 10px;
+    border: 1px solid #e6e6e6;
+    text-align: left;
+}
+
+.fa-markdown-body th {
+    background: #f8f9fb;
+    font-weight: 600;
+}
+
+.fa-markdown-body img {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Markdown 输入域（等宽字体更利于编辑） */
+.fa-markdown-input {
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    font-size: 13px;
+    line-height: 1.8;
+    min-height: 220px;
+    resize: vertical;
+}
+
+/* Markdown 编辑器（FA.markdown.create 生成） */
+.fa-markdown-editor {
+    background: #fff;
+    border: 1px solid #e6e6e6;
+    border-radius: 3px;
+    transition: border-color .15s;
+}
+
+.fa-markdown-editor:focus-within {
+    border-color: var(--fa-primary, #1e9fff);
+}
+
+.fa-markdown-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 6px;
+    background: #fafafa;
+    border-bottom: 1px solid #eee;
+    border-radius: 3px 3px 0 0;
+    user-select: none;
+}
+
+.fa-md-btn {
+    min-width: 26px;
+    height: 26px;
+    padding: 0 6px;
+    font-size: 13px;
+    line-height: 24px;
+    color: #555;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+.fa-md-btn:hover {
+    color: var(--fa-primary, #1e9fff);
+    background: #eef3fb;
+}
+
+.fa-md-btn:focus {
+    outline: none;
+}
+
+.fa-md-btn-bold {
+    font-weight: 700;
+}
+
+.fa-md-btn-italic em {
+    font-style: italic;
+}
+
+.fa-md-btn-active {
+    color: var(--fa-primary, #1e9fff);
+    background: #eef3fb;
+    border-color: #cfe3fb;
+}
+
+.fa-md-btn-spacer {
+    flex: 1 1 auto;
+}
+
+.fa-markdown-main > textarea.fa-markdown-input {
+    display: block;
+    width: 100%;
+    min-height: 240px;
+    border: 0;
+    border-radius: 0 0 3px 3px;
+    box-shadow: none;
+}
+
+.fa-markdown-preview {
+    min-height: 240px;
+    max-height: 620px;
+    padding: 12px 14px;
+    overflow: auto;
+    border-radius: 0 0 3px 3px;
+}
+
+.fa-markdown-previewing > .fa-markdown-main > textarea.fa-markdown-input {
+    display: none;
+}
+
+.fa-markdown-previewing .fa-markdown-preview {
+    display: block !important;
+}
+
+/* ======================== 站内消息详情 / 发送表单 ======================== */
+.fa-message-detail {
+    padding: 24px 28px;
+}
+
+.fa-message-detail-title {
+    margin: 0 0 10px;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.fa-message-detail-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    font-size: 13px;
+    color: #999;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.fa-message-detail-meta .layui-icon {
+    margin-right: 4px;
+}
+
+/* 接收人复选框列表 */
+.fa-receiver-list {
+    max-height: 220px;
+    padding: 8px 12px;
+    border: 1px solid #e6e6e6;
+    border-radius: 4px;
+    overflow-y: auto;
+    box-sizing: border-box;
+}
+
+.fa-receiver-list .layui-form-checkbox {
+    margin: 4px 12px 4px 0;
+}
+
 /* ======================== 响应式 ======================== */
 @media (max-width: 1366px) {
     :root {

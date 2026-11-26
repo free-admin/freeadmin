@@ -1,0 +1,140 @@
+<?php
+// +----------------------------------------------------------------------
+// | FreeAdmin 短信服务（驱动装配 + 发送 + 日志）
+// +----------------------------------------------------------------------
+
+declare(strict_types=1);
+
+namespace app\common\service;
+
+use app\common\model\SmsLog;
+use app\common\service\notify\AliyunSmsDriver;
+use app\common\service\notify\LogSmsDriver;
+use app\common\service\notify\SmsDriverInterface;
+
+/**
+ * 短信服务
+ * 配置来源：系统配置 → 短信设置（sms_driver/sms_sign/sms_aliyun_*）
+ * 每次发送均写入 fa_sms_log，业务代码只需调用 send()
+ */
+class SmsService
+{
+    /** 可用驱动 */
+    public const DRIVERS = [
+        'log'    => '日志（调试）',
+        'aliyun' => '阿里云短信',
+    ];
+
+    /**
+     * 当前驱动标识
+     * @return string
+     */
+    public static function driverName(): string
+    {
+        $name = (string) ConfigService::get('sms_driver', 'log');
+
+        return isset(self::DRIVERS[$name]) ? $name : 'log';
+    }
+
+    /**
+     * 中国大陆手机号校验
+     * @param string $mobile
+     * @return bool
+     */
+    public static function isValidMobile(string $mobile): bool
+    {
+        return (bool) preg_match('/^1[3-9]\d{9}$/', $mobile);
+    }
+
+    /**
+     * 发送短信并记录日志
+     * @param string $mobile  接收手机号
+     * @param string $content 短信内容（日志驱动直出；模板驱动可留空）
+     * @param string $scene   业务场景，阿里云驱动下即模板 CODE
+     * @param array  $params  模板参数
+     * @param int    $adminId 操作人
+     * @return array{status:int,result:string,id:int}
+     */
+    public static function send(string $mobile, string $content, string $scene = '', array $params = [], int $adminId = 0): array
+    {
+        $mobile = trim($mobile);
+        $scene  = trim($scene);
+        $driver = self::driverName();
+
+        if (!self::isValidMobile($mobile)) {
+            return self::record($mobile, $driver, $scene, $params, $content, 0, '手机号格式不正确', $adminId);
+        }
+        if (trim($content) === '' && $params === []) {
+            return self::record($mobile, $driver, $scene, $params, $content, 0, '短信内容不能为空', $adminId);
+        }
+
+        try {
+            $result = self::driver($driver)->send($mobile, $content, $params, $scene);
+
+            return self::record($mobile, $driver, $scene, $params, $content, 1, $result, $adminId);
+        } catch (\Throwable $e) {
+            return self::record($mobile, $driver, $scene, $params, $content, 0, $e->getMessage(), $adminId);
+        }
+    }
+
+    /**
+     * 按名称装配驱动
+     * @param string $name
+     * @return SmsDriverInterface
+     */
+    protected static function driver(string $name): SmsDriverInterface
+    {
+        if ($name === 'aliyun') {
+            return new AliyunSmsDriver(
+                (string) ConfigService::get('sms_aliyun_key', ''),
+                ConfigService::getSecret('sms_aliyun_secret'),
+                (string) ConfigService::get('sms_sign', ''),
+                (string) ConfigService::get('sms_aliyun_region', 'cn-hangzhou')
+            );
+        }
+
+        return new LogSmsDriver();
+    }
+
+    /**
+     * 写入发送日志
+     * @return array{status:int,result:string,id:int}
+     */
+    protected static function record(
+        string $mobile,
+        string $driver,
+        string $scene,
+        array $params,
+        string $content,
+        int $status,
+        string $result,
+        int $adminId
+    ): array {
+        $log = SmsLog::create([
+            'mobile'   => $mobile,
+            'driver'   => $driver,
+            'scene'    => mb_substr($scene, 0, 50),
+            'params'   => $params,
+            'content'  => mb_substr($content, 0, 500),
+            'status'   => $status,
+            'result'   => mb_substr($result, 0, 500),
+            'admin_id' => $adminId,
+            'ip'       => self::ip(),
+        ]);
+
+        return ['status' => $status, 'result' => $result, 'id' => (int) $log->id];
+    }
+
+    /**
+     * 请求来源 IP
+     * @return string
+     */
+    protected static function ip(): string
+    {
+        try {
+            return (string) app('request')->ip();
+        } catch (\Throwable $e) {
+            return '';
+        }
+    }
+}

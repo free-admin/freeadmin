@@ -1,0 +1,68 @@
+<!--
+    定时任务表单（新增/编辑共用）
+    提交地址由 JS 依据页面动作拼接：/admin/crontab/add 或 /admin/crontab/edit
+-->
+<div class="fa-block">
+    <form class="layui-form" id="fa-form" lay-filter="fa-form" data-url="{$form_url|htmlentities}">
+        <input type="hidden" name="id" value="{$row.id}">
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 任务名称</label>
+            <div class="layui-input-block">
+                <input type="text" name="name" value="{$row.name|htmlentities}" class="layui-input" placeholder="如：清理过期日志" lay-verify="required" maxlength="50" autocomplete="off">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 执行目标</label>
+            <div class="layui-input-block">
+                <input type="text" name="task" value="{$row.task|htmlentities}" class="layui-input" placeholder="命令 / url:https://… / shell:… / 命名空间\类@方法" lay-verify="required" maxlength="500" autocomplete="off">
+                <div class="layui-form-mid layui-word-aux">
+                    命令：<code>demo:test --id=1</code>（自动执行 php think）；
+                    URL：<code>url:https://example.com/cron</code>；
+                    系统命令：<code>shell:php /path/script.php</code>；
+                    PHP 类：<code>app\common\service\DemoService@run</code>
+                </div>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> cron 表达式</label>
+            <div class="layui-input-block">
+                <input type="text" name="cron" value="{$row.cron|htmlentities}" class="layui-input" placeholder="分 时 日 月 周，如 */5 * * * *" lay-verify="required" maxlength="100" autocomplete="off">
+                <div class="layui-form-mid layui-word-aux">
+                    每 5 分钟：<code>*/5 * * * *</code>；
+                    每天 3 点：<code>0 3 * * *</code>；
+                    每周一 9 点：<code>0 9 * * 1</code>；
+                    每月 1 日 0 点：<code>0 0 1 * *</code>（周：0=周日 … 6=周六）
+                </div>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">状态</label>
+            <div class="layui-input-block">
+                <input type="checkbox" name="status" value="1" lay-skin="switch" lay-text="启用|停用" {if condition="$row['status'] == 1"}checked{/if}>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">备注</label>
+            <div class="layui-input-block">
+                <textarea name="remark" class="layui-textarea" maxlength="255" placeholder="可选">{$row.remark|htmlentities}</textarea>
+            </div>
+        </div>
+        {if condition="$row['id'] > 0"}
+        <div class="layui-form-item">
+            <label class="layui-form-label">上次执行</label>
+            <div class="layui-input-block">
+                <div class="layui-form-mid layui-word-aux">
+                    {if condition="$row['last_run'] > 0"}{$row.last_run|date='Y-m-d H:i:s'}{else /}从未执行{/if}
+                </div>
+            </div>
+        </div>
+        {/if}
+        <input type="hidden" name="__token__" value="{$csrf_token}">
+        <div class="layui-form-item fa-form-action">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-submit"><i class="layui-icon layui-icon-ok"></i> 保存</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+</div>

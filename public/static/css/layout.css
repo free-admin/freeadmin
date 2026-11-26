@@ -501,6 +501,122 @@ body.fa-menu-fold .fa-fold .layui-icon {
     color: var(--fa-primary, #1e9fff);
 }
 
+/* ======================== 站内消息提醒 ======================== */
+.fa-message {
+    position: relative;
+    margin-left: 8px;
+    line-height: normal;
+}
+
+.fa-message-trigger {
+    position: relative;
+}
+
+.fa-message-badge {
+    position: absolute;
+    top: 1px;
+    right: -2px;
+    min-width: 16px;
+    height: 16px;
+    line-height: 16px;
+    padding: 0 4px;
+    border-radius: 8px;
+    background: #ff5722;
+    color: #fff;
+    font-size: 11px;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.fa-message-panel {
+    position: absolute;
+    right: 0;
+    top: calc(100% + 8px);
+    display: none;
+    width: 320px;
+    background: #fff;
+    color: #333;
+    border-radius: 4px;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, .15);
+    z-index: 1060;
+}
+
+.fa-message.fa-message-on .fa-message-panel {
+    display: block;
+}
+
+.fa-message-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 40px;
+    padding: 0 12px;
+    font-weight: 600;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.fa-message-readall {
+    font-size: 12px;
+    font-weight: 400;
+    color: var(--fa-primary, #1e9fff);
+}
+
+.fa-message-list {
+    max-height: 320px;
+    margin: 0;
+    padding: 4px 0;
+    list-style: none;
+    overflow-y: auto;
+}
+
+.fa-message-item a {
+    display: block;
+    padding: 8px 12px;
+    color: #333;
+}
+
+.fa-message-item a:hover {
+    background: #f5f7fa;
+}
+
+.fa-message-item-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fa-message-item-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: 2px;
+    font-size: 12px;
+    color: #999;
+}
+
+.fa-message-item-meta em {
+    font-style: normal;
+}
+
+.fa-message-empty {
+    padding: 24px 0;
+    text-align: center;
+    color: #bbb;
+    font-size: 13px;
+}
+
+.fa-message-foot {
+    height: 36px;
+    line-height: 36px;
+    text-align: center;
+    font-size: 13px;
+    border-top: 1px solid #f0f0f0;
+}
+
+.fa-message-foot a {
+    color: var(--fa-primary, #1e9fff);
+}
+
 /* ======================== 混合布局一级图标栏 ======================== */
 .fa-layout-mixed .fa-wrapper {
     flex-direction: row;

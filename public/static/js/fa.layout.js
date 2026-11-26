@@ -991,6 +991,108 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
         });
     }
 
+    /**
+     * 顶栏站内消息提醒（未读数角标 / 最近未读列表 / 全部已读）
+     * 数据来源：GET /{app}/message/unread
+     * @returns {void}
+     */
+    function bindMessage() {
+        var $ = jj();
+        var box = $('#fa-message');
+        if (!box.length) {
+            return;
+        }
+        var base = '/' + FA.config.app + '/message';
+        var list = box.find('.fa-message-list');
+        var busy = false;
+
+        function refresh() {
+            if (busy) {
+                return;
+            }
+            busy = true;
+            FA.request.get(base + '/unread', {}, function (data) {
+                busy = false;
+                var count = parseInt(data && data.count, 10) || 0;
+                var badge = box.find('.fa-message-badge');
+                if (count > 0) {
+                    badge.text(count > 99 ? '99+' : count).show();
+                } else {
+                    badge.hide();
+                }
+                var html = '';
+                var items = (data && data.list) || [];
+                for (var i = 0; i < items.length; i++) {
+                    html += '<li class="fa-message-item"><a href="javascript:;"'
+                        + ' data-fa-message-open="' + (parseInt(items[i].id, 10) || 0) + '"'
+                        + ' data-fa-message-title="' + esc(items[i].title || '消息详情') + '">'
+                        + '<div class="fa-message-item-title">' + esc(items[i].title || '') + '</div>'
+                        + '<div class="fa-message-item-meta">' + esc(items[i].type_text || '')
+                        + '<em>' + esc(items[i].time_text || '') + '</em></div></a></li>';
+                }
+                list.html(html || '<li class="fa-message-empty">暂无未读消息</li>');
+            }, {
+                silent: true,
+                error: function () {
+                    busy = false;
+                }
+            });
+        }
+
+        function hide() {
+            box.removeClass('fa-message-on');
+        }
+
+        // 展开/收起面板
+        box.on('click.faLayout', '.fa-message-trigger', function (event) {
+            event.stopPropagation();
+            var on = !box.hasClass('fa-message-on');
+            box.toggleClass('fa-message-on', on);
+            if (on) {
+                refresh();
+            }
+        });
+        $(document).on('mousedown.faLayout', function (event) {
+            if (!$(event.target).closest('#fa-message').length) {
+                hide();
+            }
+        });
+
+        // 全部已读
+        box.on('click.faLayout', '.fa-message-readall', function (event) {
+            event.stopPropagation();
+            FA.request.post(base + '/read_all', {}, function (data, res) {
+                FA.modal.msg(res.msg || '已全部标记为已读', {icon: 1});
+                refresh();
+            });
+        });
+
+        // 点击未读条目：标记已读并在弹层中打开详情
+        box.on('click.faLayout', '[data-fa-message-open]', function () {
+            var id = parseInt($(this).attr('data-fa-message-open'), 10) || 0;
+            if (!id) {
+                return;
+            }
+            var title = trim($(this).attr('data-fa-message-title')) || '消息详情';
+            hide();
+            FA.request.post(base + '/read', {ids: [id]}, null, {silent: true, loading: false});
+            FA.modal.open(base + '/detail?id=' + id, title, {
+                area: ['720px', '80%'],
+                end: refresh
+            });
+            refresh();
+        });
+
+        // 查看全部消息
+        box.on('click.faLayout', '[data-fa-message-all]', function () {
+            hide();
+            layout.openUrl(base + '/index', '我的消息');
+        });
+
+        refresh();
+        window.setInterval(refresh, 60000);
+    }
+
     function bindTools() {
         var $ = jj();
 
@@ -1040,6 +1142,9 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
                 $('.fa-wrapper').first().removeClass('fa-fullscreen');
             }
         });
+
+        // 站内消息提醒（顶栏铃铛）
+        bindMessage();
     }
 
     /* ============================ 启动 ============================ */

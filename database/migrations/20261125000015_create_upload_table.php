@@ -36,7 +36,7 @@ class CreateUploadTable extends Migrator
             ->addColumn('size', 'integer', ['signed' => false, 'default' => 0, 'comment' => '文件大小（字节）'])
             ->addColumn('mime', 'string', ['limit' => 100, 'default' => '', 'comment' => 'MIME 类型'])
             ->addColumn('md5', 'string', ['limit' => 32, 'default' => '', 'comment' => '文件MD5'])
-            ->addColumn('storage', 'string', ['limit' => 20, 'default' => 'local', 'comment' => '存储方式，固定 local'])
+            ->addColumn('storage', 'string', ['limit' => 20, 'default' => 'local', 'comment' => '存储方式：local / oss'])
             ->addColumn('create_time', 'integer', ['signed' => false, 'null' => true, 'default' => null, 'comment' => '创建时间'])
             ->addColumn('update_time', 'integer', ['signed' => false, 'null' => true, 'default' => null, 'comment' => '更新时间'])
             ->addIndex(['admin_id'], ['name' => 'idx_upload_admin_id'])

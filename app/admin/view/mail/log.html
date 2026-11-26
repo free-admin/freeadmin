@@ -1,0 +1,61 @@
+<!--
+    邮件发送记录
+    脚本：public/static/js/admin/mail.js
+-->
+<div class="fa-block">
+    <form class="layui-form fa-search-form" id="search-form" lay-filter="search-form">
+        <div class="layui-form-item">
+            <div class="layui-inline">
+                <label class="layui-form-label">收件人</label>
+                <div class="layui-input-inline" style="width:180px">
+                    <input type="text" name="to_addr" class="layui-input" placeholder="收件邮箱" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">主题</label>
+                <div class="layui-input-inline" style="width:160px">
+                    <input type="text" name="subject" class="layui-input" placeholder="邮件主题" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">场景</label>
+                <div class="layui-input-inline" style="width:130px">
+                    <input type="text" name="scene" class="layui-input" placeholder="业务场景" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">状态</label>
+                <div class="layui-input-inline" style="width:110px">
+                    <select name="status" allow-clear>
+                        <option value="">全部</option>
+                        <option value="1">成功</option>
+                        <option value="0">失败</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">发送时间</label>
+                <div class="layui-input-inline" style="width:130px">
+                    <input type="text" name="create_time_start" class="layui-input" data-laydate="date" placeholder="开始日期" autocomplete="off">
+                </div>
+                <div class="layui-form-mid">-</div>
+                <div class="layui-input-inline" style="width:130px">
+                    <input type="text" name="create_time_end" class="layui-input" data-laydate="date" placeholder="结束日期" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-search"><i class="layui-icon layui-icon-search"></i> 查询</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="fa-toolbar" id="toolbar">
+        <button type="button" class="layui-btn layui-btn-sm" data-auth="admin/mail/send_test" data-fa-op="test">
+            <i class="layui-icon layui-icon-release"></i> 测试发送
+        </button>
+        <span class="layui-word-aux" style="margin-left:8px">当前驱动：{$driver_text|htmlentities}</span>
+    </div>
+
+    <table class="layui-hide" id="table" lay-filter="table"></table>
+</div>

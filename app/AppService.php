@@ -29,6 +29,7 @@ class AppService extends Service
             \app\common\command\Crud::class,
             \app\common\command\AddApp::class,
             \app\common\command\RegionImport::class,
+            \app\common\command\CrontabRun::class,
         ]);
     }
 

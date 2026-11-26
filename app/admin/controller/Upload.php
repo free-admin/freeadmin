@@ -11,6 +11,7 @@ use app\common\attribute\AuthNode;
 use app\common\base\BaseAdminController;
 use app\common\exception\ApiException;
 use app\common\model\Upload as UploadModel;
+use app\common\service\StorageService;
 use app\common\service\TrashService;
 use app\common\service\UploadService;
 use think\Response;
@@ -40,6 +41,7 @@ class Upload extends BaseAdminController
                 'image_ext'  => implode(',', UploadService::allowExt('image')),
                 'file_ext'   => implode(',', UploadService::allowExt('file')),
                 'max_size'   => (int) \think\facade\Config::get('freeadmin.upload.max_size', 10485760),
+                'storage_text' => StorageService::nameText(),
             ]);
         }
 
@@ -95,10 +97,11 @@ class Upload extends BaseAdminController
             if (!$this->isSuper() && (int) $row['admin_id'] !== $this->adminId()) {
                 throw new ApiException(403, '无权删除他人上传的文件');
             }
-            // 先登记回收站快照，再删记录、最后删物理文件
-            $path = (string) $row['path'];
+            // upload 表无软删除（删除即物理删），先取路径再由回收站落快照并删除记录，最后按原存储驱动删文件
+            $path    = (string) $row['path'];
+            $storage = (string) ($row['storage'] ?? 'local');
             TrashService::delete(fa_table_name('upload'), $row, (int) $id, $this->appName);
-            UploadService::remove(0, $path, false);
+            UploadService::remove(0, $path, false, $storage);
             $count++;
         }
 

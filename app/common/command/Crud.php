@@ -1170,7 +1170,7 @@ PHP;
     }
 
     /**
-     * 导入方法（简化 CSV 导入，仅 --import=1 时生成）
+     * 导入方法（CSV / XLSX 导入，仅 --import=1 时生成）
      * @return string
      */
     protected function importMethodCode(): string
@@ -1178,17 +1178,21 @@ PHP;
         $tpl = <<<'PHP'
 
     /**
-     * 导入 CSV（首行为字段名，含主键则更新，否则新增）
+     * 导入 CSV / XLSX（首行为字段名，含主键则更新，否则新增）
      * @return Response
      */
     #[AuthNode(title: '导入__TITLE__', module: '__MODULE__')]
     public function import(): Response
     {
         if (!$this->request->isPost()) {
+            // 模板下载：输出英文表头 CSV，另存为 xlsx 后同样可用
+            if ((int) $this->request->param('template', 0) === 1) {
+                return Excel::export([], array_combine(self::IMPORT_FIELDS, self::IMPORT_FIELDS), '__TITLE__导入模板');
+            }
             return $this->page('__VIEW__/import', ['page_title' => '导入__TITLE__']);
         }
         try {
-            $rows = Excel::importCsv($this->request->file('file'), self::IMPORT_FIELDS);
+            $rows = Excel::import($this->request->file('file'), self::IMPORT_FIELDS);
         } catch (\Throwable $e) {
             return $this->error($e->getMessage());
         }
@@ -1941,7 +1945,7 @@ HTML;
 
         $body = match ($field['component']) {
             'textarea' => '                <textarea name="' . $name . '" class="layui-textarea" rows="5" placeholder="请输入' . $label . '"' . $attr . '>' . $value . '</textarea>',
-            'editor' => '                <textarea name="' . $name . '" id="editor-' . $name . '" class="layui-textarea" rows="10" data-editor="1" placeholder="请输入' . $label . '"' . $attr . '>' . $value . '</textarea>',
+            'editor' => '                <textarea name="' . $name . '" id="editor-' . $name . '" class="layui-textarea fa-markdown-input" rows="10" data-markdown="1" placeholder="支持 Markdown：标题 / 加粗 / 列表 / 代码 / 链接"' . $attr . '>' . $value . '</textarea>',
             'json' => '                <textarea name="' . $name . '" class="layui-textarea" rows="4" data-json="1" placeholder="请输入 JSON 字符串"' . $attr . '>' . $value . '</textarea>',
             'number' => '                <input type="number" name="' . $name . '" class="layui-input" placeholder="请输入' . $label . '"' . ($field['scale'] > 0 ? ' step="0.01"' : ' step="1"') . $this->valueAttr($isEdit, $name) . $attr . ' autocomplete="off">',
             'switch' => '                <input type="hidden" name="' . $name . '" value="0">' . "\n" . $this->switchHtml($field, $isEdit),
@@ -2146,6 +2150,7 @@ HTML;
             '__TITLE__'  => $this->title,
             '__PK__'     => $this->pk,
             '__FIELDS__' => implode(', ', $this->importFields()),
+            '__TPL__'    => '/' . $this->targetApp . '/' . $this->controllerLower . '/import?template=1',
         ]);
     }
 
@@ -2161,9 +2166,10 @@ HTML;
 -->
 <div class="fa-block">
     <div class="fa-import-tip">
-        <p>1. 仅支持 CSV / TXT 文件，首行必须为字段名，编码 UTF-8 或 GBK。</p>
+        <p>1. 支持 CSV / TXT / XLSX 文件，首行必须为字段名（英文），CSV 编码 UTF-8 或 GBK。</p>
         <p>2. 可导入字段：__FIELDS__。</p>
         <p>3. 文件包含主键列（__PK__）时执行更新，否则执行新增；单次最多 5000 行。</p>
+        <p>4. 不确定格式时，先 <a class="layui-btn layui-btn-xs layui-btn-primary" href="__TPL__">下载导入模板</a>，填好数据后另存为 xlsx 或 CSV 上传。</p>
     </div>
     <div class="layui-upload-drag" id="fa-import-file">
         <i class="layui-icon layui-icon-upload-drag"></i>
@@ -2224,13 +2230,13 @@ define(['FA'], function (FA) {
         return;
     }
 
-    /* ---------- CSV 导入页 ---------- */
+    /* ---------- CSV / XLSX 导入页 ---------- */
     if (action === 'import') {
         FA.upload.import({
             elem: '#fa-import-file',
             result: '#fa-import-result',
             url: BASE + '/import',
-            exts: 'csv|txt',
+            exts: 'csv|txt|xlsx',
             onSuccess: function () {
                 FA.table.reload();
             }

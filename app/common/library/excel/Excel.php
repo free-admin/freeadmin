@@ -12,11 +12,11 @@ use think\facade\Log;
 use think\Response;
 
 /**
- * CSV 导出导入工具
- * 说明：本期仅实现 CSV（含 UTF-8 BOM，Excel 打开不乱码），不做 Excel 复杂导入
+ * CSV / XLSX 导出导入工具
+ * 导出：CSV（含 UTF-8 BOM，Excel 打开不乱码）；导入：CSV / TXT / XLSX
  * 用法：
  *   return Excel::export($rows, ['name' => '名称', 'status' => '状态'], '用户数据');
- *   $rows = Excel::importCsv($file, ['name', 'mobile']);
+ *   $rows = Excel::import($file, ['name', 'mobile']);
  */
 class Excel
 {
@@ -121,6 +121,61 @@ class Excel
 
         if ($rows === []) {
             throw new ApiException(1, '文件内容为空或仅有表头');
+        }
+        return $rows;
+    }
+
+    /**
+     * 导入（自动识别格式）
+     * .xlsx 交给 XlsxReader（支持共享字符串与日期样式），其余按 CSV 处理
+     * @param mixed    $file   think\file\UploadedFile 或字符串路径
+     * @param array    $fields 允许导入的字段名
+     * @param string[] $map    可选 [文件列名 => 字段名] 映射
+     * @return array<int,array>
+     */
+    public static function import(mixed $file, array $fields = [], array $map = []): array
+    {
+        $path = self::resolvePath($file);
+        if (strtolower((string) pathinfo($path, PATHINFO_EXTENSION)) === 'xlsx') {
+            return self::importXlsx($path, $fields, $map);
+        }
+        return self::importCsv($file, $fields, $map);
+    }
+
+    /**
+     * 读取 xlsx 为关联数组列表（首行为字段名）
+     * @param string   $path
+     * @param array    $fields
+     * @param string[] $map
+     * @return array<int,array>
+     */
+    protected static function importXlsx(string $path, array $fields, array $map): array
+    {
+        $matrix = XlsxReader::read($path, self::MAX_IMPORT + 1);
+        if ($matrix === []) {
+            throw new ApiException(1, 'xlsx 内容为空');
+        }
+
+        $headerLine = array_map(static fn($v) => trim(self::toUtf8((string) $v)), array_shift($matrix));
+        $header     = self::normalizeHeader($headerLine, $fields, $map);
+        if ($header === []) {
+            throw new ApiException(1, 'xlsx 表头与可导入字段不匹配，请先下载导入模板');
+        }
+
+        $rows = [];
+        foreach ($matrix as $line) {
+            $data = [];
+            foreach ($header as $index => $field) {
+                if ($field !== '' && array_key_exists($index, $line)) {
+                    $data[$field] = trim(self::toUtf8((string) $line[$index]));
+                }
+            }
+            if ($data !== []) {
+                $rows[] = $data;
+            }
+        }
+        if ($rows === []) {
+            throw new ApiException(1, 'xlsx 内容为空或仅有表头');
         }
         return $rows;
     }

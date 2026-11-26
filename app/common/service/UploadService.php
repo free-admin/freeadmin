@@ -15,8 +15,8 @@ use think\file\UploadedFile;
 /**
  * 上传服务
  * 校验顺序：1) 后缀白名单/黑名单 2) 文件大小 3) MIME（fileinfo）4) 图片二次校验 getimagesize
- * 落盘路径：public/storage/uploads/{app}/{module}/{Ymd}/{md5.rand.ext}
- * 删除时做 realpath 目录穿越校验，确保目标在 storage 根目录内
+ * 落盘：按「系统设置 - 存储设置」的驱动写入（local = public/storage/uploads，oss = 阿里云对象存储）
+ * 删除时：本地做 realpath 目录穿越校验，OSS 按对象键删除
  */
 class UploadService
 {
@@ -53,24 +53,14 @@ class UploadService
             self::checkImage($file->getPathname());
         }
 
-        // 5) 生成落盘路径与文件名（绝不使用原始文件名）
+        // 5) 生成对象键（绝不使用原始文件名），按配置的存储驱动落盘
         $md5      = (string) $file->hash('md5');
         $saveName = $md5 . '.' . fa_str_random(6) . '.' . $ext;
         $relative = trim($app . '/' . $module . '/' . date('Ymd'), '/');
-        $absDir   = self::storageRoot() . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $relative);
-        if (!is_dir($absDir) && !mkdir($absDir, 0755, true) && !is_dir($absDir)) {
-            throw new ApiException(500, '上传目录创建失败：' . $relative);
-        }
-        $absPath = $absDir . DIRECTORY_SEPARATOR . $saveName;
-        $file->move($absDir, $saveName);
-        if (!is_file($absPath)) {
-            throw new ApiException(500, '文件保存失败');
-        }
-
-        // 6) 记录入库
-        $url  = rtrim((string) Config::get('freeadmin.upload.url_prefix', '/storage/uploads'), '/')
-            . '/' . $relative . '/' . $saveName;
-        $path = $relative . '/' . $saveName;
+        $driver   = StorageService::driver();
+        $path     = $driver->key($relative . '/' . $saveName);
+        $driver->put($file->getPathname(), $path, $mime);
+        $url   = $driver->url($path);
         $admin = fa_admin();
 
         $row = Upload::create([
@@ -85,7 +75,7 @@ class UploadService
             'size'        => $size,
             'mime'        => mb_substr($mime, 0, 100),
             'md5'         => $md5,
-            'storage'     => 'local',
+            'storage'     => $driver->name(),
             'create_time' => time(),
         ]);
 
@@ -104,11 +94,13 @@ class UploadService
      * @param int    $id
      * @param string $path 也可直接按相对路径删除（清理未入库的临时上传）
      * @param bool   $checkOwner 是否校验归属
+     * @param string $storage 配合 $id=0 使用：指定物理文件所在存储驱动（local/oss）
      * @return bool
      */
-    public static function remove(int $id, string $path = '', bool $checkOwner = true): bool
+    public static function remove(int $id, string $path = '', bool $checkOwner = true, string $storage = ''): bool
     {
-        $admin = fa_admin();
+        $admin   = fa_admin();
+        $storage = $storage !== '' ? $storage : 'local';
         if ($id > 0) {
             $row = Upload::find($id);
             if ($row === null) {
@@ -117,16 +109,19 @@ class UploadService
             if ($checkOwner && (int) ($admin['is_super'] ?? 0) !== 1 && (int) $row['admin_id'] !== (int) ($admin['id'] ?? 0)) {
                 throw new ApiException(403, '无权删除该文件');
             }
-            $path = (string) $row['path'];
+            $path    = (string) $row['path'];
+            $storage = (string) ($row['storage'] ?? 'local');
             $row->delete();
         }
 
         if ($path === '') {
             return true;
         }
-        $target = self::realPath($path);
-        if ($target !== '' && is_file($target)) {
-            @unlink($target);
+
+        try {
+            StorageService::driver($storage)->delete($path);
+        } catch (\Throwable $e) {
+            // 文件已被手动删除或存储配置变更时忽略，保证记录可以正常清理
         }
         return true;
     }

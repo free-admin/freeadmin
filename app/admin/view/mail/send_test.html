@@ -1,0 +1,45 @@
+<!--
+    测试发送邮件
+    提交地址：/admin/mail/send_test
+-->
+<div class="fa-block">
+    <form class="layui-form" id="fa-form" lay-filter="fa-form">
+        <div class="layui-form-item">
+            <label class="layui-form-label">当前驱动</label>
+            <div class="layui-input-block">
+                <div class="layui-form-mid layui-word-aux">{$driver_text|htmlentities}（配置「系统配置 → 邮件设置」中的 SMTP 主机后自动启用 SMTP）</div>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 收件人</label>
+            <div class="layui-input-block">
+                <input type="text" name="to" autocomplete="off" class="layui-input" placeholder="收件邮箱地址" lay-verify="required|email" maxlength="255">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 邮件主题</label>
+            <div class="layui-input-block">
+                <input type="text" name="subject" autocomplete="off" class="layui-input" placeholder="主题" lay-verify="required" maxlength="255">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">场景</label>
+            <div class="layui-input-block">
+                <input type="text" name="scene" autocomplete="off" class="layui-input" value="test" placeholder="业务场景标识，默认为 test" maxlength="50">
+            </div>
+        </div>
+        <div class="layui-form-item layui-form-text">
+            <label class="layui-form-label"><span class="fa-required">*</span> 邮件内容</label>
+            <div class="layui-input-block">
+                <textarea name="content" class="layui-textarea fa-markdown-input" rows="10" lay-verify="required" placeholder="支持 HTML，如 &lt;p&gt;这是一封测试邮件&lt;/p&gt;"></textarea>
+            </div>
+        </div>
+        <input type="hidden" name="__token__" value="{$csrf_token}">
+        <div class="layui-form-item fa-form-action">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-submit"><i class="layui-icon layui-icon-release"></i> 发送</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+</div>

@@ -1,0 +1,74 @@
+<?php
+// +----------------------------------------------------------------------
+// | FreeAdmin 存储服务（本地 / OSS 驱动装配）
+// +----------------------------------------------------------------------
+
+declare(strict_types=1);
+
+namespace app\common\service;
+
+use app\common\service\storage\LocalStorageDriver;
+use app\common\service\storage\OssStorageDriver;
+use app\common\service\storage\StorageDriverInterface;
+
+/**
+ * 存储驱动工厂
+ * 配置：系统设置 - 存储设置（storage_driver = local / oss）
+ * OSS 配置不完整时自动回退本地存储，避免上传功能整体不可用
+ */
+class StorageService
+{
+    /** 驱动文案 */
+    public const DRIVERS = [
+        'local' => '本地存储',
+        'oss'   => '阿里云 OSS',
+    ];
+
+    /**
+     * 当前生效的驱动标识
+     * @return string
+     */
+    public static function name(): string
+    {
+        $name = (string) ConfigService::get('storage_driver', 'local');
+        if ($name === 'oss') {
+            return self::ossReady() ? 'oss' : 'local';
+        }
+        return 'local';
+    }
+
+    /**
+     * 当前驱动文案
+     * @return string
+     */
+    public static function nameText(): string
+    {
+        return self::DRIVERS[self::name()] ?? '本地存储';
+    }
+
+    /**
+     * OSS 配置是否完整
+     * @return bool
+     */
+    public static function ossReady(): bool
+    {
+        try {
+            return trim((string) ConfigService::get('oss_endpoint', '')) !== ''
+                && trim((string) ConfigService::get('oss_bucket', '')) !== ''
+                && trim((string) ConfigService::get('oss_access_key', '')) !== ''
+                && (string) ConfigService::getSecret('oss_secret') !== '';
+        } catch (\Throwable $e) {
+            return false;
+        }
+    }
+
+    /**
+     * 取驱动实例
+     * @param string|null $name 指定驱动（删除历史文件时用记录中的 storage）
+     * @return StorageDriverInterface
+     */
+    public static function driver(?string $name = null): StorageDriverInterface
+    {
+        return ($name ?? self::name()) === 'oss' ? new OssStorageDriver() : new LocalStorageDriver();
+    }
+}

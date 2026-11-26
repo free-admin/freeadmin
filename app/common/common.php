@@ -123,13 +123,15 @@ if (!function_exists('fa_table_name')) {
 
 if (!function_exists('fa_table_exists')) {
     /**
-     * 判断数据表是否存在（表名必须通过 ^fa_[a-z0-9_]+$ 校验）
+     * 判断数据表是否存在（表名必须符合「当前前缀 + 小写字母数字下划线」校验）
+     * 前缀取自 database 配置，兼容安装时自定义表前缀（如 --prefix=zt_）
      * @param string $table 含前缀的表名
      */
     function fa_table_exists(string $table): bool
     {
+        $prefix = (string) config('database.connections.' . config('database.default', 'mysql') . '.prefix');
         // 严格白名单校验，防止 SQL 注入与跨库操作
-        if (!preg_match('/^fa_[a-z0-9_]+$/', $table)) {
+        if ($prefix === '' || !preg_match('/^' . preg_quote($prefix, '/') . '[a-z0-9_]+$/', $table)) {
             return false;
         }
         $dbname = (string) config('database.connections.mysql.database');

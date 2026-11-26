@@ -1,0 +1,59 @@
+<!--
+    发送站内消息
+    提交地址：/admin/message/send
+-->
+<div class="fa-block">
+    <form class="layui-form" id="fa-form" lay-filter="fa-form">
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 消息标题</label>
+            <div class="layui-input-block">
+                <input type="text" name="title" autocomplete="off" class="layui-input" placeholder="最多 100 个字符" lay-verify="required" maxlength="100">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">消息类型</label>
+            <div class="layui-input-block">
+                <select name="type">
+                    {foreach name="types" item="label" key="value"}
+                    <option value="{$value}">{$label|htmlentities}</option>
+                    {/foreach}
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">接收范围</label>
+            <div class="layui-input-block">
+                <input type="checkbox" name="send_all" value="1" lay-skin="switch" lay-text="全部管理员|指定人员" lay-filter="fa-send-all">
+                <input type="checkbox" name="send_self" value="1" title="同时发送给自己" checked>
+            </div>
+        </div>
+        <div class="layui-form-item" id="fa-receivers">
+            <label class="layui-form-label">接收人</label>
+            <div class="layui-input-block fa-receiver-list">
+                {volist name="admins" id="item"}
+                <input type="checkbox" name="receiver_ids[]" value="{$item.id}" title="{$item.nickname|htmlentities}（{$item.username|htmlentities}）">
+                {/volist}
+                {empty name="admins"}<div class="layui-form-mid layui-word-aux">暂无可用管理员</div>{/empty}
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">跳转链接</label>
+            <div class="layui-input-block">
+                <input type="text" name="link" autocomplete="off" class="layui-input" placeholder="可选，如 /admin/admin/index" maxlength="255">
+            </div>
+        </div>
+        <div class="layui-form-item layui-form-text">
+            <label class="layui-form-label"><span class="fa-required">*</span> 消息内容</label>
+            <div class="layui-input-block">
+                <textarea name="content" class="layui-textarea fa-markdown-input" placeholder="支持 Markdown：# 标题、**加粗**、- 列表、`代码`、[链接](https://example.com)" lay-verify="required" rows="12" data-fa-markdown="1"></textarea>
+            </div>
+        </div>
+        <input type="hidden" name="__token__" value="{$csrf_token}">
+        <div class="layui-form-item fa-form-action">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-submit"><i class="layui-icon layui-icon-release"></i> 发送</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+</div>

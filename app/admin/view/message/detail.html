@@ -1,0 +1,17 @@
+<!--
+    消息详情（内容由 MarkdownService 渲染为安全 HTML）
+-->
+<div class="fa-block fa-message-detail">
+    <h2 class="fa-message-detail-title">{$row.title|htmlentities}</h2>
+    <div class="fa-message-detail-meta">
+        <span><i class="layui-icon layui-icon-username"></i> {$sender|htmlentities}</span>
+        <span><i class="layui-icon layui-icon-note"></i> {$type_text|htmlentities}</span>
+        <span><i class="layui-icon layui-icon-time"></i> {$create_text|htmlentities}</span>
+    </div>
+    {if condition="$row['link']"}
+    <div class="layui-elem-quote">
+        相关链接：<a href="javascript:;" data-fa-open="{$row.link|htmlentities}">{$row.link|htmlentities}</a>
+    </div>
+    {/if}
+    <div class="fa-markdown-body">{$content_html|raw}</div>
+</div>

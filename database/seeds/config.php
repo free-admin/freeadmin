@@ -169,7 +169,7 @@ return [
         'code'       => 'login_single',
         'title'      => '同账号踢下线',
         'type'       => 'switch',
-        'value'      => '0',
+        'value'      => '1',
         'options'    => '',
         'tip'        => '1=同一账号新登录后旧会话立即失效',
         'sort'       => 10,

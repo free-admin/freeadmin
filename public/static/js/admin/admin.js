@@ -76,7 +76,21 @@ define(['FA', 'fa.table', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
                 {field: 'create_time', title: '创建时间', width: 160, time: true, sort: true}
             ],
             operate: ['edit', 'reset', 'unlock', 'kick', 'delete'],
-            operateWidth: 330
+            operateWidth: 330,
+            ops: {
+                batchKick: function (ctx) {
+                    var ids = ctx.ids || [];
+                    if (ids.length === 0) {
+                        FA.modal.msg('请先勾选要下线的账号', {icon: 0});
+                        return;
+                    }
+                    FA.modal.confirm('确认强制下线选中的 ' + ids.length + ' 个账号？其当前会话将立即失效。', function () {
+                        FA.request.batch(base + '/kick', ids, {}, function () {
+                            FA.table.reload(null, 1);
+                        });
+                    });
+                }
+            }
         });
     }
 

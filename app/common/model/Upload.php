@@ -11,7 +11,7 @@ use app\common\base\BaseModel;
 
 /**
  * 上传记录（fa_upload）
- * 说明：只追加，不更新；storage 固定 local（不含任何第三方对象存储）
+ * 说明：只追加，不更新；storage 记录实际存储驱动（local / oss）
  */
 class Upload extends BaseModel
 {

@@ -17,12 +17,19 @@ use think\facade\Db;
  * 约定：
  * 1) 软删除表：先把整行数据 JSON 落 fa_trash，再置 delete_time
  * 2) 非软删除表：先落 fa_trash，再物理删除（恢复时按原主键插回）
- * 3) 表名一律通过 ^fa_[a-z0-9_]+$ 正则 + 当前库存在性双重校验，杜绝跨表操作
+ * 3) 表名一律通过「当前前缀 + 小写字母数字下划线」正则 + 当前库存在性双重校验，杜绝跨表操作
  */
 class TrashService
 {
-    /** 表名合法正则 */
-    protected const TABLE_REGEX = '/^fa_[a-z0-9_]+$/';
+    /**
+     * 表名正则（前缀跟随 database 配置，兼容自定义前缀安装）
+     * @return string
+     */
+    protected static function tableRegex(): string
+    {
+        $prefix = (string) Config::get('database.connections.' . Config::get('database.default', 'mysql') . '.prefix', 'fa_');
+        return '/^' . preg_quote($prefix, '/') . '[a-z0-9_]+$/';
+    }
 
     /**
      * 删除一条记录（自动识别软删除 / 物理删除）
@@ -209,7 +216,7 @@ class TrashService
         if ($table !== '' && $prefix !== '' && !str_starts_with($table, $prefix)) {
             $table = fa_table_name($table);
         }
-        if (!preg_match(self::TABLE_REGEX, $table)) {
+        if (!preg_match(self::tableRegex(), $table)) {
             throw new ApiException(1, '非法数据表名：' . $table);
         }
         // 允许回收站表白名单（config）之外，凡当前库真实存在的 fa_ 表均可恢复
@@ -375,7 +382,7 @@ class TrashService
         // 追加回收站记录中出现过的业务表，保证历史数据可被筛选
         foreach (Trash::distinct(true)->field('table_name')->select() as $row) {
             $real = (string) $row['table_name'];
-            if (!in_array($real, $tables, true) && preg_match(self::TABLE_REGEX, $real)) {
+            if (!in_array($real, $tables, true) && preg_match(self::tableRegex(), $real)) {
                 $tables[] = $real;
             }
         }

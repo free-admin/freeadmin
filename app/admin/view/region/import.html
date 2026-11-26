@@ -1,0 +1,37 @@
+<!--
+    区域 CSV 导入
+    CSV 列：code,name,parent_code[,sort]，首行可为表头
+-->
+<div class="fa-block">
+    <form class="layui-form" id="fa-import-form" lay-filter="fa-import-form" onsubmit="return false;">
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> CSV 文件</label>
+            <div class="layui-input-block">
+                <input type="file" name="file" accept=".csv" class="layui-input" style="padding-top:6px">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">清空重建</label>
+            <div class="layui-input-block">
+                <input type="checkbox" name="truncate" value="1" lay-skin="switch" lay-text="清空|保留">
+                <div class="layui-form-mid layui-word-aux">开启后先清空 fa_region 再导入，CSV 需包含省、市、区县完整数据</div>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">格式说明</label>
+            <div class="layui-input-block">
+                <div class="layui-form-mid layui-word-aux" style="line-height:22px">
+                    每行一条：<b>code,name,parent_code,sort</b>（sort 可省略）<br>
+                    示例：<code>330000,浙江省,,10</code>；<code>330100,杭州市,330000,10</code>；<code>330106,西湖区,330100,10</code><br>
+                    按 code 幂等：已存在则更新，支持重复导入；单次最多三级
+                </div>
+            </div>
+        </div>
+        <div class="layui-form-item fa-form-action">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" id="fa-import-submit"><i class="layui-icon layui-icon-upload-drag"></i> 开始导入</button>
+                <button type="button" class="layui-btn layui-btn-primary" onclick="parent.layer.close(parent.layer.getFrameIndex(window.name))">取消</button>
+            </div>
+        </div>
+    </form>
+</div>

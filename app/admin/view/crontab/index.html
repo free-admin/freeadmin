@@ -1,0 +1,45 @@
+<!--
+    定时任务列表
+    脚本：public/static/js/admin/crontab.js
+-->
+<div class="fa-block">
+    <form class="layui-form fa-search-form" id="search-form" lay-filter="search-form">
+        <div class="layui-form-item">
+            <div class="layui-inline">
+                <label class="layui-form-label">关键词</label>
+                <div class="layui-input-inline" style="width:180px">
+                    <input type="text" name="keyword" class="layui-input" placeholder="任务名称或执行目标" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">状态</label>
+                <div class="layui-input-inline" style="width:110px">
+                    <select name="status" allow-clear>
+                        <option value="">全部</option>
+                        <option value="1">启用</option>
+                        <option value="0">停用</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-inline">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-search"><i class="layui-icon layui-icon-search"></i> 查询</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="fa-toolbar" id="toolbar">
+        <button type="button" class="layui-btn layui-btn-sm" data-auth="admin/crontab/add" data-fa-op="add">
+            <i class="layui-icon layui-icon-add-1"></i> 新增任务
+        </button>
+        <button type="button" class="layui-btn layui-btn-sm layui-btn-normal" data-auth="admin/crontab/logs" data-fa-op="logs">
+            <i class="layui-icon layui-icon-log"></i> 全部日志
+        </button>
+        <button type="button" class="layui-btn layui-btn-sm layui-btn-danger" data-auth="admin/crontab/delete" data-fa-op="delete">
+            <i class="layui-icon layui-icon-delete"></i> 删除选中
+        </button>
+        <span class="layui-word-aux" style="margin-left:8px">守护进程：php think freeadmin:crontab（可选 --once=1 单轮执行）</span>
+    </div>
+
+    <table class="layui-hide" id="table" lay-filter="table"></table>
+</div>
