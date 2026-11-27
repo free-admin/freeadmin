@@ -49,15 +49,4 @@ return [
             ['label' => '加密', 'value' => '1', 'css_class' => 'layui-bg-red', 'sort' => 20, 'status' => 1],
         ],
     ],
-    [
-        'name'   => '演示字典',
-        'code'   => 'demo_flag',
-        'remark' => 'CRUD 生成器与字典组件联调用，可自行删除',
-        'status' => 1,
-        'items'  => [
-            ['label' => '默认', 'value' => 'default', 'css_class' => 'layui-bg-blue', 'sort' => 10, 'status' => 1],
-            ['label' => '推荐', 'value' => 'recommend', 'css_class' => 'layui-bg-green', 'sort' => 20, 'status' => 1],
-            ['label' => '禁用', 'value' => 'ban', 'css_class' => 'layui-bg-gray', 'sort' => 30, 'status' => 1],
-        ],
-    ],
 ];

@@ -61,9 +61,6 @@ class InstallService
         'region'       => 'code',
     ];
 
-    /** 演示数据标识（with_demo=0 时跳过） */
-    protected const DEMO_CODES = ['demo_switch', 'demo_select', 'demo_flag'];
-
     /** 检测分组 → config('freeadmin.install.check') 开关键 */
     protected const CHECK_GROUP = [
         'PHP 环境'  => 'php',
@@ -1324,7 +1321,7 @@ class InstallService
 
     /**
      * 执行安装
-     * @param array         $config {db:{...}, admin:{username,password,nickname}, with_demo:bool, write_env:bool, mode:migrate|sql, reset:bool}
+     * @param array         $config {db:{...}, admin:{username,password,nickname}, write_env:bool, mode:migrate|sql, reset:bool}
      * @param callable|null $logger 逐行日志回调（命令行输出 / 在线安装日志）
      * @return array{tables:int,seeds:array,nodes:array,admin:string,env:string,mode:string,dropped:int,login_url:string,doc_url:string}
      */
@@ -1335,7 +1332,6 @@ class InstallService
 
         $db      = self::normalizeDb((array) ($config['db'] ?? []));
         $admin   = self::normalizeAdmin((array) ($config['admin'] ?? []));
-        $demo    = (bool) ($config['with_demo'] ?? true);
         $write   = (bool) ($config['write_env'] ?? true);
         $mode    = self::modeInput((string) ($config['mode'] ?? ''));
         $reset   = (bool) ($config['reset'] ?? false);
@@ -1375,11 +1371,8 @@ class InstallService
         if ($mode === 'sql') {
             $seeds = ['sql' => 1];
             $logger('[4/6] 初始化数据随 SQL 脚本导入完成');
-            if (!$demo) {
-                self::stripDemo($logger);
-            }
         } else {
-            $seeds = self::runSeeds($demo, $logger);
+            $seeds = self::runSeeds($logger);
             $logger('[4/6] 初始化数据写入完成');
         }
 
@@ -1434,27 +1427,6 @@ class InstallService
         $logger('  fa_region：省市区数据新增 ' . $result['created'] . ' 条，更新 ' . $result['updated'] . ' 条');
 
         return ['created' => $result['created'], 'updated' => $result['updated']];
-    }
-
-    /**
-     * 移除演示数据（SQL 模式且未勾选演示数据时使用，与 seeds 的 with_demo=0 行为对齐）
-     * seeds 会跳过 DEMO_CODES 命中的字典类型与配置项，此处删除同样的集合
-     * @param callable $logger
-     * @return int
-     */
-    protected static function stripDemo(callable $logger): int
-    {
-        $typeIds = Db::name('dict_type')->whereIn('code', self::DEMO_CODES)->column('id');
-        $items   = $typeIds === [] ? 0 : Db::name('dict_item')->whereIn('type_id', $typeIds)->delete();
-        $types   = $typeIds === [] ? 0 : Db::name('dict_type')->whereIn('id', $typeIds)->delete();
-        $configs = Db::name('config')->whereIn('code', self::DEMO_CODES)->delete();
-
-        if ($types === 0 && $configs === 0) {
-            return 0;
-        }
-        $logger('  未勾选演示数据，已移除演示字典类型 ' . $types . ' 组（字典项 ' . $items . ' 条）、演示配置项 ' . $configs . ' 条');
-
-        return $types + $configs;
     }
 
     /**
@@ -1545,11 +1517,10 @@ class InstallService
 
     /**
      * 写入初始化数据（幂等，可重复执行）
-     * @param bool     $withDemo
      * @param callable $logger
      * @return array<string,int>
      */
-    protected static function runSeeds(bool $withDemo, callable $logger): array
+    protected static function runSeeds(callable $logger): array
     {
         $dir = root_path() . 'database' . DIRECTORY_SEPARATOR . 'seeds';
         if (!is_dir($dir)) {
@@ -1589,16 +1560,13 @@ class InstallService
                 if ($table === 'dict_type') {
                     $items = (array) ($row['items'] ?? []);
                     unset($row['items']);
-                    if (!$withDemo && in_array($code, self::DEMO_CODES, true)) {
-                        continue;
-                    }
                     $typeId = $duplicated
                         ? (int) Db::name('dict_type')->where('code', '=', $code)->value('id')
                         : self::insertReturnId('dict_type', array_merge($row, ['create_time' => $now, 'update_time' => $now]));
                     if (!$duplicated) {
                         $inserted++;
                     }
-                    $seeded = self::seedDictItems($typeId, $items, $withDemo);
+                    $seeded = self::seedDictItems($typeId, $items);
                     $summary['dict_item'] = ($summary['dict_item'] ?? 0) + $seeded;
                     if ($seeded > 0) {
                         $logger('  fa_dict_item：类型 #' . $typeId . ' 新增 ' . $seeded . ' 条');
@@ -1607,9 +1575,6 @@ class InstallService
                 }
 
                 if ($duplicated) {
-                    continue;
-                }
-                if (!$withDemo && in_array($code, self::DEMO_CODES, true)) {
                     continue;
                 }
 
@@ -1632,10 +1597,9 @@ class InstallService
      * 字典项写入
      * @param int   $typeId
      * @param array $items
-     * @param bool  $withDemo
      * @return int
      */
-    protected static function seedDictItems(int $typeId, array $items, bool $withDemo = true): int
+    protected static function seedDictItems(int $typeId, array $items): int
     {
         if ($typeId <= 0 || $items === []) {
             return 0;
@@ -1643,9 +1607,6 @@ class InstallService
         $now   = time();
         $count = 0;
         foreach ($items as $index => $item) {
-            if (!$withDemo && in_array((string) ($item['value'] ?? ''), ['demo'], true)) {
-                continue;
-            }
             if (Db::name('dict_item')->where('type_id', '=', $typeId)->where('value', '=', (string) ($item['value'] ?? ''))->count() > 0) {
                 continue;
             }

@@ -327,8 +327,6 @@ INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `valu
 INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (3, 1, 'site_copyright', '版权信息', 'text', 'Copyright © FreeAdmin', '', '后台底部展示', 30, 1795678998, 1795678998);
 INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (4, 2, 'page_size', '列表默认每页条数', 'number', '20', '', '表格接口未传 limit 时使用', 10, 1795678998, 1795678998);
 INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (5, 2, 'login_captcha', '登录验证码', 'switch', '1', '', '1=开启图形验证码', 20, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (6, 2, 'demo_switch', '演示开关', 'switch', '0', '', '配置项类型示例，可自行删除', 90, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (7, 2, 'demo_select', '演示下拉', 'select', 'layui', '[\"layui\",\"bootstrap\",\"element\"]', '配置项类型示例，可自行删除', 100, 1795678998, 1795678998);
 INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (8, 3, 'upload_max_size', '单文件大小上限(KB)', 'number', '10240', '', '0 表示使用 config/freeadmin.php 中的默认值', 10, 1795678998, 1795678998);
 INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (9, 3, 'upload_allow_ext', '允许上传后缀', 'textarea', 'jpg,jpeg,png,gif,webp,bmp,ico,pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv,zip,rar,7z,mp3,mp4', '', '英文逗号分隔，可执行后缀永久禁止', 20, 1795678998, 1795678998);
 INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (10, 4, 'api.aes_key', 'AES-256 密钥', 'text', '', '', '必须 32 字节；留空则读取 .env 的 SECURITY.AES_KEY，后台保存将加密入库', 10, 1795678998, 1795678998);
@@ -377,7 +375,6 @@ INSERT IGNORE INTO `fa_dict_type` (`id`, `name`, `code`, `remark`, `status`, `cr
 INSERT IGNORE INTO `fa_dict_type` (`id`, `name`, `code`, `remark`, `status`, `create_time`, `update_time`) VALUES (2, '是/否', 'yesno', '布尔型展示字典', 1, 1795678998, 1795678998);
 INSERT IGNORE INTO `fa_dict_type` (`id`, `name`, `code`, `remark`, `status`, `create_time`, `update_time`) VALUES (3, '菜单类型', 'menu_type', '菜单管理页类型列标签', 1, 1795678998, 1795678998);
 INSERT IGNORE INTO `fa_dict_type` (`id`, `name`, `code`, `remark`, `status`, `create_time`, `update_time`) VALUES (4, '接口加密方式', 'api_encrypt', '接口日志页展示是否加密', 1, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_dict_type` (`id`, `name`, `code`, `remark`, `status`, `create_time`, `update_time`) VALUES (5, '演示字典', 'demo_flag', 'CRUD 生成器与字典组件联调用，可自行删除', 1, 1795678998, 1795678998);
 -- -------------------------------------------------- fa_dict_item
 CREATE TABLE IF NOT EXISTS `fa_dict_item` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
@@ -402,9 +399,6 @@ INSERT IGNORE INTO `fa_dict_item` (`id`, `type_id`, `label`, `value`, `css_class
 INSERT IGNORE INTO `fa_dict_item` (`id`, `type_id`, `label`, `value`, `css_class`, `sort`, `status`, `create_time`, `update_time`) VALUES (7, 3, '按钮', '2', 'layui-bg-blue', 30, 1, 1795678999, 1795678999);
 INSERT IGNORE INTO `fa_dict_item` (`id`, `type_id`, `label`, `value`, `css_class`, `sort`, `status`, `create_time`, `update_time`) VALUES (8, 4, '明文', '0', 'layui-bg-gray', 10, 1, 1795678999, 1795678999);
 INSERT IGNORE INTO `fa_dict_item` (`id`, `type_id`, `label`, `value`, `css_class`, `sort`, `status`, `create_time`, `update_time`) VALUES (9, 4, '加密', '1', 'layui-bg-red', 20, 1, 1795678999, 1795678999);
-INSERT IGNORE INTO `fa_dict_item` (`id`, `type_id`, `label`, `value`, `css_class`, `sort`, `status`, `create_time`, `update_time`) VALUES (10, 5, '默认', 'default', 'layui-bg-blue', 10, 1, 1795678999, 1795678999);
-INSERT IGNORE INTO `fa_dict_item` (`id`, `type_id`, `label`, `value`, `css_class`, `sort`, `status`, `create_time`, `update_time`) VALUES (11, 5, '推荐', 'recommend', 'layui-bg-green', 20, 1, 1795678999, 1795678999);
-INSERT IGNORE INTO `fa_dict_item` (`id`, `type_id`, `label`, `value`, `css_class`, `sort`, `status`, `create_time`, `update_time`) VALUES (12, 5, '禁用', 'ban', 'layui-bg-gray', 30, 1, 1795678999, 1795678999);
 -- -------------------------------------------------- fa_log
 CREATE TABLE IF NOT EXISTS `fa_log` (
   `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,

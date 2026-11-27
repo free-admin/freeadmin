@@ -65,7 +65,6 @@ class Index extends BaseInstallController
             ],
             'db'            => $db,
             'admin'         => ['username' => 'admin', 'nickname' => '超级管理员'],
-            'with_demo'     => (bool) config('freeadmin.install.with_demo', true),
             'login_url'     => $this->base() . (string) config('freeadmin.admin.login_url', '/admin/login/index'),
             // 建表方式：迁移 / SQL 脚本
             'mode'          => InstallService::modeInput((string) config('freeadmin.install.mode', 'migrate')),
@@ -169,7 +168,6 @@ class Index extends BaseInstallController
             $result = InstallService::install([
                 'db'         => $db,
                 'admin'      => $admin,
-                'with_demo'  => $this->request->param('with_demo') ? true : false,
                 'write_env'  => (bool) config('freeadmin.install.write_env', true),
                 'mode'       => InstallService::modeInput((string) $this->request->param('mode', '')),
             ], $logger);

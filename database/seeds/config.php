@@ -62,26 +62,6 @@ return [
         'tip'        => '1=开启图形验证码',
         'sort'       => 20,
     ],
-    [
-        'group_code' => 'system',
-        'code'       => 'demo_switch',
-        'title'      => '演示开关',
-        'type'       => 'switch',
-        'value'      => '0',
-        'options'    => '',
-        'tip'        => '配置项类型示例，可自行删除',
-        'sort'       => 90,
-    ],
-    [
-        'group_code' => 'system',
-        'code'       => 'demo_select',
-        'title'      => '演示下拉',
-        'type'       => 'select',
-        'value'      => 'layui',
-        'options'    => '["layui","bootstrap","element"]',
-        'tip'        => '配置项类型示例，可自行删除',
-        'sort'       => 100,
-    ],
     // -------------------- 上传设置 --------------------
     [
         'group_code' => 'upload',
