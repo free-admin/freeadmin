@@ -16,6 +16,8 @@ use think\console\Output;
 
 /**
  * 省市区导入命令
+ * 内置 database/data/region.csv 已包含全国省、市、区县（含港澳台，3800+ 条），
+ * 安装时会自动导入；本命令用于手动补齐、更新或替换为自定义数据。
  * 用法：
  *   php think freeadmin:region                              导入 database/data/region.csv
  *   php think freeadmin:region --file=d:/region.csv         指定 CSV（code,name,parent_code[,sort]）

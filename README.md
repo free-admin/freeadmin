@@ -48,7 +48,7 @@ freeadmin/
 │   ├── common/         模型、服务、中间件、命令、公共类
 │   └── AppService.php  应用启动服务
 ├── config/             应用配置与 freeadmin.php
-├── database/           迁移、seeds、SQL 脚本、省市区数据
+├── database/           迁移、seeds、SQL 脚本、全国省市区数据
 ├── public/             站点入口、静态资源、上传目录
 ├── runtime/            缓存、会话、日志、备份、安装锁
 ├── docs/               使用与开发文档
@@ -146,7 +146,7 @@ php think freeadmin:install --reset=1 --yes=1 --mode=sql
 | `php think freeadmin:app --name=shop --title=商城` | 新建业务应用并创建默认菜单 |
 | `php think freeadmin:build --table=fa_demo --title=演示` | 生成 CRUD 代码（`--fields` 可传字段配置 JSON） |
 | `php think freeadmin:menu` | 增量同步菜单 |
-| `php think freeadmin:region` | 导入省市区数据 |
+| `php think freeadmin:region` | 导入内置全国省市区数据（含港澳台，安装时自动执行） |
 | `php think freeadmin:crontab --once=1` | 执行一轮到期定时任务 |
 | `php think migrate:run` | 执行数据库迁移 |
 | `php think clear` | 清理运行时缓存 |

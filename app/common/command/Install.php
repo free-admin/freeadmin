@@ -24,6 +24,7 @@ use think\console\Output;
  *   3) 校验数据库连接，必要时自动建库
  *   4) 建表：默认执行全部数据表迁移（等价 php think migrate:run）；--mode=sql 则导入 database/sql/freeadmin.sql
  *   5) 写入初始化数据（迁移模式下读 database/seeds，SQL 模式下由脚本自带，两者结果一致）
+ *   5.1) 导入内置全国省市区数据（database/data/region.csv，两种建表方式统一执行）
  *   6) 创建超级管理员并扫描注册权限节点，最后写入 runtime/install.lock
  * 用法：
  *   php think freeadmin:install

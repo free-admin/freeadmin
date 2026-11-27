@@ -6,6 +6,15 @@
 <div class="fa-block">
     <form class="layui-form" id="fa-import-form" lay-filter="fa-import-form" onsubmit="return false;">
         <div class="layui-form-item">
+            <label class="layui-form-label">内置数据</label>
+            <div class="layui-input-block">
+                <div class="layui-form-mid layui-word-aux" style="line-height:22px">
+                    系统安装时已自动导入全国省、市、区县数据（含港澳台，3800+ 条），通常无需在此手动导入。<br>
+                    仅当需要补充或替换自定义区划数据时使用本页；清空后可通过命令行重新导入内置数据：<code>php think freeadmin:region</code>
+                </div>
+            </div>
+        </div>
+        <div class="layui-form-item">
             <label class="layui-form-label"><span class="fa-required">*</span> CSV 文件</label>
             <div class="layui-input-block">
                 <input type="file" name="file" accept=".csv" class="layui-input" style="padding-top:6px">

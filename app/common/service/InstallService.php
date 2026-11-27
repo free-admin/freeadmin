@@ -1383,6 +1383,9 @@ class InstallService
             $logger('[4/6] 初始化数据写入完成');
         }
 
+        // 5.1) 全国省市区数据（内置 CSV，迁移与 SQL 两种建表方式统一补齐，失败不阻断安装）
+        $seeds['region'] = self::seedRegions($logger);
+
         // 6) 超级管理员
         self::createAdmin($admin, $logger);
         $logger('[5/6] 超级管理员就绪：' . $admin['username']);
@@ -1405,6 +1408,32 @@ class InstallService
             'login_url' => (string) config('freeadmin.admin.login_url', '/admin/login/index'),
             'doc_url'   => (string) config('freeadmin.api.prefix', '/api/v1') . '/doc/index',
         ];
+    }
+
+    /**
+     * 导入内置的全国省市区数据（幂等，失败不阻断安装）
+     * 数据源：database/data/region.csv（省、市、区县及港澳台，共 3800+ 条）
+     * @param callable $logger
+     * @return array{created:int,updated:int}
+     */
+    protected static function seedRegions(callable $logger): array
+    {
+        $file = root_path() . 'database' . DIRECTORY_SEPARATOR . 'data' . DIRECTORY_SEPARATOR . 'region.csv';
+        if (!is_file($file)) {
+            $logger('  未找到 database/data/region.csv，跳过省市区数据导入');
+            return ['created' => 0, 'updated' => 0];
+        }
+
+        try {
+            $result = RegionService::import($file);
+        } catch (\Throwable $e) {
+            $logger('  省市区数据导入失败（不影响安装）：' . $e->getMessage());
+            return ['created' => 0, 'updated' => 0];
+        }
+
+        $logger('  fa_region：省市区数据新增 ' . $result['created'] . ' 条，更新 ' . $result['updated'] . ' 条');
+
+        return ['created' => $result['created'], 'updated' => $result['updated']];
     }
 
     /**
