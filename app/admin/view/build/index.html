@@ -39,10 +39,10 @@
     <div class="fa-panel-head" style="margin:-16px -16px 12px;border-radius:12px 12px 0 0">使用说明</div>
     <ol class="fa-build-steps">
         <li>在「应用管理」生成业务应用：自动创建应用目录、默认菜单与首页 / 欢迎页权限节点，刷新后台页面即可在左侧菜单看到。</li>
-        <li>在数据库/迁移中建好业务表（建议字段带注释，<code class="layui-code">status:1=启用,0=禁用</code> 会自动生成下拉框）。</li>
-        <li>在「数据表 CRUD」点击对应表右侧「生成 CRUD」，按需勾选导出、批量、API 等能力后确认。</li>
+        <li>在数据库/迁移中建好业务表（建议字段带注释，<code class="layui-code">status:1=启用,0=禁用</code> 会自动识别为下拉选项，生成前可再调整控件）。</li>
+        <li>在「数据表 CRUD」点击对应表右侧「生成 CRUD」：先按需勾选导出、批量、API 等能力，再在下方字段配置区逐字段设置控件类型（下拉/单选/多选/日期/日期时间/编辑器等）、选项或字典、搜索方式、必填、唯一与排序；表单与列表都不勾选即忽略该字段，配置会记住并自动回填。</li>
         <li>生成的应用可在应用列表中一键删除：只清理代码、静态脚本、菜单与权限节点，数据库表与业务数据保留。</li>
-        <li>命令行同样可用：<code class="layui-code">php think freeadmin:app --name=shop --title=商城</code>、<code class="layui-code">php think freeadmin:build --table=fa_demo --title=演示</code>。</li>
+        <li>命令行同样可用：<code class="layui-code">php think freeadmin:app --name=shop --title=商城</code>、<code class="layui-code">php think freeadmin:build --table=fa_demo --title=演示</code>；字段配置 JSON 可通过 <code class="layui-code">--fields</code> 传入。</li>
     </ol>
 </div>
 
@@ -54,4 +54,40 @@
         font-family: Consolas, Monaco, "Courier New", monospace; font-size: 12.5px; line-height: 22px;
         color: #dfe7f5; background: #10182b; border-radius: 10px; white-space: pre-wrap;
     }
+
+    /* 生成弹窗：基础参数三列 + 字段配置表格 */
+    .fa-build-dialog { display: flex; flex-direction: column; height: 100%; min-height: 0; background: #fff; }
+    .fa-build-form-wrap { display: flex; flex-wrap: wrap; flex: none; margin: 0; padding: 16px 24px 6px; border-bottom: 1px solid #eef0f4; }
+    .fa-build-form-wrap .layui-form-item { width: 33.333%; box-sizing: border-box; padding-right: 14px; margin-bottom: 10px; }
+    .fa-build-form-wrap .layui-form-label { width: 82px; padding: 9px 0; text-align: left; }
+    .fa-build-form-wrap .layui-input-block { margin-left: 82px; }
+    .fa-build-form-wrap .fa-build-options { width: 100%; }
+    .fa-build-form-wrap .fa-build-options .layui-form-checkbox { margin-right: 10px; }
+    .fa-field-panel { display: flex; flex-direction: column; flex: 1; min-height: 0; padding: 12px 24px 16px; }
+    .fa-field-head { display: flex; align-items: center; justify-content: space-between; padding: 0 0 8px; }
+    .fa-field-title { color: #2c3444; font-weight: 600; font-size: 13px; }
+    .fa-field-status { color: #9aa3b2; font-size: 12px; }
+    .fa-field-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding-bottom: 10px; }
+    .fa-field-actions .layui-btn + .layui-btn { margin-left: 0; }
+    .fa-field-checkall { display: inline-flex; align-items: center; gap: 4px; color: #5b6880; font-size: 12.5px; cursor: pointer; }
+    .fa-field-checkall input { width: 15px; height: 15px; cursor: pointer; }
+    .fa-field-batch { height: 30px; padding: 0 8px; border: 1px solid #e6e8eb; border-radius: 3px; background: #fff; color: #5b6880; font-size: 12px; outline: none; }
+    .fa-field-tip { margin-left: auto; color: #9aa3b2; font-size: 12px; }
+    .fa-field-scroll { flex: 1; min-height: 0; overflow: auto; border: 1px solid #eef0f4; border-radius: 6px; }
+    .fa-field-table { width: 100%; min-width: 1080px; border-collapse: collapse; table-layout: fixed; }
+    .fa-field-table th { position: sticky; top: 0; z-index: 2; padding: 8px 6px; background: #f7f8fa; color: #5b6880; font-size: 12px; font-weight: 500; text-align: center; border-bottom: 1px solid #eef0f4; }
+    .fa-field-table td { padding: 5px 6px; border-bottom: 1px solid #f2f4f7; font-size: 12px; vertical-align: middle; }
+    .fa-field-table tbody tr:hover { background: #f9fbff; }
+    .fa-field-table .layui-input { height: 30px; line-height: 30px; font-size: 12px; }
+    .fa-field-table select { width: 100%; height: 30px; padding: 0 4px; border: 1px solid #e6e8eb; border-radius: 3px; background: #fff; color: #5b6880; font-size: 12px; outline: none; }
+    .fa-field-table select:disabled { background: #f7f8fa; color: #b6bdc9; }
+    .fa-field-name { display: block; color: #2c3444; font-weight: 600; font-size: 12.5px; line-height: 18px; word-break: break-all; }
+    .fa-field-type { display: block; color: #9aa3b2; font-size: 11.5px; line-height: 16px; word-break: break-all; }
+    .fa-field-checkcell, .fa-field-switchcell, .fa-field-sortcell { text-align: center; }
+    .fa-field-checkcell input, .fa-field-switchcell input { width: 15px; height: 15px; cursor: pointer; }
+    .fa-field-ignored td { opacity: .5; }
+    .fa-field-ignored td.fa-field-checkcell, .fa-field-ignored td.fa-field-sortcell { opacity: 1; }
+    .fa-field-move { width: 22px; height: 22px; margin: 0 1px; padding: 0; border: 1px solid #e6e8eb; border-radius: 3px; background: #fff; color: #5b6880; font-size: 12px; line-height: 20px; cursor: pointer; }
+    .fa-field-move:hover { color: #4e8cff; border-color: #4e8cff; }
+    .fa-field-loading { padding: 28px 0; color: #9aa3b2; text-align: center; }
 </style>

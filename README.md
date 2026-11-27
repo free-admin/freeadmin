@@ -144,7 +144,7 @@ php think freeadmin:install --reset=1 --yes=1 --mode=sql
 | `php think freeadmin:install --reset=1 --yes=1` | 清空系统表后重装 |
 | `php think freeadmin:node` | 扫描并同步权限节点 |
 | `php think freeadmin:app --name=shop --title=商城` | 新建业务应用并创建默认菜单 |
-| `php think freeadmin:build --table=fa_demo --title=演示` | 生成 CRUD 代码 |
+| `php think freeadmin:build --table=fa_demo --title=演示` | 生成 CRUD 代码（`--fields` 可传字段配置 JSON） |
 | `php think freeadmin:menu` | 增量同步菜单 |
 | `php think freeadmin:region` | 导入省市区数据 |
 | `php think freeadmin:crontab --once=1` | 执行一轮到期定时任务 |
@@ -157,10 +157,21 @@ php think freeadmin:install --reset=1 --yes=1 --mode=sql
 
 - 生成：填写应用名（小写字母、数字、下划线）和应用名称，自动创建应用目录、默认控制器、视图、布局、权限节点和左侧菜单。命令行加 `--menu=0` 可以跳过菜单创建。
 - 删除：只有代码生成器创建的应用可以删除，删除前需要输入应用名确认，并且只有超级管理员可以操作。
-- 删除范围：应用代码、`public/static/js/{应用}` 静态脚本、该应用生成的 API 控制器与验证器、权限节点、角色关联和菜单。
+- 删除范围：应用代码、`public/static/js/{应用}` 静态脚本、该应用生成的 API 控制器与验证器、权限节点、角色关联和菜单，以及 `runtime/build/{应用}` 下保存的字段配置。
 - 保留内容：数据库表、表数据、上传文件和业务数据都不会删除。
 - 系统内置的 `admin`、`api`、`install`、`common`、`index` 受保护，不能生成也不能删除。
 - 旧版本生成的应用没有标记文件时，只要默认控制器里还有“由 php think freeadmin:app 生成”的注释，也会被识别为可删除应用。
+
+## 代码生成与字段配置
+
+后台“系统管理 → 代码生成”的“数据表 CRUD”在生成前提供字段配置表，不用等生成完再逐个改代码：
+
+- 逐字段设置标题、控件类型（单行/多行/编辑器/JSON/数字/开关/下拉/单选/多选/单图/多图/文件/日期/日期时间/时间）、选项或字典、表单/列表显示、搜索方式、必填、唯一与排序；
+- “表单”与“列表”都不勾选即忽略该字段；支持全选、批量设置控件、应用到全部/选中、忽略选中、上移下移；
+- 配置随生成请求传给 `freeadmin:build`，控件、搜索条件、验证规则、导出标签与字段顺序直接落到生成的代码里；
+- 多选字段以逗号分隔字符串存储，自动生成提交前合并、编辑回显与列表标签展示；
+- 配置保存在 `runtime/build/{应用}/{控制器}.json`（不进版本库），下次打开生成弹窗自动回填；
+- 命令行等价参数：`--fields='[{"name":"status","component":"radio","option_text":"1=启用,0=禁用","search":"equal","require":1}]'`，完整字段说明见 [03-开发指南](docs/03-开发指南.md)。
 
 ## 权限与菜单
 

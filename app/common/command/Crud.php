@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace app\common\command;
 
 use app\common\service\NodeService;
+use app\common\service\TableSchemaService;
 use think\console\Command;
 use think\console\Input;
 use think\console\input\Option;
@@ -53,6 +54,9 @@ class Crud extends Command
     /** 分析后的字段定义 */
     protected array $fields = [];
 
+    /** 后台字段配置（字段名 => 配置） */
+    protected array $fieldConfig = [];
+
     /** 文件快照：path => 原内容（null 表示新建） */
     protected array $snapshot = [];
 
@@ -76,6 +80,7 @@ class Crud extends Command
             ->addOption('inline', null, Option::VALUE_OPTIONAL, '生成行内编辑 1/0', '0')
             ->addOption('tab', null, Option::VALUE_OPTIONAL, '表单 Tab 分组 1/0', '0')
             ->addOption('force', null, Option::VALUE_OPTIONAL, '目标文件已存在时覆盖 1/0', '0')
+            ->addOption('fields', null, Option::VALUE_OPTIONAL, '字段配置 JSON（后台字段配置传递）', '')
             ->setAliases(['freeadmin:crud'])
             ->setDescription('CRUD 代码生成器（控制器/模型/验证器/视图/JS，可选 API）');
     }
@@ -165,6 +170,16 @@ class Crud extends Command
             ? true
             : trim((string) $softOpt) === '1';
 
+        $fieldsJson = trim((string) $input->getOption('fields'));
+        if ($fieldsJson !== '') {
+            $decoded = json_decode($fieldsJson, true);
+            if (!is_array($decoded)) {
+                $output->writeln('<error>--fields 字段配置必须是 JSON 数组</error>');
+                return false;
+            }
+            $this->fieldConfig = $this->parseFieldConfig($decoded);
+        }
+
         if ($this->targetApp === 'common' || $this->targetApp === 'api') {
             $output->writeln('<error>--app 不能为 common 或 api，请指定 admin 或业务应用</error>');
             return false;
@@ -202,6 +217,28 @@ class Crud extends Command
         $this->title   = $this->title !== '' ? $this->title : $controller;
 
         return true;
+    }
+
+    /**
+     * 解析字段配置（按字段名索引，仅保留合法项）
+     * @param array $rows
+     * @return array<string,array>
+     */
+    protected function parseFieldConfig(array $rows): array
+    {
+        $config = [];
+        foreach ($rows as $row) {
+            if (!is_array($row)) {
+                continue;
+            }
+            $name = trim((string) ($row['name'] ?? ''));
+            if ($name === '' || preg_match('/^[A-Za-z0-9_]+$/', $name) !== 1) {
+                continue;
+            }
+            $config[$name] = $row;
+        }
+
+        return $config;
     }
 
     /**
@@ -256,25 +293,12 @@ class Crud extends Command
      */
     protected function loadColumns(Output $output): void
     {
-        $rows = Db::query('show full columns from `' . $this->table . '`');
+        $rows = TableSchemaService::columns($this->table);
         if ($rows === []) {
             throw new \RuntimeException('数据表不存在或无字段：' . $this->table);
         }
         $this->columns = $rows;
-
-        // 主键探测：优先自增主键，其次 Key=PRI
-        $autoInc = '';
-        $primary = '';
-        foreach ($rows as $row) {
-            $field = (string) $row['Field'];
-            if (str_contains(strtolower((string) ($row['Extra'] ?? '')), 'auto_increment') && $autoInc === '') {
-                $autoInc = $field;
-            }
-            if (strtoupper((string) ($row['Key'] ?? '')) === 'PRI' && $primary === '') {
-                $primary = $field;
-            }
-        }
-        $this->pk = $autoInc !== '' ? $autoInc : ($primary !== '' ? $primary : (string) ($rows[0]['Field'] ?? 'id'));
+        $this->pk      = TableSchemaService::primaryKey($rows);
 
         // 软删除自动判定
         $hasDeleteTime = in_array('delete_time', array_column($rows, 'Field'), true);
@@ -283,183 +307,195 @@ class Crud extends Command
         }
         $output->writeln('  主键：' . $this->pk . '    软删除：' . ($this->softDelete ? '是' : '否'));
 
-        $this->fields = [];
-        foreach ($rows as $row) {
-            $field = $this->analyzeField($row);
-            if ($field !== null) {
-                $this->fields[$field['name']] = $field;
-            }
-        }
+        $this->fields = TableSchemaService::analyze($rows, $this->pk);
         if ($this->fields === []) {
             throw new \RuntimeException('没有可生成的字段');
+        }
+
+        // 应用后台字段配置（控件、选项、搜索、校验、排序）
+        $this->applyFieldConfig();
+    }
+
+    /**
+     * 应用后台字段配置
+     * 支持：标题、控件类型、选项/字典、表单/列表显示、搜索方式、必填、唯一、排序
+     * @return void
+     */
+    protected function applyFieldConfig(): void
+    {
+        if ($this->fieldConfig === []) {
+            return;
+        }
+
+        foreach ($this->fields as &$field) {
+            $cfg = $this->fieldConfig[$field['name']] ?? null;
+            if (!is_array($cfg)) {
+                continue;
+            }
+
+            // 字段标题（覆盖数据库注释）
+            $title = trim((string) ($cfg['title'] ?? ''));
+            if ($title !== '') {
+                $field['comment'] = $title;
+            }
+
+            // 控件类型
+            $component = strtolower(trim((string) ($cfg['component'] ?? '')));
+            if (in_array($component, TableSchemaService::COMPONENTS, true)) {
+                $field['component'] = $component;
+            }
+
+            // 选项 / 字典
+            $optionText = trim((string) ($cfg['option_text'] ?? ''));
+            if ($optionText !== '') {
+                if (preg_match('/^dict\s*[：:]\s*([a-zA-Z0-9_]+)$/u', $optionText, $match) === 1) {
+                    $field['options'] = [];
+                    $field['dict']    = $match[1];
+                } else {
+                    $options = $this->parseOptionText($optionText);
+                    if ($options !== []) {
+                        $field['options'] = $options;
+                        $field['dict']    = '';
+                    }
+                }
+            } elseif (isset($cfg['options']) && is_array($cfg['options'])) {
+                $options = $this->normalizeOptions($cfg['options']);
+                if ($options !== []) {
+                    $field['options'] = $options;
+                    $field['dict']    = '';
+                }
+            }
+            if (array_key_exists('dict', $cfg)) {
+                $dict = trim((string) $cfg['dict']);
+                if ($dict === '' || preg_match('/^[a-zA-Z0-9_]+$/', $dict) === 1) {
+                    $field['dict'] = $dict;
+                }
+            }
+
+            // 选择类控件必须有可选项，否则回退为文本，避免生成空控件
+            if (in_array($field['component'], ['select', 'radio', 'checkbox'], true)
+                && $field['options'] === [] && $field['dict'] === '') {
+                $field['component'] = 'text';
+            }
+
+            // 显示与搜索
+            if (array_key_exists('form', $cfg)) {
+                $field['form'] = (int) $cfg['form'] === 1;
+            }
+            if (array_key_exists('list', $cfg)) {
+                $field['list'] = (int) $cfg['list'] === 1;
+            }
+            if (isset($cfg['search'])) {
+                $search = strtolower(trim((string) $cfg['search']));
+                if (in_array($search, ['none', 'like', 'equal', 'range'], true)) {
+                    $field['search'] = $search;
+                }
+            }
+            if ($field['component'] === 'checkbox' && $field['search'] === 'equal') {
+                // 多选字段存储为逗号分隔，精确匹配无法命中，统一关闭
+                $field['search'] = 'none';
+            }
+
+            // 校验规则
+            if (array_key_exists('require', $cfg)) {
+                $this->toggleRule($field, 'require', (int) $cfg['require'] === 1);
+            }
+            if (array_key_exists('unique', $cfg)) {
+                $field['unique'] = (int) $cfg['unique'] === 1;
+                $this->toggleRule($field, 'UNIQUE', $field['unique']);
+            }
+            $this->syncInRule($field);
+
+            // 排序
+            $field['sort'] = (int) ($cfg['sort'] ?? $field['sort']);
+        }
+        unset($field);
+
+        // 按配置顺序重排字段（表单与列表共用）
+        uasort($this->fields, static fn(array $a, array $b): int => ($a['sort'] ?? 0) <=> ($b['sort'] ?? 0));
+    }
+
+    /**
+     * 解析选项文本：1=启用,0=禁用（兼容 = : ：）
+     * @param string $text
+     * @return array<int,array{value:string,label:string}>
+     */
+    protected function parseOptionText(string $text): array
+    {
+        $items   = preg_split('/[,，;；]+/u', $text) ?: [];
+        $options = [];
+        foreach ($items as $item) {
+            $item = trim($item);
+            if ($item === '') {
+                continue;
+            }
+            if (preg_match('/^([0-9a-zA-Z_\-\.\+]+)\s*[=:：]\s*(.+)$/u', $item, $m) !== 1) {
+                return [];
+            }
+            $options[] = ['value' => $m[1], 'label' => trim($m[2])];
+        }
+
+        return $options;
+    }
+
+    /**
+     * 兼容前端数组形式的选项
+     * @param array $items
+     * @return array<int,array{value:string,label:string}>
+     */
+    protected function normalizeOptions(array $items): array
+    {
+        $options = [];
+        foreach ($items as $item) {
+            if (is_array($item)) {
+                $value = trim((string) ($item['value'] ?? ''));
+                $label = trim((string) ($item['label'] ?? ''));
+            } else {
+                $value = '';
+                $label = trim((string) $item);
+            }
+            if ($value === '' || $label === '') {
+                continue;
+            }
+            $options[] = ['value' => $value, 'label' => $label];
+        }
+
+        return $options;
+    }
+
+    /**
+     * 启用/关闭单条校验规则
+     * @param array  $field
+     * @param string $rule
+     * @param bool   $on
+     * @return void
+     */
+    protected function toggleRule(array &$field, string $rule, bool $on): void
+    {
+        $field['rules'] = array_values(array_filter(
+            $field['rules'],
+            static fn(string $item): bool => $item !== $rule
+        ));
+        if ($on) {
+            $field['rules'][] = $rule;
         }
     }
 
     /**
-     * 单字段分析：类型、组件、校验规则、搜索方式
-     * @param array $row
-     * @return array|null
+     * 选项变化后同步 in 校验规则
+     * 多选字段存储为逗号分隔字符串，不适用 in 规则
+     * @param array $field
+     * @return void
      */
-    protected function analyzeField(array $row): ?array
+    protected function syncInRule(array &$field): void
     {
-        $name    = (string) $row['Field'];
-        $dbType  = strtolower((string) $row['Type']);
-        $comment = trim((string) ($row['Comment'] ?? ''));
-        $nullable = strtoupper((string) ($row['Null'] ?? 'NO')) === 'YES';
-        $default  = $row['Default'] ?? null;
-        $extra   = strtolower((string) ($row['Extra'] ?? ''));
-        $key     = strtoupper((string) ($row['Key'] ?? ''));
-
-        if (preg_match('/^([a-z]+)/', $dbType, $match) !== 1) {
-            return null;
+        $field['rules'] = array_values(array_filter(
+            $field['rules'],
+            static fn(string $item): bool => !str_starts_with($item, 'in:')
+        ));
+        if ($field['options'] !== [] && $field['component'] !== 'checkbox') {
+            $field['rules'][] = 'in:' . implode(',', array_column($field['options'], 'value'));
         }
-        $base = $match[1];
-        $length = preg_match('/\(\s*(\d+)/', $dbType, $lm) === 1 ? (int) $lm[1] : 0;
-        $scale  = preg_match('/,\s*(\d+)/', $dbType, $sm) === 1 ? (int) $sm[1] : 0;
-        $unsigned = str_contains($dbType, 'unsigned');
-
-        $isPk   = $name === $this->pk;
-        $isTime = in_array($name, ['create_time', 'update_time', 'delete_time'], true);
-        $isIntTime = !$isTime
-            && in_array($base, ['int', 'bigint', 'mediumint', 'smallint'], true)
-            && preg_match('/(_time|_date|_at)$/', $name) === 1;
-
-        // 类型映射（模型 $type）
-        $cast = match (true) {
-            in_array($base, ['int', 'bigint', 'mediumint', 'smallint', 'tinyint'], true) => 'integer',
-            in_array($base, ['decimal', 'float', 'double'], true) => 'float',
-            $base === 'json' => 'json',
-            in_array($base, ['datetime', 'timestamp'], true) => 'datetime',
-            $base === 'date' => 'date',
-            default => 'string',
-        };
-
-        $options = $this->parseOptions($comment, $base);
-        $dict    = $this->parseDict($comment);
-
-        // 组件与校验规则
-        $component = 'text';
-        $rules     = [];
-
-        if (in_array($base, ['text', 'mediumtext', 'longtext', 'tinytext'], true) || $length > 255) {
-            $component = 'textarea';
-        }
-        if ($base === 'json') {
-            $component = 'json';
-        }
-        if ($isIntTime || in_array($base, ['datetime', 'timestamp', 'date', 'time'], true)) {
-            $component = match ($base) {
-                'date'  => 'date',
-                'time'  => 'time',
-                default => 'datetime',
-            };
-        }
-        if (in_array($base, ['int', 'bigint', 'mediumint', 'smallint', 'year'], true)) {
-            $component = $isIntTime ? 'datetime' : 'number';
-        }
-        if (in_array($base, ['decimal', 'float', 'double'], true)) {
-            $component = 'number';
-        }
-        if (($base === 'tinyint' && $length === 1) || $base === 'boolean') {
-            $component = 'switch';
-        }
-        if ($options !== []) {
-            $component = 'select';
-        }
-        if ($dict !== '') {
-            $component = 'select';
-        }
-        if ($comment !== '' && (str_contains($comment, '富文本') || str_contains($comment, '编辑器'))) {
-            $component = 'editor';
-        }
-        if (preg_match('/(images|album|gallery|pics)$/i', $name) === 1) {
-            $component = 'images';
-        } elseif (preg_match('/(image|avatar|thumb|logo|cover|pic)$/i', $name) === 1) {
-            $component = 'image';
-        } elseif (preg_match('/(file|attach|attachment|excel|doc)$/i', $name) === 1) {
-            $component = 'file';
-        }
-
-        // 验证规则
-        $needRequire = !$nullable && !$isPk && !$isTime && $default === null && !in_array($component, ['switch'], true);
-        if ($needRequire) {
-            $rules[] = 'require';
-        }
-        switch (true) {
-            case in_array($base, ['int', 'bigint', 'mediumint', 'smallint', 'year'], true):
-                $rules[] = 'integer';
-                if ($unsigned) {
-                    $rules[] = 'egt:0';
-                }
-                break;
-            case in_array($base, ['decimal', 'float', 'double'], true):
-                $rules[] = 'float';
-                if ($unsigned) {
-                    $rules[] = 'egt:0';
-                }
-                break;
-            case $base === 'boolean' || ($base === 'tinyint' && $length === 1):
-                $rules[] = 'in:0,1';
-                break;
-            case in_array($base, ['datetime', 'timestamp', 'date'], true) || $isIntTime:
-                $rules[] = 'date';
-                break;
-        }
-        if (in_array($component, ['text', 'textarea'], true) && $length > 0) {
-            $rules[] = 'max:' . $length;
-        }
-        if (preg_match('/邮箱|email/i', $comment . $name) === 1) {
-            $rules[] = 'email';
-        }
-        if (preg_match('/手机|mobile|phone/i', $comment . $name) === 1) {
-            $rules[] = 'mobile';
-        }
-        if ($options !== []) {
-            $values  = array_column($options, 'value');
-            $rules[] = 'in:' . implode(',', $values);
-        }
-        if ($key === 'UNI') {
-            $rules[] = 'UNIQUE';
-        }
-
-        // 搜索方式
-        $search = 'none';
-        if (!$isPk && in_array($component, ['text', 'textarea'], true) && mb_strlen($comment) <= 12) {
-            $search = 'like';
-        }
-        if (in_array($component, ['select', 'switch'], true) || ($base === 'enum')) {
-            $search = 'equal';
-        }
-        if ($isIntTime || in_array($base, ['datetime', 'timestamp', 'date'], true)) {
-            $search = 'range';
-        }
-        if ($this->isSensitive($name)) {
-            $search = 'none';
-        }
-
-        return [
-            'name'        => $name,
-            'comment'     => $comment !== '' ? $comment : $name,
-            'db_type'     => $base,
-            'length'      => $length,
-            'scale'       => $scale,
-            'unsigned'    => $unsigned,
-            'nullable'    => $nullable,
-            'default'     => $default,
-            'is_pk'       => $isPk,
-            'is_system'   => $isTime,
-            'is_int_time' => $isIntTime,
-            'unique'      => $key === 'UNI',
-            'cast'        => $cast,
-            'component'   => $component,
-            'options'     => $options,
-            'dict'        => $dict,
-            'rules'       => $rules,
-            'search'      => $search,
-            'form'        => !$isPk && !$isTime && !$this->isSensitive($name) && $name !== 'password',
-            'list'        => !$this->isSensitive($name),
-            'hide_form'   => $this->isSensitive($name),
-        ];
     }
 
     /**
@@ -469,51 +505,7 @@ class Crud extends Command
      */
     protected function isSensitive(string $name): bool
     {
-        return in_array(strtolower($name), ['password', 'passwd', 'salt', 'token', 'secret', 'access_token', 'refresh_token'], true);
-    }
-
-    /**
-     * 从注释解析枚举：状态：1正常,0禁用
-     * @param string $comment
-     * @param string $base
-     * @return array<int,array{value:string,label:string}>
-     */
-    protected function parseOptions(string $comment, string $base): array
-    {
-        if ($comment === '') {
-            return [];
-        }
-        // 长注释多为业务说明，仅短注释做枚举解析（enum 类型除外）
-        if (mb_strlen($comment) > 60 && $base !== 'enum') {
-            return [];
-        }
-        if (!preg_match('/[：:]\s*([^：:]+)$/u', $comment, $match)) {
-            return [];
-        }
-        $seg   = trim($match[1]);
-        $items = preg_split('/[,，；\/|\s]+/u', $seg) ?: [];
-        $opts  = [];
-        foreach ($items as $item) {
-            $item = trim($item);
-            if ($item === '' || preg_match('/^([0-9a-zA-Z_\-\.\+]+)\s*(.+)$/u', $item, $m) !== 1) {
-                return [];
-            }
-            $opts[] = ['value' => $m[1], 'label' => trim($m[2])];
-        }
-        return count($opts) >= 2 ? $opts : [];
-    }
-
-    /**
-     * 从注释解析字典绑定：字典:status 或 dict:status
-     * @param string $comment
-     * @return string
-     */
-    protected function parseDict(string $comment): string
-    {
-        if ($comment !== '' && preg_match('/(?:字典|dict)\s*[：:]\s*([a-zA-Z0-9_]+)/u', $comment, $match) === 1) {
-            return $match[1];
-        }
-        return '';
+        return TableSchemaService::isSensitive($name);
     }
 
     /**
@@ -592,7 +584,7 @@ class Crud extends Command
     {
         $list = [];
         foreach ($this->formFields() as $field) {
-            if (in_array($field['component'], ['text', 'textarea', 'number', 'select', 'switch', 'date', 'datetime'], true)) {
+            if (in_array($field['component'], ['text', 'textarea', 'number', 'select', 'switch', 'date', 'datetime', 'radio', 'checkbox'], true)) {
                 $list[] = $field['name'];
             }
         }
@@ -1156,7 +1148,13 @@ PHP;
         $lines = [];
         foreach ($this->fields as $field) {
             $name = $field['name'];
-            if ($field['is_int_time']) {
+            if ($field['component'] === 'checkbox' && $field['options'] !== []) {
+                $map = [];
+                foreach ($field['options'] as $opt) {
+                    $map[] = "'" . $opt['value'] . "' => '" . $this->escape($opt['label']) . "'";
+                }
+                $lines[] = "            \$row['" . $name . "'] = implode(',', array_map(static fn (\$v) => [" . implode(', ', $map) . "][\$v] ?? \$v, array_filter(explode(',', (string) \$row['" . $name . "']), static fn (\$v) => \$v !== '')));";
+            } elseif ($field['is_int_time']) {
                 $lines[] = "            \$row['" . $name . "'] = empty(\$row['" . $name . "']) ? '' : date('Y-m-d H:i:s', (int) \$row['" . $name . "']);";
             } elseif ($field['options'] !== []) {
                 $map = [];
@@ -1657,7 +1655,7 @@ PHP;
      */
     protected function ruleMessage(string $key, string $title, array $field): string
     {
-        $choose = in_array($field['component'], ['select', 'switch', 'image', 'images', 'file', 'datetime', 'date'], true);
+        $choose = in_array($field['component'], ['select', 'switch', 'radio', 'checkbox', 'image', 'images', 'file', 'datetime', 'date'], true);
 
         return match ($key) {
             'require'   => ($choose ? '请选择' : '请输入') . $title,
@@ -1951,6 +1949,8 @@ HTML;
             'number' => '                <input type="number" name="' . $name . '" class="layui-input" placeholder="请输入' . $label . '"' . ($field['scale'] > 0 ? ' step="0.01"' : ' step="1"') . $this->valueAttr($isEdit, $name) . $attr . ' autocomplete="off">',
             'switch' => '                <input type="hidden" name="' . $name . '" value="0">' . "\n" . $this->switchHtml($field, $isEdit),
             'select' => $this->selectHtml($field, $isEdit),
+            'radio' => $this->radioHtml($field, $isEdit),
+            'checkbox' => $this->checkboxHtml($field, $isEdit),
             'datetime' => $this->dateHtml($name, $label, 'datetime', $isEdit, $attr),
             'date' => $this->dateHtml($name, $label, 'date', $isEdit, $attr),
             'time' => $this->dateHtml($name, $label, 'time', $isEdit, $attr),
@@ -1997,15 +1997,17 @@ HTML;
     protected function ruleAttr(array $field): string
     {
         $verify = [];
+        $isDatePicker = in_array($field['component'], ['date', 'datetime', 'time'], true);
         foreach ($field['rules'] as $rule) {
             $key = explode(':', $rule, 2)[0];
             $js  = match ($key) {
                 'require' => 'required',
                 'email'   => 'email',
                 'mobile'  => 'phone',
-                'integer' => 'integer',
+                'integer' => $isDatePicker ? '' : 'integer',
                 'float'   => 'number',
-                'date'    => 'date',
+                // 日期控件由 laydate 保证格式，datetime 带时间部分不能套用 layui 的 date 规则
+                'date'    => $isDatePicker ? '' : 'date',
                 default   => '',
             };
             if ($js !== '' && !in_array($js, $verify, true)) {
@@ -2072,6 +2074,64 @@ HTML;
     }
 
     /**
+     * radio 控件（选项来自字段配置或注释）
+     * @param array $field
+     * @param bool  $isEdit
+     * @return string
+     */
+    protected function radioHtml(array $field, bool $isEdit): string
+    {
+        $name  = $field['name'];
+        $attr  = $this->ruleAttr($field);
+        $items = [];
+        foreach ($field['options'] as $index => $opt) {
+            $value = $this->escape($opt['value']);
+            $label = $this->escape($opt['label']);
+            $check = '';
+            if ($isEdit) {
+                $check = ' {if condition="isset($row[\'' . $name . '\']) && (string) $row[\'' . $name . '\'] === \'' . $value . '\'"}checked{/if}';
+            } elseif ((string) ($field['default'] ?? '') === (string) $opt['value']) {
+                $check = ' checked';
+            }
+            $items[] = '<input type="radio" name="' . $name . '" value="' . $value . '" title="' . $label . '"'
+                . ($index === 0 ? $attr : '') . $check . '>';
+        }
+
+        return '                <div class="fa-radio-group">' . implode('', $items) . '</div>';
+    }
+
+    /**
+     * checkbox 多选控件（存逗号分隔字符串，提交前由页面脚本合并）
+     * @param array $field
+     * @param bool  $isEdit
+     * @return string
+     */
+    protected function checkboxHtml(array $field, bool $isEdit): string
+    {
+        $name  = $field['name'];
+        $attr  = $this->ruleAttr($field);
+        $items = [];
+        $defaults = array_filter(
+            explode(',', (string) ($field['default'] ?? '')),
+            static fn(string $value): bool => $value !== ''
+        );
+        foreach ($field['options'] as $index => $opt) {
+            $value = $this->escape($opt['value']);
+            $label = $this->escape($opt['label']);
+            $check = '';
+            if ($isEdit) {
+                $check = ' {if condition="in_array(\'' . $value . '\', explode(\',\', (string) ($row[\'' . $name . '\'] ?? \'\')), true)"}checked{/if}';
+            } elseif (in_array((string) $opt['value'], $defaults, true)) {
+                $check = ' checked';
+            }
+            $items[] = '<input type="checkbox" name="' . $name . '" value="' . $value . '" title="' . $label . '" lay-skin="primary"'
+                . ($index === 0 ? $attr : '') . $check . '>';
+        }
+
+        return '                <div class="fa-checkbox-group">' . implode('', $items) . '</div>';
+    }
+
+    /**
      * 日期时间控件
      * @param string $name
      * @param string $label
@@ -2082,10 +2142,21 @@ HTML;
      */
     protected function dateHtml(string $name, string $label, string $type, bool $isEdit, string $attr): string
     {
+        // int 时间戳字段编辑时转为可读时间，空值不输出 value 属性
+        $value = '';
+        if ($isEdit) {
+            if ($this->fields[$name]['is_int_time']) {
+                $format = $type === 'date' ? 'Y-m-d' : ($type === 'time' ? 'H:i:s' : 'Y-m-d H:i:s');
+                $value = ' {if condition="!empty($row[\'' . $name . '\'])"}value="{$row.' . $name . '|date=\'' . $format . '\'}"{/if}';
+            } else {
+                $value = $this->valueAttr(true, $name);
+            }
+        }
+
         return '                <input type="text" name="' . $name . '" id="date-' . $name . '" class="layui-input"'
             . ' placeholder="请选择' . $label . '" readonly autocomplete="off"'
             . ' data-laydate="' . ($this->fields[$name]['is_int_time'] ? 'datetime' : $type) . '"'
-            . $this->valueAttr($isEdit, $name) . $attr . '>';
+            . $value . $attr . '>';
     }
 
     /**
@@ -2195,7 +2266,36 @@ HTML;
             '__PK__'      => $this->pk,
             '__COLS__'    => $this->jsColsCode(),
             '__OPTIONS__' => $this->jsTableOptionsCode(),
+            '__BEFORE__'  => $this->jsBeforeCode(),
         ]);
+    }
+
+    /**
+     * 表单提交前钩子（多选字段数组合并为逗号分隔字符串）
+     * @return string
+     */
+    protected function jsBeforeCode(): string
+    {
+        $names = [];
+        foreach ($this->formFields() as $field) {
+            if ($field['component'] === 'checkbox') {
+                $names[] = $field['name'];
+            }
+        }
+        if ($names === []) {
+            return '';
+        }
+
+        return "            before: function (field) {\n"
+            . "                ['" . implode("', '", $names) . "'].forEach(function (name) {\n"
+            . "                    if (Array.isArray(field[name])) {\n"
+            . "                        field[name] = field[name].join(',');\n"
+            . "                    } else if (field[name] === undefined || field[name] === null) {\n"
+            . "                        field[name] = '';\n"
+            . "                    }\n"
+            . "                });\n"
+            . "                return true;\n"
+            . "            },";
     }
 
     /**
@@ -2224,6 +2324,7 @@ define(['FA'], function (FA) {
         FA.form.submit({
             elem: '#fa-form',
             url: BASE + '/' + action,
+__BEFORE__
             onSuccess: function () {
                 FA.modal.success();
             }
@@ -2308,7 +2409,7 @@ JS;
                 } else {
                     $atts[] = "options: {1: '启用', 0: '禁用'}, tag: true";
                 }
-            } elseif ($field['component'] === 'select') {
+            } elseif (in_array($field['component'], ['select', 'radio'], true)) {
                 $atts[] = 'width: 120';
                 if ($field['dict'] !== '') {
                     $atts[] = "dict: '" . $this->jsEscape($field['dict']) . "', tag: true";
@@ -2318,6 +2419,16 @@ JS;
                         $pairs[] = "'" . $this->jsEscape($opt['value']) . "': '" . $this->jsEscape($opt['label']) . "'";
                     }
                     $atts[] = 'options: {' . implode(', ', $pairs) . '}, tag: true';
+                }
+            } elseif ($field['component'] === 'checkbox') {
+                $atts[] = 'minWidth: 160';
+                if ($field['options'] !== []) {
+                    $map = [];
+                    foreach ($field['options'] as $opt) {
+                        $map[(string) $opt['value']] = $opt['label'];
+                    }
+                    $mapJs = (string) json_encode($map, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_FORCE_OBJECT);
+                    $atts[] = "templet: function (d) { var map = " . $mapJs . "; var values = String(d." . $name . " == null ? '' : d." . $name . ").split(','); var out = []; values.forEach(function (v) { if (v !== '' && map[v] !== undefined) { out.push('<span class=\"layui-badge layui-bg-blue\">' + map[v] + '</span>'); } }); return out.join(' ') || '<span class=\"layui-word-aux\">-</span>'; }";
                 }
             } elseif (in_array($field['component'], ['datetime', 'date', 'time'], true)) {
                 $atts[] = 'width: ' . ($field['component'] === 'time' ? 100 : 170);

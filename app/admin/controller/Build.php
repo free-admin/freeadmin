@@ -12,6 +12,7 @@ use app\common\attribute\AuthNode;
 use app\common\base\BaseAdminController;
 use app\common\exception\ApiException;
 use app\common\service\GeneratedAppService;
+use app\common\service\TableSchemaService;
 use think\facade\Db;
 use think\Response;
 
@@ -95,7 +96,7 @@ class Build extends BaseAdminController
             return $this->error('请求方式错误');
         }
 
-        $data  = $this->only(['app', 'table', 'controller', 'module', 'title', 'api', 'soft', 'page', 'export', 'import', 'batch', 'inline', 'tab', 'force']);
+        $data  = $this->only(['app', 'table', 'controller', 'module', 'title', 'api', 'soft', 'page', 'export', 'import', 'batch', 'inline', 'tab', 'force', 'fields']);
         $table = strtolower(trim((string) ($data['table'] ?? '')));
         if ($table === '' || preg_match('/^[a-z][a-z0-9_]*$/', $table) !== 1) {
             return $this->error('请选择合法的数据表');
@@ -128,6 +129,43 @@ class Build extends BaseAdminController
             $params[] = '--soft=' . ((string) $data['soft'] === '1' ? '1' : '0');
         }
 
+        // 字段配置（后台字段配置界面提交的 JSON，按字段名逐项覆盖默认推断）
+        $fieldConfig = [];
+        $fieldsJson  = trim((string) ($data['fields'] ?? ''));
+        if ($fieldsJson !== '') {
+            if (strlen($fieldsJson) > 262144) {
+                return $this->error('字段配置内容过大');
+            }
+            $decoded = json_decode($fieldsJson, true);
+            if (!is_array($decoded)) {
+                return $this->error('字段配置格式错误');
+            }
+            foreach ($decoded as $item) {
+                if (!is_array($item)) {
+                    continue;
+                }
+                $name = trim((string) ($item['name'] ?? ''));
+                if ($name === '' || preg_match('/^[A-Za-z0-9_]+$/', $name) !== 1) {
+                    continue;
+                }
+                $fieldConfig[] = [
+                    'name'        => $name,
+                    'title'       => mb_substr(trim((string) ($item['title'] ?? '')), 0, 50),
+                    'component'   => trim((string) ($item['component'] ?? '')),
+                    'option_text' => mb_substr(trim((string) ($item['option_text'] ?? '')), 0, 1000),
+                    'form'        => (int) ($item['form'] ?? 0) === 1 ? 1 : 0,
+                    'list'        => (int) ($item['list'] ?? 0) === 1 ? 1 : 0,
+                    'search'      => trim((string) ($item['search'] ?? 'none')),
+                    'require'     => (int) ($item['require'] ?? 0) === 1 ? 1 : 0,
+                    'unique'      => (int) ($item['unique'] ?? 0) === 1 ? 1 : 0,
+                    'sort'        => (int) ($item['sort'] ?? 0),
+                ];
+            }
+            if ($fieldConfig !== []) {
+                $params[] = '--fields=' . json_encode($fieldConfig, JSON_UNESCAPED_UNICODE);
+            }
+        }
+
         try {
             $output = $this->app->console->call('freeadmin:build', $params, 'buffer');
             $text   = (string) $output->fetch();
@@ -140,6 +178,15 @@ class Build extends BaseAdminController
         $plain  = trim((string) preg_replace('/\x1b\[[0-9;]*m/', '', strip_tags($text)));
         if ($failed) {
             return $this->error($plain !== '' ? $plain : '生成失败，请查看服务器日志');
+        }
+
+        // 保存字段配置，下次打开生成弹窗时自动回填
+        if ($fieldConfig !== []) {
+            $prefix     = $this->tablePrefix();
+            $tableShort = ($prefix !== '' && str_starts_with($table, $prefix)) ? substr($table, strlen($prefix)) : $table;
+            $ctrl       = trim((string) ($data['controller'] ?? ''));
+            $ctrl       = $ctrl !== '' ? $ctrl : $this->studly($tableShort);
+            $this->saveFieldConfig($app, $ctrl, $table, $fieldConfig);
         }
 
         return $this->success(['output' => $plain], '生成完成');
@@ -156,6 +203,60 @@ class Build extends BaseAdminController
             'list'     => GeneratedAppService::all(),
             'builtin'  => GeneratedAppService::BUILTIN,
             'is_super' => $this->isSuper() ? 1 : 0,
+        ]);
+    }
+
+    /**
+     * 数据表字段配置（生成前读取字段与默认控件，并回填上次配置）
+     * @return Response
+     */
+    #[AuthNode(title: '数据表字段', module: '系统管理')]
+    public function fields(): Response
+    {
+        $table = strtolower(trim((string) $this->request->param('table', '')));
+        if ($table === '' || preg_match('/^[a-z][a-z0-9_]*$/', $table) !== 1) {
+            return $this->error('请选择合法的数据表');
+        }
+        $prefix = $this->tablePrefix();
+        if ($prefix !== '' && !str_starts_with($table, $prefix)) {
+            $table = $prefix . $table;
+        }
+
+        $rows = TableSchemaService::columns($table);
+        if ($rows === []) {
+            return $this->error('数据表不存在：' . $table);
+        }
+        $pk     = TableSchemaService::primaryKey($rows);
+        $fields = TableSchemaService::config(TableSchemaService::analyze($rows, $pk));
+
+        // 同一应用与控制器保存过的配置优先回填
+        $app        = strtolower(trim((string) $this->request->param('app', 'admin'))) ?: 'admin';
+        $controller = trim((string) $this->request->param('controller', ''));
+        if ($controller === '' || preg_match('/^[A-Z][A-Za-z0-9]*$/', $controller) !== 1) {
+            $short      = ($prefix !== '' && str_starts_with($table, $prefix)) ? substr($table, strlen($prefix)) : $table;
+            $controller = $this->studly($short);
+        }
+        $saved = $this->loadFieldConfig($app, $controller);
+        if ($saved !== []) {
+            foreach ($fields as &$field) {
+                $cfg = $saved[$field['name']] ?? null;
+                if (!is_array($cfg)) {
+                    continue;
+                }
+                foreach (['title', 'component', 'form', 'list', 'search', 'require', 'unique', 'options', 'dict', 'option_text', 'sort'] as $key) {
+                    if (array_key_exists($key, $cfg)) {
+                        $field[$key] = $cfg[$key];
+                    }
+                }
+            }
+            unset($field);
+            usort($fields, static fn(array $a, array $b): int => ($a['sort'] ?? 0) <=> ($b['sort'] ?? 0));
+        }
+
+        return $this->success([
+            'table'  => $table,
+            'pk'     => $pk,
+            'fields' => $fields,
         ]);
     }
 
@@ -279,6 +380,76 @@ class Build extends BaseAdminController
     protected function controllerFile(string $controller): string
     {
         return root_path('app') . 'admin' . DIRECTORY_SEPARATOR . 'controller' . DIRECTORY_SEPARATOR . $controller . '.php';
+    }
+
+    /**
+     * 读取已保存的字段配置（字段名 => 配置）
+     * @param string $app
+     * @param string $controller
+     * @return array<string,array>
+     */
+    protected function loadFieldConfig(string $app, string $controller): array
+    {
+        $file = $this->fieldConfigFile($app, $controller);
+        if ($file === '' || !is_file($file)) {
+            return [];
+        }
+        $data = json_decode((string) @file_get_contents($file), true);
+        if (!is_array($data) || !isset($data['fields']) || !is_array($data['fields'])) {
+            return [];
+        }
+        $rows = [];
+        foreach ($data['fields'] as $row) {
+            if (is_array($row) && isset($row['name'])) {
+                $rows[(string) $row['name']] = $row;
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * 保存字段配置（runtime 目录，不进入版本库）
+     * @param string $app
+     * @param string $controller
+     * @param string $table
+     * @param array  $fields
+     * @return void
+     */
+    protected function saveFieldConfig(string $app, string $controller, string $table, array $fields): void
+    {
+        $file = $this->fieldConfigFile($app, $controller);
+        if ($file === '') {
+            return;
+        }
+        $dir = dirname($file);
+        if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+            return;
+        }
+        $data = [
+            'table'      => $table,
+            'app'        => $app,
+            'controller' => $controller,
+            'updated_at' => date('Y-m-d H:i:s'),
+            'fields'     => $fields,
+        ];
+        @file_put_contents($file, json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) . PHP_EOL);
+    }
+
+    /**
+     * 字段配置文件路径（非法应用/控制器返回空串）
+     * @param string $app
+     * @param string $controller
+     * @return string
+     */
+    protected function fieldConfigFile(string $app, string $controller): string
+    {
+        if (preg_match('/^[a-z][a-z0-9_]*$/', $app) !== 1 || preg_match('/^[A-Z][A-Za-z0-9]*$/', $controller) !== 1) {
+            return '';
+        }
+
+        return root_path() . 'runtime' . DIRECTORY_SEPARATOR . 'build' . DIRECTORY_SEPARATOR
+            . $app . DIRECTORY_SEPARATOR . $controller . '.json';
     }
 
     /**

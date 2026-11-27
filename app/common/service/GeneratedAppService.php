@@ -286,6 +286,13 @@ class GeneratedAppService
             }
         }
 
+        // 代码生成保存的字段配置（runtime/build/{应用}）
+        $buildDir = root_path() . 'runtime' . DIRECTORY_SEPARATOR . 'build' . DIRECTORY_SEPARATOR . $name;
+        if (is_dir($buildDir) && !is_link($buildDir)) {
+            self::assertChildPath($buildDir, root_path() . 'runtime' . DIRECTORY_SEPARATOR . 'build');
+            self::removeDirectory($buildDir);
+        }
+
         // 复查是否仍有未清理的生成物，提醒调用方人工处理
         foreach (array_merge($api['controllers'], $api['validates']) as $file) {
             if (is_file($file)) {
