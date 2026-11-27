@@ -18,6 +18,9 @@ define(['FA', 'fa.table', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
 
     var base = '/' + FA.config.app + '/region';
 
+    /** 树形表格展开状态 */
+    var expanded = false;
+
     function renderList() {
         FA.table.tool('addChild', {
             text: '下级',
@@ -34,12 +37,12 @@ define(['FA', 'fa.table', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
             title: '区域',
             pk: 'id',
             titleField: 'name',
+            page: false,
+            tree: {},
             cols: [
-                {field: 'id', title: 'ID', width: 80},
-                {field: 'name', title: '区域名称', minWidth: 180},
-                {field: 'code', title: '行政区划编码', width: 140},
+                {field: 'name', title: '区域名称', minWidth: 260},
+                {field: 'code', title: '行政区划编码', width: 150},
                 {field: 'level_text', title: '层级', width: 90, align: 'center'},
-                {field: 'pid_name', title: '上级区域', width: 150},
                 {field: 'sort', title: '排序', width: 80, align: 'center'},
                 {field: 'status', title: '状态', width: 90, options: {1: '启用', 0: '禁用'}, tag: true,
                     colors: {1: 'layui-bg-green', 0: 'layui-bg-gray'}},
@@ -59,6 +62,10 @@ define(['FA', 'fa.table', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
                             });
                         });
                     });
+                },
+                expand: function () {
+                    expanded = !expanded;
+                    FA.table.expandAll(expanded);
                 }
             }
         });

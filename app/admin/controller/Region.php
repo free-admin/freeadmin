@@ -42,7 +42,7 @@ class Region extends BaseAdminController
     }
 
     /**
-     * 区域列表
+     * 区域列表（树形表格，一次返回全部）
      * @return Response
      */
     #[AuthNode(title: '区域数据', module: '系统管理', menu: true)]
@@ -51,10 +51,8 @@ class Region extends BaseAdminController
         if (!$this->request->isAjax()) {
             return $this->page('region/index', ['page_title' => '区域数据']);
         }
-        [$page, $limit] = $this->pageParam();
         $params = $this->only(self::FILTER_FIELDS);
-        $count  = $this->buildQuery($params)->count();
-        $list   = $this->buildQuery($params)->order('level asc,sort desc,id asc')->page($page, $limit)->select()->toArray();
+        $list   = $this->withAncestors($this->buildQuery($params)->select()->toArray());
 
         $names = RegionModel::column('name', 'id');
         foreach ($list as &$row) {
@@ -64,7 +62,53 @@ class Region extends BaseAdminController
         }
         unset($row);
 
-        return $this->table($list, $count);
+        return $this->table($list, count($list));
+    }
+
+    /**
+     * 筛选结果补齐祖先节点并按树序排序，保证树形表格父子关系完整
+     * 关键词/层级筛选命中子级时，一并返回其省、市父级
+     * @param array $rows
+     * @return array
+     */
+    protected function withAncestors(array $rows): array
+    {
+        if ($rows === []) {
+            return [];
+        }
+
+        $selected = [];
+        foreach ($rows as $row) {
+            $selected[(int) $row['id']] = $row;
+        }
+
+        // 一次取全表 pid 映射，逐级向上补齐缺失的父级（区县 → 市 → 省）
+        $parentMap = RegionModel::column('pid', 'id');
+        $cursor    = array_keys($selected);
+        while ($cursor !== []) {
+            $missing = [];
+            foreach ($cursor as $id) {
+                $pid = (int) ($parentMap[$id] ?? 0);
+                if ($pid > 0 && !isset($selected[$pid]) && !isset($missing[$pid])) {
+                    $missing[$pid] = $pid;
+                }
+            }
+            if ($missing === []) {
+                break;
+            }
+            foreach (RegionModel::whereIn('id', array_values($missing))->select()->toArray() as $row) {
+                $selected[(int) $row['id']] = $row;
+            }
+            $cursor = array_values($missing);
+        }
+
+        $list = array_values($selected);
+        usort($list, static function (array $a, array $b): int {
+            return [(int) $a['level'], (int) $a['sort'], (int) $a['id']]
+                <=> [(int) $b['level'], (int) $b['sort'], (int) $b['id']];
+        });
+
+        return $list;
     }
 
     /**

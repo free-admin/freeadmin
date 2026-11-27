@@ -32,7 +32,7 @@ class RegionService
     {
         return Region::where('pid', '=', $pid)
             ->where('status', '=', 1)
-            ->order('sort desc,id asc')
+            ->order('sort asc,id asc')
             ->field('id,pid,name,code,level')
             ->select()
             ->toArray();
@@ -45,7 +45,7 @@ class RegionService
      */
     public static function parentOptions(int $excludeId = 0): array
     {
-        $rows = Region::where('level', '<=', 2)->order('sort desc,id asc')->select()->toArray();
+        $rows = Region::where('level', '<=', 2)->order('sort asc,id asc')->select()->toArray();
         if ($excludeId > 0) {
             $remove = Tree::childrenIds($rows, $excludeId);
             $rows   = array_values(array_filter($rows, fn($r) => !in_array((int) $r['id'], $remove, true)));
@@ -100,12 +100,18 @@ class RegionService
             $level = (int) $parent['level'] + 1;
         }
 
+        $sort = max(0, (int) ($data['sort'] ?? 0));
+        // 新增且未指定排序时排到同级末尾（列表按 sort 升序）
+        if ($id === 0 && $sort === 0) {
+            $sort = (int) Region::where('pid', '=', $pid)->max('sort') + 10;
+        }
+
         $payload = [
             'pid'    => $pid,
             'name'   => $name,
             'code'   => $code,
             'level'  => $level,
-            'sort'   => max(0, (int) ($data['sort'] ?? 0)),
+            'sort'   => $sort,
             'status' => (int) ($data['status'] ?? 1) === 1 ? 1 : 0,
         ];
 

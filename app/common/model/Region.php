@@ -46,6 +46,6 @@ class Region extends BaseModel
      */
     public function children(): \think\model\relation\HasMany
     {
-        return $this->hasMany(self::class, 'pid')->order('sort desc,id asc');
+        return $this->hasMany(self::class, 'pid')->order('sort asc,id asc');
     }
 }
