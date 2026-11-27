@@ -465,9 +465,19 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form', 'fa.dict'], function (FA) {
         if (!inst) {
             return;
         }
+        // 树表格在 layui 2.11 中是独立模块 treeTable，必须走它的 reload，
+        // 否则请求虽发出但树结构/展开状态不会重建（表现为搜索后列表没变化）
+        var treeApi = (inst.opts && inst.opts.tree && FA.layui.treeTable) ? FA.layui.treeTable : null;
+        var reload = function (config) {
+            if (treeApi) {
+                treeApi.reload(inst.id, config);
+            } else {
+                FA.layui.table.reload(inst.id, config);
+            }
+        };
         if (params && !params.where && (params.page || params.cols || params.url)) {
             // 直接透传 layui 原生参数
-            FA.layui.table.reload(inst.id, params);
+            reload(params);
             return;
         }
         var where = table.where();
@@ -477,10 +487,12 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form', 'fa.dict'], function (FA) {
             where = FA.util.extend(where, params);
         }
         inst.sortWhere = where.field ? {field: where.field, order: where.order} : inst.sortWhere;
-        FA.layui.table.reload(inst.id, {
-            where: where,
-            page: {curr: curr || (params && params.curr) || 1}
-        });
+        var config = {where: where};
+        // 树表通常不分页（page:false），回传 page 会让分页条重新出现
+        if (!(inst.opts && inst.opts.page === false)) {
+            config.page = {curr: curr || (params && params.curr) || 1};
+        }
+        reload(config);
     };
 
     /**
@@ -684,7 +696,8 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form', 'fa.dict'], function (FA) {
             searchWhere: {},
             sortWhere: {},
             rows: [],
-            curr: 1
+            curr: 1,
+            pendingExpand: false
         };
 
         var dialog = inDialogFrame();
@@ -729,6 +742,13 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form', 'fa.dict'], function (FA) {
             done: function (res, curr, count) {
                 inst.curr = curr || 1;
                 inst.rows = (res && res.data) ? res.data : [];
+                // 搜索命中后自动展开树表：否则结果折叠在父级下，看起来像没搜到
+                if (inst.pendingExpand) {
+                    inst.pendingExpand = false;
+                    if (opts.tree && FA.layui.treeTable && typeof FA.layui.treeTable.expandAll === 'function') {
+                        FA.layui.treeTable.expandAll(opts.id, true);
+                    }
+                }
                 bindScope();
                 FA.auth.apply(viewEl());
                 if (opts.done) {
@@ -1149,10 +1169,27 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form', 'fa.dict'], function (FA) {
         if (!opts.searchForm) {
             return;
         }
+        var $ = jq();
+        var $form = $(opts.searchForm);
         FA.form.onSearch(opts.searchForm, function (field) {
             inst.searchWhere = field || {};
-            FA.layui.table.reload(opts.id, {where: table.where(), page: {curr: 1}});
+            // 树表带条件查询后自动展开，命中的下级节点才能直接看到
+            inst.pendingExpand = !!(opts.tree && field && Object.keys(field).length);
+            table.reload(null, 1);
         });
+        // 重置按钮：表单恢复默认值后按空条件重新查询（原生 reset 不会刷新列表）
+        if ($form.length) {
+            $form.off('reset.faTable').on('reset.faTable', function () {
+                window.setTimeout(function () {
+                    if (FA.layui.form && typeof FA.layui.form.render === 'function') {
+                        FA.layui.form.render(null, $form.attr('lay-filter'));
+                    }
+                    inst.searchWhere = {};
+                    inst.pendingExpand = false;
+                    table.reload(null, 1);
+                }, 0);
+            });
+        }
     }
 
     /**

@@ -64,7 +64,9 @@ define(['FA', 'fa.table', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
                     });
                 },
                 expand: function () {
-                    expanded = !expanded;
+                    // 搜索后会自动展开，这里按 DOM 实际状态判断：存在折叠节点就全部展开，否则全部收起
+                    var hasCollapsed = FA.$('.layui-table-view .layui-table-tree-flexIcon .layui-icon-triangle-r').length > 0;
+                    expanded = hasCollapsed;
                     FA.table.expandAll(expanded);
                 }
             }

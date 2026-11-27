@@ -2320,34 +2320,168 @@ body .layui-nav-bar {
     border-radius: 12px;
 }
 
+/* ---------------- 分页条：页码 / 每页条数 / 跳页 ---------------- */
 .layui-table-page {
-    padding: 12px 16px;
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 10px 16px;
     border-top: 1px solid #f1f4fa;
     background: #fff;
 }
 
 .layui-table-page .layui-laypage {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
     margin: 0;
+    font-size: 13px;
+    color: #5b6880;
+}
+
+/* 统一子项间距，覆盖 layui 自带的首尾拼接与负边距 */
+.layui-laypage > a,
+.layui-laypage > span,
+.layui-laypage > input,
+.layui-laypage > select,
+.layui-laypage > button {
+    margin: 0 0 0 6px !important;
+    flex: 0 0 auto;
+}
+
+.layui-laypage > :first-child {
+    margin-left: 0 !important;
 }
 
 .layui-laypage a,
 .layui-laypage span {
-    height: 32px;
-    line-height: 32px;
     min-width: 32px;
-    margin-right: 4px;
+    height: 32px;
+    line-height: 30px;
+    padding: 0 9px;
+    border: 1px solid #e3e9f4;
     border-radius: 8px;
+    background: #fff;
+    color: #5b6880;
     font-size: 13px;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.layui-laypage a:hover {
+    border-color: var(--fa-primary, #2f6bff);
+    color: var(--fa-primary, #2f6bff);
+}
+
+.layui-laypage .layui-laypage-curr {
+    border-color: transparent;
+    background: transparent;
 }
 
 .layui-laypage .layui-laypage-curr .layui-laypage-em {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
     border-radius: 8px;
+    background: linear-gradient(135deg, var(--fa-primary, #2f6bff), var(--fa-primary-2, #5b8cff));
 }
 
-.layui-laypage input,
+.layui-laypage .layui-laypage-curr em {
+    color: #fff;
+    font-weight: 500;
+}
+
+.layui-laypage .layui-laypage-count,
+.layui-laypage .layui-laypage-limits,
+.layui-laypage .layui-laypage-refresh,
+.layui-laypage .layui-laypage-skip {
+    margin-left: 12px !important;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #7a8499;
+    font-size: 13px;
+}
+
+.layui-laypage .layui-laypage-limits,
+.layui-laypage .layui-laypage-skip {
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    line-height: 32px;
+}
+
+/* 每页条数：原生下拉自绘箭头，与输入框风格统一 */
 .layui-laypage select {
     height: 32px;
+    line-height: 30px;
+    padding: 0 28px 0 10px;
+    border: 1px solid #e3e9f4;
     border-radius: 8px;
+    background-color: #fff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23818c9f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 9px center;
+    background-size: 10px 6px;
+    color: #33405a;
+    font-size: 13px;
+    cursor: pointer;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+}
+
+.layui-laypage select:hover {
+    border-color: #bccbe3;
+}
+
+.layui-laypage input {
+    width: 46px;
+    height: 32px;
+    line-height: 30px;
+    margin: 0 6px !important;
+    padding: 0 4px;
+    border: 1px solid #e3e9f4;
+    border-radius: 8px;
+    background: #fff;
+    color: #33405a;
+    font-size: 13px;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.layui-laypage input:focus,
+.layui-laypage select:focus {
+    border-color: var(--fa-primary, #2f6bff) !important;
+    box-shadow: 0 0 0 3px var(--fa-primary-soft, rgba(47, 107, 255, .1));
+    outline: none;
+}
+
+.layui-laypage button {
+    height: 32px;
+    line-height: 32px;
+    margin-left: 6px !important;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--fa-primary, #2f6bff), var(--fa-primary-2, #5b8cff));
+    color: #fff;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.layui-laypage button:hover {
+    opacity: .9;
+}
+
+.layui-laypage .layui-disabled {
+    background: #f7f9fc;
+    border-color: #eef2f8;
+    color: #b6c0d2;
+    cursor: not-allowed;
 }
 
 /* 空数据提示 */
@@ -2786,12 +2920,37 @@ body.fa-theme-dark .layui-laypage a:hover {
     color: var(--fa-primary);
 }
 
+body.fa-theme-dark .layui-laypage .layui-laypage-curr {
+    border-color: transparent;
+    background: transparent;
+}
+
+body.fa-theme-dark .layui-laypage .layui-laypage-curr .layui-laypage-em {
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--fa-primary), var(--fa-primary-2));
+}
+
 body.fa-theme-dark .layui-laypage .layui-laypage-curr em {
     color: #fff;
 }
 
+body.fa-theme-dark .layui-laypage .layui-laypage-count,
+body.fa-theme-dark .layui-laypage .layui-laypage-limits,
 body.fa-theme-dark .layui-laypage .layui-laypage-skip {
     color: var(--fa-text-sub);
+}
+
+body.fa-theme-dark .layui-laypage select,
+body.fa-theme-dark .layui-laypage input {
+    color: var(--fa-text);
+    border-color: var(--fa-input-border);
+    background-color: var(--fa-elev);
+}
+
+body.fa-theme-dark .layui-laypage .layui-disabled {
+    color: #5b6478;
+    border-color: var(--fa-divider);
+    background: transparent;
 }
 
 /* ---------------- 弹窗 layer ---------------- */
