@@ -1,0 +1,483 @@
+<?php
+// 作者：赵建闯    邮箱：ansuxinkf@163.com
+// +----------------------------------------------------------------------
+// | FreeAdmin 代码生成控制器（可视化 CRUD 生成器）
+// +----------------------------------------------------------------------
+
+declare(strict_types=1);
+
+namespace app\admin\controller;
+
+use app\common\attribute\AuthNode;
+use app\common\base\BaseAdminController;
+use app\common\exception\ApiException;
+use app\common\service\GeneratedAppService;
+use app\common\service\TableSchemaService;
+use think\facade\Db;
+use think\Response;
+
+/**
+ * 代码生成
+ * 页面列出数据库中可生成的数据表，选定表后调用 freeadmin:build 命令
+ * 生成控制器 / 模型 / 验证器 / 视图 / JS（详见 app/common/command/Crud.php）
+ */
+class Build extends BaseAdminController
+{
+    /** 系统自带表（展示时标注，避免误操作） */
+    protected const SYSTEM_TABLES = [
+        'admin', 'admin_pref', 'admin_role', 'role', 'role_node', 'auth_node', 'menu',
+        'config', 'config_group', 'dict_type', 'dict_item', 'log', 'login_log', 'trash',
+        'upload', 'api_token', 'api_log', 'dept', 'region', 'message', 'sms_log',
+        'mail_log', 'crontab', 'sensitive', 'backup',
+    ];
+
+    /**
+     * 代码生成页
+     * @return Response
+     */
+    #[AuthNode(title: '代码生成', module: '系统管理', menu: true)]
+    public function index(): Response
+    {
+        return $this->page('build/index', [
+            'page_title' => '代码生成',
+        ]);
+    }
+
+    /**
+     * 数据表清单（含控制器推导名与是否已生成）
+     * @return Response
+     */
+    #[AuthNode(title: '数据表清单', module: '系统管理')]
+    public function tables(): Response
+    {
+        $prefix = $this->tablePrefix();
+        $rows   = Db::query('SHOW TABLE STATUS');
+        $list   = [];
+        foreach ($rows as $row) {
+            $name = (string) ($row['Name'] ?? '');
+            if ($name === '') {
+                continue;
+            }
+            if ($prefix !== '' && !str_starts_with($name, $prefix)) {
+                continue;
+            }
+            $short      = $prefix !== '' ? substr($name, strlen($prefix)) : $name;
+            $controller = $this->studly($short);
+            $list[]     = [
+                'table'      => $name,
+                'short'      => $short,
+                'comment'    => (string) ($row['Comment'] ?? ''),
+                'rows'       => (int) ($row['Rows'] ?? 0),
+                'controller' => $controller,
+                'generated'  => is_file($this->controllerFile($controller)) ? 1 : 0,
+                'system'     => in_array($short, self::SYSTEM_TABLES, true) ? 1 : 0,
+            ];
+        }
+        // 业务表在前，系统表在后，同组按表名排序
+        usort($list, function (array $a, array $b): int {
+            return [$a['system'], $a['short']] <=> [$b['system'], $b['short']];
+        });
+
+        return $this->success([
+            'list'   => $list,
+            'prefix' => $prefix,
+            'apps'   => $this->appList(),
+        ]);
+    }
+
+    /**
+     * 执行代码生成（调用 freeadmin:build 命令）
+     * @return Response
+     */
+    #[AuthNode(title: '生成 CRUD', module: '系统管理')]
+    public function generate(): Response
+    {
+        if (!$this->request->isPost()) {
+            return $this->error('请求方式错误');
+        }
+
+        $data  = $this->only(['app', 'table', 'controller', 'module', 'title', 'api', 'soft', 'page', 'export', 'import', 'batch', 'inline', 'tab', 'force', 'fields']);
+        $table = strtolower(trim((string) ($data['table'] ?? '')));
+        if ($table === '' || preg_match('/^[a-z][a-z0-9_]*$/', $table) !== 1) {
+            return $this->error('请选择合法的数据表');
+        }
+        // 表必须真实存在于当前库（杜绝任意 SQL 注入与误传）
+        $exists = Db::query('SHOW TABLES LIKE ' . Db::getPdo()->quote($table));
+        if ($exists === []) {
+            return $this->error('数据表不存在：' . $table);
+        }
+
+        $app = strtolower(trim((string) ($data['app'] ?? 'admin'))) ?: 'admin';
+        if (in_array($app, ['common', 'api', 'install'], true)) {
+            return $this->error('目标应用不能为 common / api / install');
+        }
+        if (!is_dir(root_path('app') . $app . DIRECTORY_SEPARATOR . 'controller')) {
+            return $this->error('目标应用不存在：app/' . $app);
+        }
+
+        $params = ['--table=' . $table, '--app=' . $app];
+        foreach (['controller', 'module', 'title'] as $key) {
+            $value = trim((string) ($data[$key] ?? ''));
+            if ($value !== '') {
+                $params[] = '--' . $key . '=' . $value;
+            }
+        }
+        foreach (['api', 'page', 'export', 'import', 'batch', 'inline', 'tab', 'force'] as $key) {
+            $params[] = '--' . $key . '=' . ((string) ($data[$key] ?? '0') === '1' ? '1' : '0');
+        }
+        if (isset($data['soft']) && $data['soft'] !== '') {
+            $params[] = '--soft=' . ((string) $data['soft'] === '1' ? '1' : '0');
+        }
+
+        // 字段配置（后台字段配置界面提交的 JSON，按字段名逐项覆盖默认推断）
+        $fieldConfig = [];
+        $fieldsJson  = trim((string) ($data['fields'] ?? ''));
+        if ($fieldsJson !== '') {
+            if (strlen($fieldsJson) > 262144) {
+                return $this->error('字段配置内容过大');
+            }
+            $decoded = json_decode($fieldsJson, true);
+            if (!is_array($decoded)) {
+                return $this->error('字段配置格式错误');
+            }
+            foreach ($decoded as $item) {
+                if (!is_array($item)) {
+                    continue;
+                }
+                $name = trim((string) ($item['name'] ?? ''));
+                if ($name === '' || preg_match('/^[A-Za-z0-9_]+$/', $name) !== 1) {
+                    continue;
+                }
+                $fieldConfig[] = [
+                    'name'        => $name,
+                    'title'       => mb_substr(trim((string) ($item['title'] ?? '')), 0, 50),
+                    'component'   => trim((string) ($item['component'] ?? '')),
+                    'option_text' => mb_substr(trim((string) ($item['option_text'] ?? '')), 0, 1000),
+                    'form'        => (int) ($item['form'] ?? 0) === 1 ? 1 : 0,
+                    'list'        => (int) ($item['list'] ?? 0) === 1 ? 1 : 0,
+                    'search'      => trim((string) ($item['search'] ?? 'none')),
+                    'require'     => (int) ($item['require'] ?? 0) === 1 ? 1 : 0,
+                    'unique'      => (int) ($item['unique'] ?? 0) === 1 ? 1 : 0,
+                    'sort'        => (int) ($item['sort'] ?? 0),
+                ];
+            }
+            if ($fieldConfig !== []) {
+                $params[] = '--fields=' . json_encode($fieldConfig, JSON_UNESCAPED_UNICODE);
+            }
+        }
+
+        try {
+            $output = $this->app->console->call('freeadmin:build', $params, 'buffer');
+            $text   = (string) $output->fetch();
+        } catch (\Throwable $e) {
+            return $this->error('生成失败：' . $e->getMessage());
+        }
+
+        // 命令输出带 <info>/<error> 标签，先判断成败再转纯文本展示
+        $failed = str_contains($text, '<error>');
+        $plain  = trim((string) preg_replace('/\x1b\[[0-9;]*m/', '', strip_tags($text)));
+        if ($failed) {
+            return $this->error($plain !== '' ? $plain : '生成失败，请查看服务器日志');
+        }
+
+        // 保存字段配置，下次打开生成弹窗时自动回填
+        if ($fieldConfig !== []) {
+            $prefix     = $this->tablePrefix();
+            $tableShort = ($prefix !== '' && str_starts_with($table, $prefix)) ? substr($table, strlen($prefix)) : $table;
+            $ctrl       = trim((string) ($data['controller'] ?? ''));
+            $ctrl       = $ctrl !== '' ? $ctrl : $this->studly($tableShort);
+            $this->saveFieldConfig($app, $ctrl, $table, $fieldConfig);
+        }
+
+        return $this->success(['output' => $plain], '生成完成');
+    }
+
+    /**
+     * 应用清单（含内置应用与生成应用）
+     * @return Response
+     */
+    #[AuthNode(title: '应用列表', module: '系统管理')]
+    public function apps(): Response
+    {
+        return $this->success([
+            'list'     => GeneratedAppService::all(),
+            'builtin'  => GeneratedAppService::BUILTIN,
+            'is_super' => $this->isSuper() ? 1 : 0,
+        ]);
+    }
+
+    /**
+     * 数据表字段配置（生成前读取字段与默认控件，并回填上次配置）
+     * @return Response
+     */
+    #[AuthNode(title: '数据表字段', module: '系统管理')]
+    public function fields(): Response
+    {
+        $table = strtolower(trim((string) $this->request->param('table', '')));
+        if ($table === '' || preg_match('/^[a-z][a-z0-9_]*$/', $table) !== 1) {
+            return $this->error('请选择合法的数据表');
+        }
+        $prefix = $this->tablePrefix();
+        if ($prefix !== '' && !str_starts_with($table, $prefix)) {
+            $table = $prefix . $table;
+        }
+
+        $rows = TableSchemaService::columns($table);
+        if ($rows === []) {
+            return $this->error('数据表不存在：' . $table);
+        }
+        $pk     = TableSchemaService::primaryKey($rows);
+        $fields = TableSchemaService::config(TableSchemaService::analyze($rows, $pk));
+
+        // 同一应用与控制器保存过的配置优先回填
+        $app        = strtolower(trim((string) $this->request->param('app', 'admin'))) ?: 'admin';
+        $controller = trim((string) $this->request->param('controller', ''));
+        if ($controller === '' || preg_match('/^[A-Z][A-Za-z0-9]*$/', $controller) !== 1) {
+            $short      = ($prefix !== '' && str_starts_with($table, $prefix)) ? substr($table, strlen($prefix)) : $table;
+            $controller = $this->studly($short);
+        }
+        $saved = $this->loadFieldConfig($app, $controller);
+        if ($saved !== []) {
+            foreach ($fields as &$field) {
+                $cfg = $saved[$field['name']] ?? null;
+                if (!is_array($cfg)) {
+                    continue;
+                }
+                foreach (['title', 'component', 'form', 'list', 'search', 'require', 'unique', 'options', 'dict', 'option_text', 'sort'] as $key) {
+                    if (array_key_exists($key, $cfg)) {
+                        $field[$key] = $cfg[$key];
+                    }
+                }
+            }
+            unset($field);
+            usort($fields, static fn(array $a, array $b): int => ($a['sort'] ?? 0) <=> ($b['sort'] ?? 0));
+        }
+
+        return $this->success([
+            'table'  => $table,
+            'pk'     => $pk,
+            'fields' => $fields,
+        ]);
+    }
+
+    /**
+     * 生成应用（调用 freeadmin:app 命令）
+     * @return Response
+     */
+    #[AuthNode(title: '生成应用', module: '系统管理')]
+    public function appGenerate(): Response
+    {
+        if (!$this->request->isPost()) {
+            return $this->error('请求方式错误');
+        }
+
+        $data = $this->only(['name', 'title', 'menu']);
+        $name = strtolower(trim((string) ($data['name'] ?? '')));
+        if ($name === '' || preg_match('/^[a-z][a-z0-9_]*$/', $name) !== 1) {
+            return $this->error('应用名必须以小写字母开头，仅允许小写字母、数字与下划线');
+        }
+        if (strlen($name) > 30) {
+            return $this->error('应用名不能超过 30 个字符');
+        }
+        if (GeneratedAppService::isBuiltin($name)) {
+            return $this->error('应用名已被系统占用：' . $name);
+        }
+        if (is_dir(root_path('app') . $name)) {
+            return $this->error('应用目录已存在：app/' . $name);
+        }
+
+        // 名称只保留可见字符，避免命令行参数与页面输出异常
+        $title = trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', '', (string) ($data['title'] ?? '')));
+        if ($title === '') {
+            $title = $name;
+        }
+        if (mb_strlen($title) > 30) {
+            return $this->error('应用名称不能超过 30 个字符');
+        }
+        $menu = isset($data['menu']) && (string) $data['menu'] === '1';
+
+        $params = [
+            '--name=' . $name,
+            '--title=' . $title,
+            '--menu=' . ($menu ? '1' : '0'),
+        ];
+
+        try {
+            $output = $this->app->console->call('freeadmin:app', $params, 'buffer');
+            $text   = (string) $output->fetch();
+        } catch (\Throwable $e) {
+            return $this->error('创建失败：' . $e->getMessage());
+        }
+
+        $failed = str_contains($text, '<error>');
+        $plain  = trim((string) preg_replace('/\x1b\[[0-9;]*m/', '', strip_tags($text)));
+        if ($failed) {
+            return $this->error($plain !== '' ? $plain : '应用创建失败，请查看服务器日志');
+        }
+
+        return $this->success([
+            'name'   => $name,
+            'title'  => $title,
+            'output' => $plain,
+        ], '应用创建成功');
+    }
+
+    /**
+     * 删除生成应用（仅清理代码、静态脚本、菜单与权限节点，不删除数据表）
+     * @return Response
+     */
+    #[AuthNode(title: '删除应用', module: '系统管理')]
+    public function appDelete(): Response
+    {
+        if (!$this->request->isPost()) {
+            return $this->error('请求方式错误');
+        }
+        if (!$this->isSuper()) {
+            return $this->error('仅超级管理员可删除生成应用', 403);
+        }
+
+        $data    = $this->only(['name', 'confirm']);
+        $name    = strtolower(trim((string) ($data['name'] ?? '')));
+        $confirm = trim((string) ($data['confirm'] ?? ''));
+        if ($name === '') {
+            return $this->error('请选择要删除的应用');
+        }
+        if ($confirm !== $name) {
+            return $this->error('请输入应用名确认删除');
+        }
+
+        try {
+            $stat = GeneratedAppService::delete($name);
+        } catch (ApiException $e) {
+            return $this->error($e->getMessage(), $e->getBusinessCode());
+        } catch (\Throwable $e) {
+            return $this->error('删除失败：' . $e->getMessage());
+        }
+
+        $msg = '应用 ' . $name . ' 已删除，数据库表与业务数据已保留';
+        if (!empty($stat['incomplete'])) {
+            $msg .= '；部分文件未能清理，请手动检查 app 与 public/static 目录';
+        }
+
+        return $this->success($stat, $msg);
+    }
+
+    /**
+     * 当前连接的表前缀
+     * @return string
+     */
+    protected function tablePrefix(): string
+    {
+        $prefix = (string) config('database.connections.' . config('database.default', 'mysql') . '.prefix', 'fa_');
+        return $prefix === '' ? 'fa_' : $prefix;
+    }
+
+    /**
+     * 控制器文件路径（admin 应用）
+     * @param string $controller
+     * @return string
+     */
+    protected function controllerFile(string $controller): string
+    {
+        return root_path('app') . 'admin' . DIRECTORY_SEPARATOR . 'controller' . DIRECTORY_SEPARATOR . $controller . '.php';
+    }
+
+    /**
+     * 读取已保存的字段配置（字段名 => 配置）
+     * @param string $app
+     * @param string $controller
+     * @return array<string,array>
+     */
+    protected function loadFieldConfig(string $app, string $controller): array
+    {
+        $file = $this->fieldConfigFile($app, $controller);
+        if ($file === '' || !is_file($file)) {
+            return [];
+        }
+        $data = json_decode((string) @file_get_contents($file), true);
+        if (!is_array($data) || !isset($data['fields']) || !is_array($data['fields'])) {
+            return [];
+        }
+        $rows = [];
+        foreach ($data['fields'] as $row) {
+            if (is_array($row) && isset($row['name'])) {
+                $rows[(string) $row['name']] = $row;
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * 保存字段配置（runtime 目录，不进入版本库）
+     * @param string $app
+     * @param string $controller
+     * @param string $table
+     * @param array  $fields
+     * @return void
+     */
+    protected function saveFieldConfig(string $app, string $controller, string $table, array $fields): void
+    {
+        $file = $this->fieldConfigFile($app, $controller);
+        if ($file === '') {
+            return;
+        }
+        $dir = dirname($file);
+        if (!is_dir($dir) && !@mkdir($dir, 0755, true) && !is_dir($dir)) {
+            return;
+        }
+        $data = [
+            'table'      => $table,
+            'app'        => $app,
+            'controller' => $controller,
+            'updated_at' => date('Y-m-d H:i:s'),
+            'fields'     => $fields,
+        ];
+        @file_put_contents($file, json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) . PHP_EOL);
+    }
+
+    /**
+     * 字段配置文件路径（非法应用/控制器返回空串）
+     * @param string $app
+     * @param string $controller
+     * @return string
+     */
+    protected function fieldConfigFile(string $app, string $controller): string
+    {
+        if (preg_match('/^[a-z][a-z0-9_]*$/', $app) !== 1 || preg_match('/^[A-Z][A-Za-z0-9]*$/', $controller) !== 1) {
+            return '';
+        }
+
+        return root_path() . 'runtime' . DIRECTORY_SEPARATOR . 'build' . DIRECTORY_SEPARATOR
+            . $app . DIRECTORY_SEPARATOR . $controller . '.json';
+    }
+
+    /**
+     * 可生成的目标应用列表（扫描 app 目录，排除公共与安装应用）
+     * @return array<int,array{name:string,title:string}>
+     */
+    protected function appList(): array
+    {
+        $apps = [];
+        foreach (GeneratedAppService::all() as $app) {
+            if (in_array($app['name'], ['common', 'api', 'install'], true)) {
+                continue;
+            }
+            $apps[] = [
+                'name'  => $app['name'],
+                'title' => $app['builtin'] ? '后台管理（admin）' : $app['title'] . '（' . $app['name'] . '）',
+            ];
+        }
+        return $apps;
+    }
+
+    /**
+     * 下划线转大驼峰（与命令 Crud::studly 保持一致）
+     * @param string $value
+     * @return string
+     */
+    protected function studly(string $value): string
+    {
+        return str_replace(' ', '', ucwords(str_replace(['_', '-'], ' ', $value)));
+    }
+}

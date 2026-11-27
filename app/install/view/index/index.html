@@ -1,0 +1,613 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+    <title>安装向导 · FreeAdmin</title>
+    <!--
+        FreeAdmin 在线安装向导
+        刻意不引用任何外部静态资源（Layui / RequireJS / 自定义 CSS）：
+        安装阶段 .env 与数据库尚未就绪，页面必须零依赖可用，静态目录权限异常时也能完成安装。
+        数据由服务端一次性下发，交互仅使用原生 JS。
+    -->
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; padding: 24px 16px 60px; color: #303133; background: #f2f4f8;
+            font: 14px/1.6 "Microsoft YaHei", "PingFang SC", Helvetica, Arial, sans-serif;
+        }
+        a { color: #1e9fff; text-decoration: none; }
+        .fa-wrap { max-width: 1024px; margin: 0 auto; }
+        .fa-head {
+            display: flex; align-items: center; gap: 14px; padding: 20px 24px;
+            background: linear-gradient(135deg, #17233d, #1e3a6d); color: #fff;
+            border-radius: 10px 10px 0 0;
+        }
+        .fa-logo {
+            width: 46px; height: 46px; border-radius: 10px; background: #1e9fff; color: #fff;
+            font-size: 26px; font-weight: 700; display: flex; align-items: center; justify-content: center;
+        }
+        .fa-head h1 { margin: 0; font-size: 20px; font-weight: 600; }
+        .fa-head p { margin: 4px 0 0; font-size: 12px; color: #a7b6d1; }
+        .fa-steps { margin-left: auto; display: flex; gap: 8px; }
+        .fa-step {
+            padding: 6px 14px; border-radius: 20px; font-size: 12px; background: rgba(255, 255, 255, .12); color: #c9d5ea;
+            white-space: nowrap;
+        }
+        .fa-step.on { background: #1e9fff; color: #fff; }
+        .fa-step.done { background: #16b777; color: #fff; }
+        .fa-card { background: #fff; border: 1px solid #e6e9f0; border-top: 0; padding: 24px; }
+        .fa-card:last-of-type { border-radius: 0 0 10px 10px; }
+        .fa-card h2 { margin: 0 0 6px; font-size: 16px; }
+        .fa-tip { color: #808a9c; font-size: 12px; margin: 0 0 16px; }
+        .fa-alert { padding: 12px 14px; border-radius: 6px; margin-bottom: 16px; font-size: 13px; }
+        .fa-alert.ok { background: #f0f9eb; color: #529b2e; border: 1px solid #d9eccf; }
+        .fa-alert.err { background: #fef0f0; color: #d93a3a; border: 1px solid #fbdede; }
+        .fa-alert.warn { background: #fdf6ec; color: #b88230; border: 1px solid #f7e7cd; }
+        table.fa-check { width: 100%; border-collapse: collapse; margin-bottom: 18px; font-size: 13px; }
+        table.fa-check th, table.fa-check td { border: 1px solid #ebeef5; padding: 8px 10px; text-align: left; vertical-align: top; }
+        table.fa-check th { background: #fafbfc; color: #606a78; font-weight: 600; white-space: nowrap; }
+        table.fa-check td.ok { color: #16b777; white-space: nowrap; }
+        table.fa-check td.bad { color: #d93a3a; white-space: nowrap; }
+        table.fa-check td.sug { color: #e6a23c; white-space: nowrap; }
+        table.fa-check td.now { font-family: Consolas, Monaco, monospace; }
+        .fa-group { background: #f7f9fc; font-weight: 600; color: #17233d; }
+        .fa-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 20px; }
+        .fa-field { display: flex; flex-direction: column; gap: 6px; }
+        .fa-field.full { grid-column: 1 / -1; }
+        .fa-field label { font-size: 13px; color: #606a78; }
+        .fa-field label i { color: #d93a3a; font-style: normal; margin-left: 2px; }
+        .fa-field input, .fa-field select {
+            height: 36px; padding: 0 10px; border: 1px solid #dcdfe6; border-radius: 4px;
+            font-size: 13px; color: #303133; background: #fff; width: 100%;
+        }
+        .fa-field input:focus, .fa-field select:focus { border-color: #1e9fff; outline: none; }
+        .fa-field small { color: #97a1b0; font-size: 12px; }
+        .fa-checkbox { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #606a78; }
+        .fa-checkbox input { width: auto; height: auto; }
+        .fa-actions { display: flex; align-items: center; gap: 10px; margin-top: 22px; flex-wrap: wrap; }
+        .fa-btn {
+            height: 36px; padding: 0 20px; border: 0; border-radius: 4px; cursor: pointer; font-size: 14px;
+            background: #1e9fff; color: #fff;
+        }
+        .fa-btn:hover { opacity: .88; }
+        .fa-btn.ghost { background: #eef1f6; color: #5b6572; }
+        .fa-btn.green { background: #16b777; }
+        .fa-btn[disabled] { background: #c6ccd6; cursor: not-allowed; }
+        .fa-status { font-size: 12px; color: #808a9c; margin-left: auto; }
+        .fa-log {
+            background: #17233d; color: #cfe0ff; font-family: Consolas, Monaco, monospace; font-size: 12px;
+            padding: 14px; border-radius: 6px; min-height: 180px; max-height: 340px; overflow: auto; white-space: pre-wrap;
+            word-break: break-all; margin-bottom: 18px;
+        }
+        .fa-log .err { color: #ff8080; }
+        .fa-log .ok { color: #7ee2b8; }
+        .fa-finish { text-align: center; padding: 12px 0 4px; }
+        .fa-finish .fa-big { font-size: 40px; color: #16b777; }
+        .fa-finish h3 { margin: 8px 0 4px; font-size: 18px; }
+        .fa-meta { display: flex; justify-content: center; gap: 26px; flex-wrap: wrap; color: #606a78; font-size: 13px; margin: 14px 0 20px; }
+        .fa-meta b { color: #17233d; }
+        .fa-hide { display: none !important; }
+        .fa-foot { text-align: center; color: #97a1b0; font-size: 12px; margin-top: 22px; }
+        @media (max-width: 720px) {
+            .fa-form { grid-template-columns: 1fr; }
+            .fa-steps { display: none; }
+        }
+    </style>
+</head>
+<body>
+<div class="fa-wrap">
+    <div class="fa-head">
+        <div class="fa-logo">F</div>
+        <div>
+            <h1>FreeAdmin 安装向导</h1>
+            <p>ThinkPHP {$framework|htmlentities} · PHP {$php_version|htmlentities} · FreeAdmin {$version|htmlentities}</p>
+        </div>
+        <div class="fa-steps">
+            <span class="fa-step on" data-step="1">1. 环境检测</span>
+            <span class="fa-step" data-step="2">2. 参数配置</span>
+            <span class="fa-step" data-step="3">3. 完成安装</span>
+        </div>
+    </div>
+
+    {if condition="$installed"}
+    <div class="fa-card">
+        <h2>系统已安装</h2>
+        <p class="fa-tip">检测到已完成安装，为防止覆盖线上数据，安装向导已锁定。</p>
+        <div class="fa-alert ok">
+            安装时间：{$info.installed_at|htmlentities}<br>
+            数据库：{$info.db|htmlentities}　超级管理员：{$info.admin|htmlentities}<br>
+            库内数据表：{$legacy.tables|htmlentities} 张（其中 FreeAdmin 系统表 {$legacy.system|htmlentities} 张）
+        </div>
+        <div class="fa-actions">
+            <a class="fa-btn" style="line-height:36px;display:inline-block" href="{$login_url|htmlentities}">进入后台</a>
+            <span class="fa-status">重装请用命令行：<b>php think freeadmin:install --reset=1 --yes=1</b>（单独删除 runtime/{$lock_file|htmlentities} 无效，库中系统表存在时会自动补写）。</span>
+        </div>
+        {if condition="$reinstall"}
+        <div class="fa-field" style="margin-top:16px">
+            <label>清空并重装<i>*</i></label>
+            <input type="text" id="ri_confirm" value="" placeholder="此操作会删除当前库（{$info.db|htmlentities}）内全部 FreeAdmin 数据表，请逐字输入确认串 {$confirm_text|htmlentities}">
+            <small>仅删除安装向导白名单内的系统表，库中其他业务表不受影响；清空后需重新填写参数完成安装。</small>
+        </div>
+        <div class="fa-actions">
+            <button class="fa-btn ghost" type="button" id="doReinstall">清空旧表并重装</button>
+            <span class="fa-status" id="riStatus">等待确认</span>
+        </div>
+        <div id="riAlert"></div>
+        {else/}
+        <p class="fa-tip" style="margin-top:12px">本页未提供重装按钮：需先在 config/freeadmin.php 将 <b>install.reinstall</b> 置为 true（默认关闭，避开误操作）。</p>
+        {/if}
+    </div>
+    {else/}
+
+    <!-- ============ 步骤一：环境检测 ============ -->
+    <div class="fa-card" id="panel1">
+        <h2>运行环境检测</h2>
+        <p class="fa-tip">
+            要求：PHP &gt;= {$require.min_php}、MySQL &gt;= {$require.min_mysql}、
+            必需扩展 {$require.ext}、系统表 {$require.tables} 张。
+            标记为「建议处理」的项目不影响安装。
+            {if condition="!$require.mysql_strict"}<br><b>当前为兼容模式（install.mysql_strict = false）：MySQL 版本低于 {$require.min_mysql} 仅作警告，不阻止安装。</b>{/if}
+        </p>
+
+        {if condition="!$env_pass"}
+        <div class="fa-alert err">
+            以下必过项未达标，请处理后刷新本页重试：<b>{volist name="env_failures" id="fail"}{$fail|htmlentities}　{/volist}</b>
+        </div>
+        {else/}
+        <div class="fa-alert ok">必过项全部通过，可以继续下一步。</div>
+        {/if}
+
+        <table class="fa-check">
+            <thead>
+            <tr>
+                <th style="width:110px">分类</th>
+                <th style="width:210px">检测项</th>
+                <th style="width:150px">要求</th>
+                <th>当前值</th>
+                <th style="width:86px">结果</th>
+                <th style="width:230px">说明</th>
+            </tr>
+            </thead>
+            <tbody>
+            {volist name="env_items" id="row"}
+            <tr>
+                <td>{$row.group|htmlentities}</td>
+                <td>{$row.item|htmlentities}</td>
+                <td>{$row.need|htmlentities}</td>
+                <td class="now">{$row.now|htmlentities}</td>
+                <td class="{$row.cls}">{$row.result}</td>
+                <td>{$row.tip|htmlentities}</td>
+            </tr>
+            {/volist}
+            </tbody>
+        </table>
+
+        <div class="fa-actions">
+            <button class="fa-btn" type="button" id="toStep2" {if condition="!$env_pass"}disabled{/if}>下一步：参数配置</button>
+            <button class="fa-btn ghost" type="button" id="recheck">重新检测</button>
+            <span class="fa-status">服务器：{$env_summary.os|htmlentities} · SAPI {$env_summary.sapi|htmlentities}</span>
+        </div>
+    </div>
+
+    <!-- ============ 步骤二：参数配置 ============ -->
+    <div class="fa-card fa-hide" id="panel2">
+        <h2>数据库与超级管理员</h2>
+        <p class="fa-tip">请先「测试连接」，通过后再「立即安装」。库不存在且账号有建库权限时，安装程序会自动创建并指定 utf8mb4。</p>
+
+        <div id="dbAlert"></div>
+
+        <div class="fa-form">
+            <div class="fa-field">
+                <label>数据库地址<i>*</i></label>
+                <input type="text" id="hostname" value="{$db.hostname|htmlentities}" placeholder="127.0.0.1">
+            </div>
+            <div class="fa-field">
+                <label>端口<i>*</i></label>
+                <input type="text" id="hostport" value="{$db.hostport|htmlentities}" placeholder="3306">
+            </div>
+            <div class="fa-field">
+                <label>数据库名称<i>*</i></label>
+                <input type="text" id="database" value="{$db.database|htmlentities}" placeholder="freeadmin">
+                <small>仅允许字母、数字、下划线、短横线</small>
+            </div>
+            <div class="fa-field">
+                <label>数据表前缀<i>*</i></label>
+                <input type="text" id="prefix" value="{$db.prefix|htmlentities}" placeholder="fa_">
+                <small>需以字母开头，默认 fa_</small>
+            </div>
+            <div class="fa-field">
+                <label>数据库账号<i>*</i></label>
+                <input type="text" id="username" value="{$db.username|htmlentities}" placeholder="root">
+            </div>
+            <div class="fa-field">
+                <label>数据库密码</label>
+                <input type="password" id="password" value="" placeholder="留空表示沿用 .env 中的既有配置" autocomplete="new-password">
+            </div>
+            <div class="fa-field">
+                <label>字符集</label>
+                <select id="charset">
+                    <option value="utf8mb4">utf8mb4（推荐）</option>
+                    <option value="utf8">utf8</option>
+                    <option value="gbk">gbk</option>
+                </select>
+            </div>
+            <div class="fa-field">
+                <label>管理员昵称</label>
+                <input type="text" id="admin_nickname" value="{$admin.nickname|htmlentities}">
+            </div>
+            <div class="fa-field">
+                <label>超级管理员账号<i>*</i></label>
+                <input type="text" id="admin_user" value="{$admin.username|htmlentities}">
+                <small>小写字母开头，3-32 位</small>
+            </div>
+            <div class="fa-field">
+                <label>超级管理员密码<i>*</i></label>
+                <input type="password" id="admin_password" value="" placeholder="6-64 位" autocomplete="new-password">
+            </div>
+            <div class="fa-field">
+                <label>确认密码<i>*</i></label>
+                <input type="password" id="admin_confirm" value="" placeholder="再次输入密码" autocomplete="new-password">
+            </div>
+            <div class="fa-field">
+                <label>建表方式</label>
+                <select id="mode">
+                    {volist name="modes" id="m"}
+                    <option value="{$m|htmlentities}" {if condition="$m eq $mode"}selected{/if}>{if condition="$m eq 'sql'"}SQL 脚本导入（database/sql/freeadmin.sql）{else/}数据库迁移（database/migrations）{/if}</option>
+                    {/volist}
+                </select>
+                {if condition="$sql.available"}
+                <small>脚本就绪，大小 {$sql.size|htmlentities} 字节</small>
+                {else/}
+                <small style="color:#c62828">未找到脚本：{$sql.file|htmlentities}</small>
+                {/if}
+            </div>
+        </div>
+
+        <div id="dbItems"></div>
+
+        <div class="fa-actions">
+            <button class="fa-btn ghost" type="button" id="backStep1">上一步</button>
+            <button class="fa-btn" type="button" id="testDb">测试连接</button>
+            <button class="fa-btn green" type="button" id="runInstall" disabled>立即安装</button>
+            <span class="fa-status" id="dbStatus">尚未测试</span>
+        </div>
+    </div>
+
+    <!-- ============ 步骤三：安装执行 ============ -->
+    <div class="fa-card fa-hide" id="panel3">
+        <h2>正在安装</h2>
+        <p class="fa-tip" id="runTip">正在写入配置、创建数据表与初始化数据，请勿关闭页面或刷新。</p>
+        <div class="fa-log" id="log"></div>
+        <div class="fa-finish fa-hide" id="finish">
+            <div class="fa-big">&#10004;</div>
+            <h3>安装完成</h3>
+            <div class="fa-meta" id="meta"></div>
+            <div class="fa-alert warn" style="text-align:left">
+                安全提示：1) 安装锁 runtime/{$lock_file|htmlentities} 已生成，重复访问本页将被拒绝；
+                2) 生产环境建议把 config/freeadmin.php 的 install.enable 置为 false 关闭安装入口；
+                3) 请及时修改默认管理员密码。
+            </div>
+            <div class="fa-actions" style="justify-content:center">
+                <a class="fa-btn" style="line-height:36px;display:inline-block" href="{$login_url|htmlentities}">进入后台</a>
+                <button class="fa-btn ghost" type="button" id="copyAccount">复制管理员账号</button>
+            </div>
+        </div>
+    </div>
+
+    {/if}
+
+    <div class="fa-foot">FreeAdmin · 基于 ThinkPHP 8.1 + Layui 2.11 的后台框架</div>
+</div>
+
+<script>
+    (function () {
+        var CONFIG = {
+            base: '{$base_url|htmlentities}',
+            token: '{$token|htmlentities}',
+            self: '{$install_url|htmlentities}',
+            confirm: '{$confirm_text|htmlentities}',
+            currDb: '{$info.db|htmlentities}',
+            currPrefix: '{$db.prefix|htmlentities}'
+        };
+
+        var $ = function (id) { return document.getElementById(id); };
+        var panels = [$('panel1'), $('panel2'), $('panel3')].filter(Boolean);
+
+        function showStep(n) {
+            panels.forEach(function (el, i) {
+                el.className = el.className.replace(/\s*fa-hide/g, '') + (i === n - 1 ? '' : ' fa-hide');
+            });
+            var steps = document.querySelectorAll('.fa-step');
+            for (var i = 0; i < steps.length; i++) {
+                var num = i + 1;
+                steps[i].className = 'fa-step' + (num === n ? ' on' : (num < n ? ' done' : ''));
+            }
+            window.scrollTo(0, 0);
+        }
+
+        function val(id) {
+            var el = $(id);
+            return el ? (el.type === 'checkbox' ? (el.checked ? '1' : '0') : el.value.trim()) : '';
+        }
+
+        function dbPayload() {
+            var data = {
+                hostname: val('hostname'),
+                hostport: val('hostport'),
+                database: val('database'),
+                username: val('username'),
+                prefix: val('prefix'),
+                charset: val('charset'),
+                password: $('password') ? $('password').value : '',
+                __token__: CONFIG.token
+            };
+            return data;
+        }
+
+        function post(action, data) {
+            var body = new URLSearchParams();
+            Object.keys(data).forEach(function (k) { body.append(k, data[k]); });
+            return fetch(CONFIG.self + '/' + action, {
+                method: 'POST',
+                headers: { 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+                body: body
+            }).then(function (res) { return res.json(); });
+        }
+
+        function cell(row, cls, text) {
+            var td = document.createElement('td');
+            if (cls) { td.className = cls; }
+            td.textContent = text;
+            return td;
+        }
+
+        function renderItems(boxId, items) {
+            var box = $(boxId);
+            if (!box) { return; }
+            box.innerHTML = '';
+            if (!items || !items.length) { return; }
+
+            var table = document.createElement('table');
+            table.className = 'fa-check';
+            var head = '<thead><tr><th style="width:110px">分类</th><th style="width:210px">检测项</th>'
+                + '<th style="width:150px">要求</th><th>当前值</th><th style="width:86px">结果</th><th style="width:230px">说明</th></tr></thead>';
+            table.innerHTML = head;
+
+            var tbody = document.createElement('tbody');
+            items.forEach(function (row) {
+                var tr = document.createElement('tr');
+                tr.appendChild(cell(row, '', row.group));
+                tr.appendChild(cell(row, '', row.item));
+                tr.appendChild(cell(row, '', row.need));
+                tr.appendChild(cell(row, 'now', row.now));
+                var cls = row.ok ? 'ok' : (row.level === 'required' ? 'bad' : 'sug');
+                tr.appendChild(cell(row, cls, row.result));
+                tr.appendChild(cell(row, '', row.tip));
+                tbody.appendChild(tr);
+            });
+            table.appendChild(tbody);
+            box.appendChild(table);
+        }
+
+        function alertBox(id, type, text) {
+            var box = $(id);
+            if (!box) { return; }
+            box.innerHTML = '';
+            var div = document.createElement('div');
+            div.className = 'fa-alert ' + type;
+            div.textContent = text;
+            box.appendChild(div);
+        }
+
+        // 步骤切换
+        var next = $('toStep2');
+        if (next) {
+            next.onclick = function () { showStep(2); };
+        }
+        var back = $('backStep1');
+        if (back) {
+            back.onclick = function () { showStep(1); };
+        }
+        var recheck = $('recheck');
+        if (recheck) {
+            recheck.onclick = function () { location.reload(); };
+        }
+
+        // 参数变更即失效测试结果
+        ['hostname', 'hostport', 'database', 'username', 'password', 'prefix', 'charset'].forEach(function (id) {
+            var el = $(id);
+            if (el) {
+                el.oninput = function () {
+                    var btn = $('runInstall');
+                    if (btn) { btn.disabled = true; }
+                    var st = $('dbStatus');
+                    if (st) { st.textContent = '配置已变更，请重新测试连接'; }
+                };
+            }
+        });
+
+        // 测试连接
+        var testBtn = $('testDb');
+        if (testBtn) {
+            testBtn.onclick = function () {
+                var status = $('dbStatus');
+                status.textContent = '正在连接…';
+                testBtn.disabled = true;
+                post('dbtest', dbPayload()).then(function (res) {
+                    testBtn.disabled = false;
+                    if (res.code === 403) {
+                        alertBox('dbAlert', 'err', res.msg);
+                        status.textContent = '令牌失效';
+                        return;
+                    }
+                    var data = res.data || {};
+                    var result = data.result || {};
+                    renderItems('dbItems', data.items);
+                    if (result.ok && data.pass) {
+                        alertBox('dbAlert', result.warn ? 'warn' : 'ok', result.warn || res.msg);
+                        status.textContent = result.warn ? '连接成功（存在兼容性警告）' : '连接成功，可以安装';
+                        $('runInstall').disabled = false;
+                    } else {
+                        alertBox('dbAlert', 'err', res.msg || '数据库连接失败');
+                        status.textContent = '连接未通过';
+                        $('runInstall').disabled = true;
+                    }
+                }).catch(function (e) {
+                    testBtn.disabled = false;
+                    alertBox('dbAlert', 'err', '请求失败：' + e.message);
+                    status.textContent = '请求异常';
+                });
+            };
+        }
+
+        // 表单校验
+        function checkAdminForm() {
+            var user = val('admin_user'), pwd = $('admin_password').value, re = $('admin_confirm').value;
+            if (!/^[a-z][a-z0-9_]{2,31}$/.test(user)) { return '管理员账号需以小写字母开头，长度 3-32 位'; }
+            if (pwd.length < 6 || pwd.length > 64) { return '管理员密码长度为 6-64 位'; }
+            if (pwd !== re) { return '两次输入的密码不一致'; }
+            if (!val('hostname') || !val('hostport') || !val('database') || !val('username')) { return '数据库地址、端口、库名、账号均不能为空'; }
+            if (!/^[A-Za-z][A-Za-z0-9_]{0,19}$/.test(val('prefix'))) { return '表前缀需以字母开头，仅允许字母、数字与下划线'; }
+            return '';
+        }
+
+        // 执行安装
+        var runBtn = $('runInstall');
+        if (runBtn) {
+            runBtn.onclick = function () {
+                var tip = checkAdminForm();
+                if (tip) {
+                    showStep(2);
+                    alertBox('dbAlert', 'err', tip);
+                    return;
+                }
+                showStep(3);
+
+                var log = $('log'), status = $('dbStatus');
+                log.textContent = '';
+                runBtn.disabled = true;
+                var started = Date.now();
+                var timer = setInterval(function () {
+                    $('runTip').textContent = '正在安装，请勿关闭页面或刷新…已用时 '
+                        + Math.round((Date.now() - started) / 1000) + ' 秒';
+                }, 1000);
+
+                var data = dbPayload();
+                data.admin_user = val('admin_user');
+                data.admin_password = $('admin_password').value;
+                data.admin_nickname = val('admin_nickname');
+                data.mode = val('mode') || 'migrate';
+
+                post('run', data).then(function (res) {
+                    clearInterval(timer);
+                    var d = res.data || {};
+                    (d.logs || []).forEach(function (line) {
+                        var span = document.createElement('div');
+                        span.className = line.indexOf('×') === 0 ? 'err' : '';
+                        span.textContent = line;
+                        log.appendChild(span);
+                    });
+                    log.scrollTop = log.scrollHeight;
+
+                    if (res.code !== 0) {
+                        $('runTip').textContent = '安装未完成：' + (res.msg || '未知错误');
+                        var err = document.createElement('div');
+                        err.className = 'err';
+                        err.textContent = '× ' + (res.msg || '安装失败');
+                        log.appendChild(err);
+                        status.textContent = '安装失败';
+                        showStep(2);
+                        alertBox('dbAlert', 'err', res.msg || '安装失败，请查看安装日志');
+                        runBtn.disabled = false;
+                        return;
+                    }
+
+                    $('runTip').textContent = '全部流程执行完毕，用时 ' + Math.round((Date.now() - started) / 1000) + ' 秒。';
+                    var meta = $('meta');
+                    [
+                        ['系统表', (d.tables || 0) + ' 张'],
+                        ['建表方式', d.mode === 'sql' ? 'SQL 脚本导入' : '数据库迁移'],
+                        ['权限节点', (d.nodes && d.nodes.total ? d.nodes.total : 0) + ' 个'],
+                        ['管理员', d.admin_user || d.admin || ''],
+                        ['配置文件', d.env || '']
+                    ].forEach(function (pair) {
+                        var span = document.createElement('span');
+                        span.innerHTML = pair[0] + '：<b></b>';
+                        span.querySelector('b').textContent = pair[1];
+                        meta.appendChild(span);
+                    });
+                    $('finish').className = 'fa-finish';
+                    window.__adminUser = d.admin_user || '';
+                }).catch(function (e) {
+                    clearInterval(timer);
+                    var err = document.createElement('div');
+                    err.className = 'err';
+                    err.textContent = '× 请求中断：' + e.message;
+                    log.appendChild(err);
+                    $('runTip').textContent = '安装请求中断，请确认服务是否正常后重试。';
+                    showStep(2);
+                    alertBox('dbAlert', 'err', '安装请求中断：' + e.message);
+                    runBtn.disabled = false;
+                });
+            };
+        }
+
+        var copy = $('copyAccount');
+        if (copy) {
+            copy.onclick = function () {
+                var text = (window.__adminUser || '') ;
+                if (navigator.clipboard) {
+                    navigator.clipboard.writeText(text).then(function () { copy.textContent = '已复制'; });
+                } else {
+                    copy.textContent = '账号：' + text;
+                }
+            };
+        }
+
+        // 清空旧表并重装（只提交令牌 + 确认串，数据库参数沿用服务器现有 .env，避免空值覆盖）
+        var riBtn = $('doReinstall');
+        if (riBtn) {
+            riBtn.onclick = function () {
+                var box = $('riStatus'), input = $('ri_confirm');
+                if (!box || !input) { return; }
+                var text = input.value.trim();
+                if (text !== CONFIG.confirm) {
+                    box.textContent = '确认串不正确，请逐字输入 ' + CONFIG.confirm;
+                    return;
+                }
+                if (!window.confirm('将删除数据库 ' + CONFIG.currDb + '（前缀 ' + CONFIG.currPrefix + '）中全部 FreeAdmin 系统表，不可恢复。确定继续？')) {
+                    box.textContent = '已取消';
+                    return;
+                }
+                riBtn.disabled = true;
+                box.textContent = '正在清理…';
+                post('reinstall', { __token__: CONFIG.token, confirm: text }).then(function (res) {
+                    var d = res.data || {};
+                    if (res.code !== 0) {
+                        box.textContent = '清理失败';
+                        alertBox('riAlert', 'err', res.msg || '清理失败');
+                        riBtn.disabled = false;
+                        return;
+                    }
+                    (d.logs || []).forEach(function (line) {
+                        var span = document.createElement('div');
+                        span.className = line.indexOf('×') === 0 ? 'err' : '';
+                        span.textContent = line;
+                        $('riAlert').appendChild(span);
+                    });
+                    box.textContent = '已删除 ' + (d.dropped || 0) + ' 张表，正在进入安装向导…';
+                    setTimeout(function () { location.href = d.next || CONFIG.self; }, 900);
+                }).catch(function (e) {
+                    riBtn.disabled = false;
+                    box.textContent = '请求异常';
+                    alertBox('riAlert', 'err', '请求失败：' + e.message);
+                });
+            };
+        }
+    })();
+</script>
+</body>
+</html>

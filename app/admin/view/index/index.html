@@ -1,0 +1,21 @@
+<!--
+    后台框架页内容区
+    本片段由 view/layout 下的布局模板注入输出，标签页与 iframe 由 FA.layout 接管
+    作者：赵建闯    邮箱：ansuxinkf@163.com
+-->
+<div class="fa-contents" id="fa-contents">
+    {if condition="$tab_mode == 1"}
+    <div class="fa-tabs" id="fa-tabs">
+        <span class="fa-tab fa-tab-active" data-url="{$welcome|htmlentities}" data-id="home">
+            <i class="layui-icon layui-icon-home"></i> 后台首页
+        </span>
+        <span class="fa-tab-actions" id="fa-tab-actions">
+            <i class="layui-icon layui-icon-close" title="关闭其他" data-fa-tab="closeOther"></i>
+            <i class="layui-icon layui-icon-delete" title="关闭全部" data-fa-tab="closeAll"></i>
+        </span>
+    </div>
+    {/if}
+    <div class="fa-iframe-wrap" id="fa-iframe-wrap">
+        <iframe id="fa-iframe" name="fa-iframe" src="{$welcome|htmlentities}" frameborder="0" scrolling="auto"></iframe>
+    </div>
+</div>

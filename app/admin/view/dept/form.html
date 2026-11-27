@@ -1,0 +1,69 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    部门表单（新增/编辑共用）
+    提交地址由控制器传入 form_url
+-->
+<div class="fa-block">
+    <form class="layui-form" id="fa-form" lay-filter="fa-form" data-url="{$form_url|htmlentities}">
+        <input type="hidden" name="id" value="{$row.id}">
+        <div class="layui-form-item">
+            <label class="layui-form-label">上级部门</label>
+            <div class="layui-input-block">
+                <select name="pid">
+                    {volist name="parents" id="vo"}
+                    <option value="{$vo.id}" {if condition="$vo['id'] == $row['pid']"}selected{/if}>{$vo.name|htmlentities}</option>
+                    {/volist}
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 部门名称</label>
+            <div class="layui-input-block">
+                <input type="text" name="name" value="{$row.name|htmlentities}" class="layui-input" placeholder="如：技术部" lay-verify="required" maxlength="50" autocomplete="off">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">部门编码</label>
+            <div class="layui-input-block">
+                <input type="text" name="code" value="{$row.code|htmlentities}" class="layui-input" placeholder="可选，唯一标识，如 tech" maxlength="50" autocomplete="off">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">负责人</label>
+            <div class="layui-input-block">
+                <input type="text" name="leader" value="{$row.leader|htmlentities}" class="layui-input" maxlength="50" autocomplete="off">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">联系电话</label>
+            <div class="layui-input-block">
+                <input type="text" name="phone" value="{$row.phone|htmlentities}" class="layui-input" maxlength="20" autocomplete="off">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">排序</label>
+            <div class="layui-input-block">
+                <input type="number" name="sort" value="{$row.sort}" class="layui-input" placeholder="数值越大越靠前">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">状态</label>
+            <div class="layui-input-block">
+                <input type="checkbox" name="status" value="1" lay-skin="switch" lay-text="启用|禁用" {if condition="$row['status'] == 1"}checked{/if}>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">备注</label>
+            <div class="layui-input-block">
+                <textarea name="remark" class="layui-textarea" maxlength="255" placeholder="可选">{$row.remark|htmlentities}</textarea>
+            </div>
+        </div>
+        <input type="hidden" name="__token__" value="{$csrf_token}">
+        <div class="layui-form-item fa-form-action">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-submit"><i class="layui-icon layui-icon-ok"></i> 保存</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+</div>

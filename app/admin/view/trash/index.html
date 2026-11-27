@@ -1,0 +1,62 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    数据回收站
+    脚本：public/static/js/admin/trash.js
+-->
+<div class="fa-block">
+    <form class="layui-form fa-search-form" id="search-form" lay-filter="search-form">
+        <div class="layui-form-item">
+            <div class="layui-inline">
+                <label class="layui-form-label">数据表</label>
+                <div class="layui-input-inline" style="width:170px">
+                    <select name="table_name" allow-clear lay-search>
+                        <option value="">全部数据表</option>
+                        {volist name="tables" id="vo"}
+                        <option value="{$vo|htmlentities}">{$vo|htmlentities}</option>
+                        {/volist}
+                    </select>
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">来源应用</label>
+                <div class="layui-input-inline" style="width:120px">
+                    <input type="text" name="app" class="layui-input" placeholder="如 admin" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">还原状态</label>
+                <div class="layui-input-inline" style="width:120px">
+                    <select name="is_restored" allow-clear>
+                        <option value="">全部</option>
+                        <option value="0">待还原</option>
+                        <option value="1">已还原</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">关键字</label>
+                <div class="layui-input-inline" style="width:150px">
+                    <input type="text" name="keyword" class="layui-input" placeholder="操作人或删除主键" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-search"><i class="layui-icon layui-icon-search"></i> 查询</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="fa-toolbar" id="toolbar">
+        <button type="button" class="layui-btn layui-btn-sm layui-btn-normal" data-auth="admin/trash/restore" data-fa-op="batchRestore">
+            <i class="layui-icon layui-icon-return"></i> 批量还原
+        </button>
+        <button type="button" class="layui-btn layui-btn-sm layui-btn-danger" data-auth="admin/trash/delete" data-fa-op="batchDestroy">
+            <i class="layui-icon layui-icon-delete"></i> 彻底删除
+        </button>
+        <button type="button" class="layui-btn layui-btn-sm layui-btn-primary" data-auth="admin/trash/clear" data-fa-op="clearTable">
+            <i class="layui-icon layui-icon-clear"></i> 清空指定表记录
+        </button>
+    </div>
+
+    <table class="layui-hide" id="table" lay-filter="table"></table>
+</div>

@@ -1,0 +1,34 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    定时任务执行日志
+    脚本：public/static/js/admin/crontab.js
+-->
+<div class="fa-block">
+    <form class="layui-form fa-search-form" id="search-form" lay-filter="search-form">
+        <input type="hidden" name="id" value="{$crontab_id}">
+        <div class="layui-form-item">
+            <div class="layui-inline">
+                <label class="layui-form-label">任务</label>
+                <div class="layui-input-inline" style="width:200px">
+                    <div class="layui-form-mid">{$task_name|htmlentities}</div>
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">结果</label>
+                <div class="layui-input-inline" style="width:110px">
+                    <select name="status" allow-clear>
+                        <option value="">全部</option>
+                        <option value="1">成功</option>
+                        <option value="0">失败</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-inline">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-search"><i class="layui-icon layui-icon-search"></i> 查询</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+
+    <table class="layui-hide" id="table" lay-filter="table"></table>
+</div>

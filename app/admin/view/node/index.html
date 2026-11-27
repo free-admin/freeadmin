@@ -1,0 +1,62 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    权限节点列表页
+    脚本：public/static/js/admin/node.js
+-->
+<div class="fa-block">
+    <form class="layui-form fa-search-form" id="search-form" lay-filter="search-form">
+        <div class="layui-form-item">
+            <div class="layui-inline">
+                <label class="layui-form-label">关键字</label>
+                <div class="layui-input-inline" style="width:160px">
+                    <input type="text" name="keyword" class="layui-input" placeholder="节点名称或标识" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">所属应用</label>
+                <div class="layui-input-inline" style="width:130px">
+                    <select name="app" allow-clear>
+                        <option value="">全部应用</option>
+                        {volist name="apps" id="vo"}
+                        <option value="{$vo|htmlentities}">{$vo|htmlentities}</option>
+                        {/volist}
+                    </select>
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">模块</label>
+                <div class="layui-input-inline" style="width:140px">
+                    <input type="text" name="module" class="layui-input" placeholder="模块分组" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">状态</label>
+                <div class="layui-input-inline" style="width:110px">
+                    <select name="status" allow-clear>
+                        <option value="">全部</option>
+                        <option value="1">启用</option>
+                        <option value="0">已失效</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-inline">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-search"><i class="layui-icon layui-icon-search"></i> 查询</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="fa-toolbar" id="toolbar">
+        <button type="button" class="layui-btn layui-btn-sm layui-btn-normal" data-auth="admin/node/scan" data-fa-op="scan">
+            <i class="layui-icon layui-icon-refresh"></i> 扫描并同步节点
+        </button>
+        <button type="button" class="layui-btn layui-btn-sm layui-btn-danger" data-auth="admin/node/delete" data-fa-op="batchDelete">
+            <i class="layui-icon layui-icon-delete"></i> 批量删除
+        </button>
+        <button type="button" class="layui-btn layui-btn-sm layui-btn-primary" data-auth="admin/node/status" data-fa-op="batchStatus">
+            <i class="layui-icon layui-icon-ok-circle"></i> 批量启用/禁用
+        </button>
+    </div>
+
+    <table class="layui-hide" id="table" lay-filter="table"></table>
+</div>

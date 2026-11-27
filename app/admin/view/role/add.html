@@ -1,0 +1,72 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    新增角色表单页
+    提交地址：/admin/role/add
+-->
+<div class="fa-block">
+    <form class="layui-form" id="fa-form" lay-filter="fa-form">
+        <div class="layui-form-item">
+            <label class="layui-form-label">上级角色</label>
+            <div class="layui-input-block">
+                <select name="pid">
+                    <option value="0">顶级角色</option>
+                    {volist name="parents" id="vo"}
+                    <option value="{$vo.id}">{$vo.name|htmlentities}</option>
+                    {/volist}
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 角色名称</label>
+            <div class="layui-input-block">
+                <input type="text" name="name" autocomplete="off" class="layui-input" placeholder="2-50 个字符" lay-verify="required" maxlength="50">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">排序</label>
+            <div class="layui-input-block">
+                <input type="number" name="sort" value="0" class="layui-input" placeholder="数值越大越靠前">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">数据权限</label>
+            <div class="layui-input-block">
+                <select name="data_scope" lay-filter="fa-data-scope">
+                    <option value="0">全部数据</option>
+                    <option value="1">本部门</option>
+                    <option value="2">本部门及下级</option>
+                    <option value="3">仅本人</option>
+                    <option value="4">自定义部门</option>
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item" id="fa-dept-scope" style="display:none">
+            <label class="layui-form-label">可见部门</label>
+            <div class="layui-input-block fa-scope-depts">
+                {volist name="depts" id="dept"}
+                <input type="checkbox" name="dept_ids[]" value="{$dept.id}" title="{$dept.name|htmlentities}">
+                {/volist}
+                {empty name="depts"}<div class="layui-form-mid layui-word-aux">暂无可选部门，请先在部门管理中创建</div>{/empty}
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">状态</label>
+            <div class="layui-input-block">
+                <input type="checkbox" name="status" value="1" lay-skin="switch" lay-text="启用|禁用" checked>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">备注</label>
+            <div class="layui-input-block">
+                <textarea name="remark" class="layui-textarea" placeholder="角色职责说明" maxlength="255"></textarea>
+            </div>
+        </div>
+        <input type="hidden" name="__token__" value="{$csrf_token}">
+        <div class="layui-form-item fa-form-action">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-submit"><i class="layui-icon layui-icon-ok"></i> 保存</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+</div>

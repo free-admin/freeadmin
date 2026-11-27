@@ -1,0 +1,80 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    新增配置项
+    提交地址：/admin/config/add
+-->
+<div class="fa-block">
+    <form class="layui-form" id="fa-form" lay-filter="fa-form">
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 所属分组</label>
+            <div class="layui-input-block">
+                <select name="group_id" lay-verify="required">
+                    <option value="">请选择分组</option>
+                    {volist name="groups" id="vo"}
+                    <option value="{$vo.id}">{$vo.name|htmlentities}（{$vo.count}）</option>
+                    {/volist}
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 配置标识</label>
+            <div class="layui-input-block">
+                <input type="text" name="code" value="" autocomplete="off" class="layui-input" lay-verify="required" placeholder="英文字母、数字与下划线，如 site_name">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 配置名称</label>
+            <div class="layui-input-block">
+                <input type="text" name="title" value="" autocomplete="off" class="layui-input" lay-verify="required" placeholder="界面上显示的名称">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 显示类型</label>
+            <div class="layui-input-block">
+                <select name="type" lay-filter="fa-type" lay-verify="required">
+                    <option value="text">单行文本</option>
+                    <option value="textarea">多行文本</option>
+                    <option value="number">数字</option>
+                    <option value="switch">开关</option>
+                    <option value="select">下拉选择</option>
+                    <option value="image">图片</option>
+                    <option value="file">文件</option>
+                    <option value="secret">加密文本</option>
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item" id="fa-options-item" style="display:none">
+            <label class="layui-form-label">选项数据</label>
+            <div class="layui-input-block">
+                <textarea name="options" class="layui-textarea" placeholder='下拉选项，JSON 数组，如 ["选项A","选项B"]'></textarea>
+                <div class="layui-form-mid layui-word-aux">仅“下拉选择”类型需要填写</div>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">配置值</label>
+            <div class="layui-input-block">
+                <input type="text" name="value" value="" autocomplete="off" class="layui-input" placeholder="默认值，可稍后在配置页修改">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">填写提示</label>
+            <div class="layui-input-block">
+                <input type="text" name="tip" value="" autocomplete="off" class="layui-input" placeholder="显示在输入框下方的说明文字">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">排序</label>
+            <div class="layui-input-block">
+                <input type="number" name="sort" value="0" autocomplete="off" class="layui-input">
+                <div class="layui-form-mid layui-word-aux">数值越大越靠前</div>
+            </div>
+        </div>
+        <input type="hidden" name="__token__" value="{$csrf_token}">
+        <div class="layui-form-item fa-form-action">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-submit"><i class="layui-icon layui-icon-ok"></i> 保存</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+</div>

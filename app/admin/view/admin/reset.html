@@ -1,0 +1,35 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    重置密码页（弹层 iframe）
+    提交地址：/admin/admin/reset_pwd
+-->
+<div class="fa-block">
+    <form class="layui-form" id="fa-form" lay-filter="fa-form">
+        <input type="hidden" name="id" value="{$row.id}">
+        <div class="layui-form-item">
+            <label class="layui-form-label">管理员</label>
+            <div class="layui-input-block">
+                <div class="layui-form-mid">{$row.username|htmlentities}（{$row.nickname|htmlentities}）</div>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 新密码</label>
+            <div class="layui-input-block">
+                <input type="password" name="password" autocomplete="new-password" class="layui-input" placeholder="5-64 位" lay-verify="required">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 确认密码</label>
+            <div class="layui-input-block">
+                <input type="password" name="password_confirm" autocomplete="new-password" class="layui-input" placeholder="请再次输入新密码" lay-verify="required">
+            </div>
+        </div>
+        <input type="hidden" name="__token__" value="{$csrf_token}">
+        <div class="layui-form-item fa-form-action">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-reset"><i class="layui-icon layui-icon-ok"></i> 确认重置</button>
+                <button type="button" class="layui-btn layui-btn-primary" data-fa-close>取消</button>
+            </div>
+        </div>
+    </form>
+</div>

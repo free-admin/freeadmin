@@ -1,0 +1,75 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    操作日志列表
+    脚本：public/static/js/admin/log.js
+-->
+<div class="fa-block">
+    <form class="layui-form fa-search-form" id="search-form" lay-filter="search-form">
+        <div class="layui-form-item">
+            <div class="layui-inline">
+                <label class="layui-form-label">操作人</label>
+                <div class="layui-input-inline" style="width:130px">
+                    <input type="text" name="admin_name" class="layui-input" placeholder="管理员账号" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">应用</label>
+                <div class="layui-input-inline" style="width:120px">
+                    <select name="app" allow-clear>
+                        <option value="">全部应用</option>
+                        {volist name="apps" id="vo"}
+                        <option value="{$vo|htmlentities}">{$vo|htmlentities}</option>
+                        {/volist}
+                    </select>
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">模块</label>
+                <div class="layui-input-inline" style="width:130px">
+                    <input type="text" name="module" class="layui-input" placeholder="模块分组" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">结果</label>
+                <div class="layui-input-inline" style="width:110px">
+                    <select name="code" allow-clear>
+                        <option value="">全部</option>
+                        <option value="0">成功</option>
+                        <option value="1">失败</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">关键字</label>
+                <div class="layui-input-inline" style="width:160px">
+                    <input type="text" name="keyword" class="layui-input" placeholder="操作名称、地址或 IP" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">操作时间</label>
+                <div class="layui-input-inline" style="width:130px">
+                    <input type="text" name="create_time_start" class="layui-input" data-laydate="date" placeholder="开始日期" autocomplete="off">
+                </div>
+                <div class="layui-form-mid">-</div>
+                <div class="layui-input-inline" style="width:130px">
+                    <input type="text" name="create_time_end" class="layui-input" data-laydate="date" placeholder="结束日期" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-search"><i class="layui-icon layui-icon-search"></i> 查询</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="fa-toolbar" id="toolbar">
+        <button type="button" class="layui-btn layui-btn-sm layui-btn-normal" data-auth="admin/log/export" data-fa-op="export">
+            <i class="layui-icon layui-icon-download-circle"></i> 导出当前条件
+        </button>
+        <button type="button" class="layui-btn layui-btn-sm layui-btn-danger" data-auth="admin/log/clear" data-fa-op="clear">
+            <i class="layui-icon layui-icon-delete"></i> 清理日志
+        </button>
+    </div>
+
+    <table class="layui-hide" id="table" lay-filter="table"></table>
+</div>

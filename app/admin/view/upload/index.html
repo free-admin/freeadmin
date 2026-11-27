@@ -1,0 +1,78 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    附件管理
+    脚本：public/static/js/admin/upload.js
+-->
+<script>
+    window.FA_UPLOAD = {
+        image_ext: '{$image_ext|htmlentities}',
+        file_ext: '{$file_ext|htmlentities}',
+        max_size: {$max_size},
+        upload_url: '/admin/upload/upload',
+        remove_url: '/admin/upload/remove',
+        list_url: '/admin/upload/index',
+        chooser_url: '/admin/upload/chooser'
+    };
+</script>
+<div class="fa-block">
+    <form class="layui-form fa-search-form" id="search-form" lay-filter="search-form">
+        <div class="layui-form-item">
+            <div class="layui-inline">
+                <label class="layui-form-label">文件名</label>
+                <div class="layui-input-inline" style="width:170px">
+                    <input type="text" name="keyword" class="layui-input" placeholder="原始文件名或存储名" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">类型</label>
+                <div class="layui-input-inline" style="width:120px">
+                    <select name="mime" allow-clear>
+                        <option value="">全部</option>
+                        <option value="image">图片</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">后缀</label>
+                <div class="layui-input-inline" style="width:100px">
+                    <input type="text" name="ext" class="layui-input" placeholder="如 png" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">模块</label>
+                <div class="layui-input-inline" style="width:120px">
+                    <input type="text" name="module" class="layui-input" placeholder="default" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">上传时间</label>
+                <div class="layui-input-inline" style="width:130px">
+                    <input type="text" name="create_time_start" class="layui-input" data-laydate="date" placeholder="开始日期" autocomplete="off">
+                </div>
+                <div class="layui-form-mid">-</div>
+                <div class="layui-input-inline" style="width:130px">
+                    <input type="text" name="create_time_end" class="layui-input" data-laydate="date" placeholder="结束日期" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-search"><i class="layui-icon layui-icon-search"></i> 查询</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="fa-toolbar" id="toolbar">
+        <button type="button" class="layui-btn layui-btn-sm" data-fa-op="uploadImage">
+            <i class="layui-icon layui-icon-picture"></i> 上传图片
+        </button>
+        <button type="button" class="layui-btn layui-btn-sm layui-btn-normal" data-fa-op="uploadFile">
+            <i class="layui-icon layui-icon-upload-drag"></i> 上传文件
+        </button>
+        <button type="button" class="layui-btn layui-btn-sm layui-btn-danger" data-auth="admin/upload/remove" data-fa-op="batchDelete">
+            <i class="layui-icon layui-icon-delete"></i> 批量删除
+        </button>
+        <span class="layui-word-aux" style="margin-left:8px">当前存储：{$storage_text|htmlentities}（系统设置 - 存储设置）</span>
+    </div>
+
+    <table class="layui-hide" id="table" lay-filter="table"></table>
+</div>

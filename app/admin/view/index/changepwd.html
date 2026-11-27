@@ -1,0 +1,40 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    修改密码（弹层 iframe 页面）
+    提交地址：/admin/profile/password
+-->
+<div class="fa-block">
+    <form class="layui-form" id="fa-form" lay-filter="fa-form">
+        <div class="layui-form-item">
+            <label class="layui-form-label">当前账号</label>
+            <div class="layui-input-block">
+                <div class="layui-form-mid layui-word-aux">{$admin.username|htmlentities}</div>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 原密码</label>
+            <div class="layui-input-block">
+                <input type="password" name="old_password" autocomplete="off" class="layui-input" placeholder="请输入当前登录密码" lay-verify="required">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 新密码</label>
+            <div class="layui-input-block">
+                <input type="password" name="password" autocomplete="new-password" class="layui-input" placeholder="5-64 位，建议字母+数字组合" lay-verify="required">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 确认密码</label>
+            <div class="layui-input-block">
+                <input type="password" name="password_confirm" autocomplete="new-password" class="layui-input" placeholder="请再次输入新密码" lay-verify="required">
+            </div>
+        </div>
+        <input type="hidden" name="__token__" value="{$csrf_token}">
+        <div class="layui-form-item fa-form-action">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-pwd"><i class="layui-icon layui-icon-ok"></i> 提交修改</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+</div>

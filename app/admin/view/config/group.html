@@ -1,0 +1,16 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    配置分组管理
+    数据接口：/admin/config/group（ajax GET 列表）
+    保存接口：/admin/config/group（POST，字段 name/code/icon/sort，可选 id）
+    删除接口：/admin/config/group（POST，op=delete&id=xxx）
+-->
+<div class="fa-block">
+    <div class="fa-toolbar" id="toolbar">
+        <button type="button" class="layui-btn layui-btn-sm" data-auth="admin/config/group" data-fa-op="addGroup">
+            <i class="layui-icon layui-icon-add-1"></i> 新增分组
+        </button>
+    </div>
+
+    <table class="layui-hide" id="table" lay-filter="table"></table>
+</div>

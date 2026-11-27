@@ -1,0 +1,54 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    编辑字典项
+    提交地址：/admin/dict/item_edit　携带 id
+    类型下拉数据：/admin/dict/types（JS 载入并回显 row.type_id）
+-->
+<div class="fa-block">
+    <form class="layui-form" id="fa-form" lay-filter="fa-form">
+        <input type="hidden" name="id" value="{$row.id}">
+        <input type="hidden" id="fa-type-id" value="{$row.type_id}">
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 所属字典</label>
+            <div class="layui-input-block">
+                <select name="type_id" id="fa-type-select" lay-verify="required" lay-search></select>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 显示文本</label>
+            <div class="layui-input-block">
+                <input type="text" name="label" value="{$row.label|htmlentities}" autocomplete="off" class="layui-input" lay-verify="required" maxlength="50">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 存储值</label>
+            <div class="layui-input-block">
+                <input type="text" name="value" value="{$row.value|htmlentities}" autocomplete="off" class="layui-input" lay-verify="required" maxlength="50">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">标签样式</label>
+            <div class="layui-input-block">
+                <input type="text" name="css_class" value="{$row.css_class|htmlentities}" autocomplete="off" class="layui-input" maxlength="50">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">排序</label>
+            <div class="layui-input-block">
+                <input type="number" name="sort" value="{$row.sort}" autocomplete="off" class="layui-input">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">状态</label>
+            <div class="layui-input-block">
+                <input type="checkbox" name="status" value="1" lay-skin="switch" lay-text="启用|禁用" {if condition="$row.status == 1"}checked{/if}>
+            </div>
+        </div>
+        <input type="hidden" name="__token__" value="{$csrf_token}">
+        <div class="layui-form-item fa-form-action">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-submit"><i class="layui-icon layui-icon-ok"></i> 保存</button>
+            </div>
+        </div>
+    </form>
+</div>

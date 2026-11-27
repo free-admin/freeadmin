@@ -1,0 +1,65 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    我的消息（收件箱 / 发件箱）
+    脚本：public/static/js/admin/message.js
+-->
+<div class="fa-block">
+    <form class="layui-form fa-search-form" id="search-form" lay-filter="search-form">
+        <div class="layui-form-item">
+            <div class="layui-inline">
+                <label class="layui-form-label">信箱</label>
+                <div class="layui-input-inline" style="width:110px">
+                    <select name="box">
+                        <option value="inbox">收件箱</option>
+                        <option value="sent">发件箱</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">关键词</label>
+                <div class="layui-input-inline" style="width:160px">
+                    <input type="text" name="keyword" class="layui-input" placeholder="消息标题" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">类型</label>
+                <div class="layui-input-inline" style="width:120px">
+                    <select name="type" allow-clear>
+                        <option value="">全部</option>
+                        <option value="1">系统消息</option>
+                        <option value="2">公告</option>
+                        <option value="3">任务通知</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">状态</label>
+                <div class="layui-input-inline" style="width:110px">
+                    <select name="is_read" allow-clear>
+                        <option value="">全部</option>
+                        <option value="0">未读</option>
+                        <option value="1">已读</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-inline">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-search"><i class="layui-icon layui-icon-search"></i> 查询</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="fa-toolbar" id="toolbar">
+        <button type="button" class="layui-btn layui-btn-sm" data-auth="admin/message/send" data-fa-op="send">
+            <i class="layui-icon layui-icon-release"></i> 发送消息
+        </button>
+        <button type="button" class="layui-btn layui-btn-sm layui-btn-warm" data-auth="admin/message/read_all" data-fa-op="readAll">
+            <i class="layui-icon layui-icon-ok-circle"></i> 全部已读
+        </button>
+        <button type="button" class="layui-btn layui-btn-sm layui-btn-danger" data-auth="admin/message/delete" data-fa-op="delete">
+            <i class="layui-icon layui-icon-delete"></i> 删除选中
+        </button>
+    </div>
+
+    <table class="layui-hide" id="table" lay-filter="table"></table>
+</div>

@@ -1,0 +1,500 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{$site_name|htmlentities} 接口文档</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; font: 14px/1.7 "Microsoft YaHei", "PingFang SC", Arial, sans-serif;
+            color: #28333e; background: #f4f5f7;
+        }
+        a { color: #1e7aff; text-decoration: none; }
+        .doc-header {
+            position: sticky; top: 0; z-index: 20; background: #1e2733; color: #fff;
+            padding: 14px 24px; display: flex; align-items: center; flex-wrap: wrap; gap: 14px;
+        }
+        .doc-header h1 { margin: 0; font-size: 18px; font-weight: 500; }
+        .doc-header .base {
+            font-size: 12px; color: #9fb0c3; background: #2b3746; padding: 4px 10px; border-radius: 4px;
+        }
+        .doc-header input {
+            flex: 1; min-width: 180px; max-width: 340px; height: 32px; padding: 0 10px;
+            border: 1px solid #3c4a5c; border-radius: 4px; background: #2b3746; color: #fff;
+        }
+        .doc-header button {
+            height: 32px; padding: 0 16px; border: 0; border-radius: 4px; cursor: pointer;
+            background: #1e7aff; color: #fff; font-size: 13px;
+        }
+        .doc-header button.ghost { background: #3c4a5c; }
+        .doc-body { display: flex; align-items: flex-start; }
+        .doc-nav {
+            width: 250px; flex: none; position: sticky; top: 61px; max-height: calc(100vh - 61px);
+            overflow: auto; padding: 16px 10px; background: #fff; border-right: 1px solid #e6e8eb;
+        }
+        .doc-nav h3 { margin: 10px 8px 6px; font-size: 13px; color: #8a94a0; font-weight: 500; }
+        .doc-nav a {
+            display: block; padding: 6px 10px; border-radius: 4px; color: #28333e; font-size: 13px;
+            white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .doc-nav a:hover { background: #f0f5ff; }
+        .doc-nav a.active { background: #1e7aff; color: #fff; }
+        .doc-main { flex: 1; min-width: 0; padding: 20px 24px 80px; }
+        .doc-tips {
+            background: #fff; border: 1px solid #e6e8eb; border-radius: 4px; padding: 16px 20px; margin-bottom: 20px;
+        }
+        .doc-tips h2 { margin: 0 0 10px; font-size: 16px; }
+        .doc-tips dl { display: grid; grid-template-columns: 130px 1fr; gap: 6px 12px; margin: 0; font-size: 13px; }
+        .doc-tips dt { color: #8a94a0; }
+        .doc-tips dd { margin: 0; word-break: break-all; }
+        .doc-group { margin-bottom: 26px; }
+        .doc-group > h2 {
+            font-size: 16px; margin: 0 0 12px; padding-left: 10px; border-left: 3px solid #1e7aff;
+        }
+        .api-card {
+            background: #fff; border: 1px solid #e6e8eb; border-radius: 4px; margin-bottom: 12px; overflow: hidden;
+        }
+        .api-title {
+            display: flex; align-items: center; gap: 10px; padding: 12px 16px; cursor: pointer; flex-wrap: wrap;
+        }
+        .api-title:hover { background: #fafbfc; }
+        .api-title .name { font-weight: 500; }
+        .api-title .path { color: #8a94a0; font-size: 12px; font-family: Consolas, monospace; }
+        .api-title .spacer { flex: 1; }
+        .tag {
+            display: inline-block; padding: 1px 8px; border-radius: 3px; font-size: 12px; color: #fff; background: #909399;
+        }
+        .tag.get { background: #2f9e5f; }
+        .tag.post { background: #1e7aff; }
+        .tag.put { background: #e6a23c; }
+        .tag.delete { background: #f56c6c; }
+        .tag.yes { background: #2f9e5f; }
+        .tag.no { background: #c9ced6; color: #5f6874; }
+        .api-detail { display: none; border-top: 1px solid #f0f2f5; padding: 14px 16px 18px; }
+        .api-card.open .api-detail { display: block; }
+        table.doc { width: 100%; border-collapse: collapse; margin: 8px 0 14px; font-size: 13px; }
+        table.doc th, table.doc td { border: 1px solid #e9ebef; padding: 7px 10px; text-align: left; }
+        table.doc th { background: #f7f8fa; font-weight: 500; color: #5f6874; }
+        .doc-label { font-size: 13px; color: #5f6874; margin: 14px 0 4px; font-weight: 500; }
+        pre {
+            margin: 0; padding: 12px 14px; background: #1e2733; color: #d8e2ec; border-radius: 4px;
+            overflow: auto; font: 12px/1.6 Consolas, "Courier New", monospace; white-space: pre-wrap; word-break: break-all;
+        }
+        .debug-box { border: 1px dashed #cfd6de; border-radius: 4px; padding: 14px 16px; margin-top: 12px; background: #fcfdfe; }
+        .debug-box .row { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+        .debug-box label { display: flex; align-items: center; gap: 6px; font-size: 13px; }
+        .debug-box input[type=text] {
+            flex: 1; min-width: 220px; height: 32px; padding: 0 10px; border: 1px solid #dfe2e8; border-radius: 4px;
+        }
+        .debug-box textarea {
+            width: 100%; min-height: 110px; padding: 10px; border: 1px solid #dfe2e8; border-radius: 4px;
+            font: 12px/1.6 Consolas, monospace; resize: vertical;
+        }
+        .debug-box button {
+            height: 32px; padding: 0 18px; border: 0; border-radius: 4px; background: #1e7aff; color: #fff; cursor: pointer;
+        }
+        .debug-box button:disabled { background: #a9c5ef; cursor: not-allowed; }
+        .debug-result { margin-top: 12px; }
+        .debug-result .err { color: #f56c6c; }
+        .debug-result .ok { color: #2f9e5f; }
+        .doc-loading, .doc-empty { padding: 60px 0; text-align: center; color: #8a94a0; }
+        @media (max-width: 1024px) {
+            .doc-nav { display: none; }
+        }
+    </style>
+</head>
+<body data-data-url="{$data_url|htmlentities}" data-debug-url="{$debug_url|htmlentities}"
+      data-prefix="{$prefix|htmlentities}" data-debug-on="{$debug_on|htmlentities}"
+      data-site="{$site_name|htmlentities}" data-version="{$version|htmlentities}">
+
+<div class="doc-header">
+    <h1>{$site_name|htmlentities} 接口文档</h1>
+    <span class="base" id="base-url">加载中…</span>
+    <input type="text" id="keyword" placeholder="搜索接口名称 / 路径 / 节点">
+    <button type="button" id="btn-expand">全部展开</button>
+    <button type="button" id="btn-export" class="ghost">导出 Markdown</button>
+</div>
+
+<div class="doc-body">
+    <aside class="doc-nav" id="nav"></aside>
+    <main class="doc-main" id="main">
+        <div class="doc-loading">正在加载接口元数据…</div>
+    </main>
+</div>
+
+{literal}
+<script>
+(function () {
+    var body = document.body;
+    var CFG = {
+        dataUrl: body.getAttribute('data-data-url') || '',
+        debugUrl: body.getAttribute('data-debug-url') || '',
+        prefix: body.getAttribute('data-prefix') || '/api/v1',
+        debugOn: body.getAttribute('data-debug-on') === '1',
+        site: body.getAttribute('data-site') || 'FreeAdmin',
+        version: body.getAttribute('data-version') || ''
+    };
+    var store = { meta: null, headers: [], groups: [] };
+
+    function esc(value) {
+        return String(value === null || value === undefined ? '' : value)
+            .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    function pretty(value) {
+        if (typeof value === 'string') {
+            return value;
+        }
+        try {
+            return JSON.stringify(value, null, 2);
+        } catch (e) {
+            return String(value);
+        }
+    }
+
+    function methodClass(method) {
+        return 'tag ' + String(method || '').toLowerCase();
+    }
+
+    function find(path) {
+        return document.querySelector(path);
+    }
+
+    function findAll(path) {
+        return Array.prototype.slice.call(document.querySelectorAll(path));
+    }
+
+    function load() {
+        fetch(CFG.dataUrl, {
+            method: 'GET',
+            headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        }).then(function (res) {
+            return res.json();
+        }).then(function (json) {
+            if (!json || json.code !== 0) {
+                find('#main').innerHTML = '<div class="doc-empty">元数据加载失败：' + esc(json && json.msg) + '</div>';
+                return;
+            }
+            store.meta = json.data.meta || {};
+            store.headers = json.data.headers || [];
+            store.groups = json.data.groups || [];
+            find('#base-url').textContent = 'Base URL：' + (store.meta.base_url || CFG.prefix);
+            renderTips();
+            renderNav();
+            renderMain();
+        }).catch(function (err) {
+            find('#main').innerHTML = '<div class="doc-empty">元数据请求异常：' + esc(err.message) + '</div>';
+        });
+    }
+
+    function renderTips() {
+        var meta = store.meta;
+        var html = [];
+        html.push('<div class="doc-tips"><h2>调用说明</h2><dl>');
+        html.push('<dt>路由前缀</dt><dd>' + esc(meta.prefix) + '/{controller}/{action}</dd>');
+        html.push('<dt>加密模式</dt><dd>' + (meta.encrypt_enable ? '已开启（AES-256-CBC）' : '已关闭，仅白名单接口可用') + '</dd>');
+        html.push('<dt>签名算法</dt><dd>' + esc(meta.crypto.sign_algo) + '，待签串：METHOD + LF + PATH + LF + TIMESTAMP + LF + NONCE + LF + MD5(BODY)</dd>');
+        html.push('<dt>密文格式</dt><dd>' + esc(meta.crypto.body_format) + '</dd>');
+        html.push('<dt>防重放</dt><dd>' + esc(meta.crypto.replay) + '</dd>');
+        html.push('<dt>Token 有效期</dt><dd>' + esc(meta.token_expire) + ' 秒（refresh_token ' + esc(meta.refresh_expire || 604800) + ' 秒）</dd>');
+        html.push('<dt>免 Token 接口</dt><dd>' + esc((meta.auth_white || []).join('、')) + '</dd>');
+        html.push('<dt>免加密接口</dt><dd>' + esc((meta.crypt_white || []).join('、')) + '</dd>');
+        html.push('<dt>可用客户端</dt><dd>' + (meta.clients || []).map(function (c) {
+            return esc(c.client_id) + '（' + esc(c.remark) + '）';
+        }).join('、') + '</dd>');
+        html.push('<dt>在线调试</dt><dd>' + (meta.debug_enable ? '当前环境允许' : '仅开发环境且 IP 在白名单内开放') + '</dd>');
+        html.push('</dl>');
+        html.push('<div class="doc-label">公共请求头</div>');
+        html.push('<table class="doc"><thead><tr><th style="width:150px">名称</th><th style="width:70px">必填</th><th>说明</th></tr></thead><tbody>');
+        store.headers.forEach(function (row) {
+            html.push('<tr><td>' + esc(row.name) + '</td><td>' + esc(row.required) + '</td><td>' + esc(row.desc) + '</td></tr>');
+        });
+        html.push('</tbody></table></div>');
+        return html.join('');
+    }
+
+    function renderNav() {
+        var html = [];
+        store.groups.forEach(function (group) {
+            html.push('<h3>' + esc(group.name) + '</h3>');
+            (group.items || []).forEach(function (item) {
+                html.push('<a href="#' + esc(item.name.replace(/\//g, '-')) + '" data-nav="' + esc(item.name) + '">'
+                    + esc(item.title || item.name) + '</a>');
+            });
+        });
+        find('#nav').innerHTML = html.join('');
+    }
+
+    function paramsTable(params) {
+        if (!params || !params.length) {
+            return '<div class="doc-label">请求参数</div><div>无</div>';
+        }
+        var html = ['<div class="doc-label">请求参数</div>',
+            '<table class="doc"><thead><tr><th style="width:170px">参数名</th><th style="width:90px">类型</th>',
+            '<th style="width:70px">必填</th><th>说明</th></tr></thead><tbody>'];
+        params.forEach(function (row) {
+            html.push('<tr><td>' + esc(row.name) + '</td><td>' + esc(row.type) + '</td><td>'
+                + esc(row.required) + '</td><td>' + esc(row.desc) + '</td></tr>');
+        });
+        html.push('</tbody></table>');
+        return html.join('');
+    }
+
+    function renderMain() {
+        var html = [renderTips()];
+        store.groups.forEach(function (group) {
+            html.push('<div class="doc-group" data-group="' + esc(group.name) + '"><h2>' + esc(group.name) + '</h2>');
+            (group.items || []).forEach(function (item) {
+                html.push(renderCard(item));
+            });
+            html.push('</div>');
+        });
+        find('#main').innerHTML = html.join('');
+        bindEvents();
+    }
+
+    function renderCard(item) {
+        var id = item.name.replace(/\//g, '-');
+        var html = [];
+        html.push('<div class="api-card" id="' + esc(id) + '" data-name="' + esc(item.name) + '">');
+        html.push('<div class="api-title">');
+        html.push('<span class="' + methodClass(item.method) + '">' + esc(item.method) + '</span>');
+        html.push('<span class="name">' + esc(item.title) + '</span>');
+        html.push('<span class="path">' + esc(item.path) + '</span>');
+        html.push('<span class="spacer"></span>');
+        html.push('<span class="tag ' + (item.need_token ? 'yes' : 'no') + '">Token:' + (item.need_token ? '需要' : '免') + '</span>');
+        html.push('<span class="tag ' + (item.need_encrypt ? 'yes' : 'no') + '">加密:' + (item.need_encrypt ? '需要' : '可明文') + '</span>');
+        html.push('<span class="tag">' + esc(item.sign) + '</span>');
+        html.push('</div>');
+        html.push('<div class="api-detail">');
+        html.push(paramsTable(item.params));
+        html.push('<div class="doc-label">返回示例</div><pre>' + esc(pretty(item.response)) + '</pre>');
+        html.push('<div class="doc-label">权限节点</div><div>' + esc(item.node) + '（' + esc(item.sign) + '）</div>');
+        html.push(debugBox(item));
+        html.push('</div></div>');
+        return html.join('');
+    }
+
+    function debugBox(item) {
+        if (!CFG.debugOn) {
+            return '<div class="doc-label">在线调试</div><div>当前环境未开放在线调试（需 APP_DEBUG=true 且访问 IP 在 freeadmin.api.ip_whitelist 中）。</div>';
+        }
+        var demo = {};
+        (item.params || []).forEach(function (row) {
+            demo[row.name] = row.type === 'int' ? 1 : '';
+        });
+        var clients = (store.meta.clients || []).map(function (c) {
+            return '<option value="' + esc(c.client_id) + '">' + esc(c.client_id) + '</option>';
+        }).join('');
+
+        return '<div class="debug-box">'
+            + '<div class="doc-label">在线调试</div>'
+            + '<div class="row"><input type="text" class="dbg-token" placeholder="Bearer 令牌（免 Token 接口可留空）" value="">'
+            + '<select class="dbg-client" style="height:32px;border:1px solid #dfe2e8;border-radius:4px">' + clients + '</select>'
+            + '<label><input type="checkbox" class="dbg-encrypt"> 加密报文预览</label></div>'
+            + '<textarea class="dbg-params">' + esc(pretty(Object.keys(demo).length ? demo : {})) + '</textarea>'
+            + '<div class="row" style="margin-top:10px"><button type="button" class="dbg-send">发送请求</button>'
+            + '<button type="button" class="dbg-copy">复制 curl</button></div>'
+            + '<div class="debug-result"></div>'
+            + '<pre class="dbg-curl" style="display:none;margin-top:10px"></pre>'
+            + '</div>';
+    }
+
+    function bindEvents() {
+        findAll('.api-title').forEach(function (title) {
+            title.addEventListener('click', function () {
+                title.parentNode.classList.toggle('open');
+            });
+        });
+
+        findAll('.api-card').forEach(function (card) {
+            var name = card.getAttribute('data-name');
+            var item = findItem(name);
+            if (!item || !CFG.debugOn) {
+                return;
+            }
+            card.querySelector('.dbg-send').addEventListener('click', function () {
+                send(card, item, this);
+            });
+            card.querySelector('.dbg-copy').addEventListener('click', function () {
+                var box = card.querySelector('.dbg-curl');
+                box.style.display = box.style.display === 'none' ? 'block' : 'none';
+            });
+        });
+
+        find('#keyword').addEventListener('input', function () {
+            filter(this.value);
+        });
+
+        find('#btn-expand').addEventListener('click', function () {
+            var open = document.querySelectorAll('.api-card.open').length === 0;
+            findAll('.api-card').forEach(function (card) {
+                card.classList.toggle('open', open);
+            });
+            this.textContent = open ? '全部收起' : '全部展开';
+        });
+
+        find('#btn-export').addEventListener('click', exportMarkdown);
+    }
+
+    function findItem(name) {
+        for (var i = 0; i < store.groups.length; i++) {
+            var items = store.groups[i].items || [];
+            for (var j = 0; j < items.length; j++) {
+                if (items[j].name === name) {
+                    return items[j];
+                }
+            }
+        }
+        return null;
+    }
+
+    function filter(keyword) {
+        keyword = (keyword || '').trim().toLowerCase();
+        findAll('.api-card').forEach(function (card) {
+            var text = card.textContent.toLowerCase();
+            var hit = keyword === '' || text.indexOf(keyword) >= 0;
+            card.style.display = hit ? '' : 'none';
+            if (hit && keyword !== '') {
+                card.classList.add('open');
+            }
+        });
+        findAll('.doc-group').forEach(function (group) {
+            var visible = group.querySelectorAll('.api-card:not([style*="none"])').length;
+            group.style.display = visible ? '' : 'none';
+        });
+    }
+
+    function send(card, item, btn) {
+        var box = card.querySelector('.debug-result');
+        var params = card.querySelector('.dbg-params').value;
+        var token = card.querySelector('.dbg-token').value.trim();
+        var clientId = card.querySelector('.dbg-client').value;
+        var encrypt = card.querySelector('.dbg-encrypt').checked ? 1 : 0;
+
+        btn.disabled = true;
+        box.innerHTML = '<div class="doc-label">请求中…</div>';
+
+        fetch(CFG.debugUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+            body: JSON.stringify({ api: item.path, params: params, token: token, client_id: clientId, encrypt: encrypt })
+        }).then(function (res) {
+            return res.json();
+        }).then(function (json) {
+            if (!json || json.code !== 0) {
+                box.innerHTML = '<div class="err">调试失败：' + esc(json && json.msg) + '</div>';
+                return;
+            }
+            var req = json.data.request || {};
+            var res2 = json.data.response || {};
+            card.querySelector('.dbg-curl').textContent = req.curl || '';
+            var html = [];
+            html.push('<div class="doc-label">实际发出的请求</div>');
+            html.push('<pre>' + esc(req.method + ' ' + req.url) + '</pre>');
+            html.push('<pre>' + esc(pretty(req.headers)) + '</pre>');
+            if (req.body) {
+                html.push('<pre>' + esc(req.body) + '</pre>');
+            }
+            if (req.sign_error) {
+                html.push('<div class="err">签名生成失败：' + esc(req.sign_error) + '</div>');
+            }
+            html.push('<div class="doc-label">待签串（换行为 \\n）</div><pre>' + esc(req.sign_string) + '</pre>');
+            html.push('<div class="doc-label">接口响应（HTTP ' + esc(res2.http_code) + '）</div>');
+            html.push('<pre>' + esc(pretty(res2.body)) + '</pre>');
+            box.innerHTML = html.join('');
+        }).catch(function (err) {
+            box.innerHTML = '<div class="err">请求异常：' + esc(err.message) + '</div>';
+        }).finally(function () {
+            btn.disabled = false;
+        });
+    }
+
+    function exportMarkdown() {
+        if (!store.meta) {
+            return;
+        }
+        var meta = store.meta;
+        var lines = [];
+        lines.push('# ' + meta_title() + ' 接口文档');
+        lines.push('');
+        lines.push('- Base URL：`' + (meta.base_url || '') + '`');
+        lines.push('- 路由规则：`' + (meta.prefix || '') + '/{controller}/{action}`');
+        lines.push('- 加密算法：`' + meta.crypto.cipher + '`，报文格式 `' + meta.crypto.body_format + '`');
+        lines.push('- 签名算法：`' + meta.crypto.sign_algo + '`，待签串 `' + meta.crypto.sign_string + '`');
+        lines.push('- 防重放：' + meta.crypto.replay);
+        lines.push('- Token 有效期：' + meta.token_expire + ' 秒');
+        lines.push('');
+        lines.push('## 公共请求头');
+        lines.push('');
+        lines.push('| 名称 | 必填 | 说明 |');
+        lines.push('| --- | --- | --- |');
+        store.headers.forEach(function (row) {
+            lines.push('| ' + row.name + ' | ' + row.required + ' | ' + oneline(row.desc) + ' |');
+        });
+        store.groups.forEach(function (group) {
+            lines.push('');
+            lines.push('## ' + group.name);
+            (group.items || []).forEach(function (item) {
+                lines.push('');
+                lines.push('### ' + item.title);
+                lines.push('');
+                lines.push('- 请求方式：`' + item.method + '`');
+                lines.push('- 请求地址：`' + item.path + '`');
+                lines.push('- 权限节点：`' + item.sign + '`（' + item.node + '）');
+                lines.push('- 需要 Token：' + (item.need_token ? '是' : '否'));
+                lines.push('- 需要加密：' + (item.need_encrypt ? '是' : '否'));
+                lines.push('');
+                lines.push('#### 请求参数');
+                lines.push('');
+                if (!item.params || !item.params.length) {
+                    lines.push('无');
+                } else {
+                    lines.push('| 参数名 | 类型 | 必填 | 说明 |');
+                    lines.push('| --- | --- | --- | --- |');
+                    item.params.forEach(function (row) {
+                        lines.push('| ' + row.name + ' | ' + row.type + ' | ' + row.required + ' | ' + oneline(row.desc) + ' |');
+                    });
+                }
+                lines.push('');
+                lines.push('#### 返回示例');
+                lines.push('');
+                lines.push('```json');
+                lines.push(pretty(item.response));
+                lines.push('```');
+            });
+        });
+        download(meta_title() + '-API.md', lines.join('\n'));
+    }
+
+    function meta_title() {
+        return CFG.site;
+    }
+
+    function oneline(text) {
+        return String(text || '').replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
+    }
+
+    function download(fileName, content) {
+        var blob = new Blob(['\ufeff' + content], { type: 'text/markdown;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () {
+            URL.revokeObjectURL(url);
+        }, 1500);
+    }
+
+    load();
+})();
+</script>
+{/literal}
+</body>
+</html>

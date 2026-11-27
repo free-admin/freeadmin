@@ -1,0 +1,3426 @@
+/*
+ +----------------------------------------------------------------------
+ | FreeAdmin 全局样式
+ | 作者：赵建闯    邮箱：ansuxinkf@163.com
+ | 依赖：/static/layui/css/layui.css，layout.css 由本文件第一行引入
+ | 规范：卡片圆角 12px、内容间距 16px、表头浅灰底、表格行高 42px、按钮统一尺寸
+ +----------------------------------------------------------------------
+ */
+@import url("layout.css");
+
+:root {
+    --fa-primary: #2f6bff;
+    --fa-primary-2: #5b8cff;
+    --fa-primary-soft: rgba(47, 107, 255, .1);
+    --fa-bg: #f4f6fb;
+    --fa-radius: 8px;
+    --fa-gap: 16px;
+    --fa-side-w: 236px;
+    --fa-side-mini-w: 64px;
+    --fa-rail-w: 68px;
+    --fa-topbar-h: 60px;
+    --fa-header-h: 52px;
+    --fa-head-bg: #1c2436;
+    --fa-head-text: #ffffff;
+    --fa-side-bg: #1c2436;
+    --fa-side-text: rgba(255, 255, 255, .72);
+    --fa-side-hover: rgba(255, 255, 255, .08);
+    --fa-border: #e9edf4;
+    --fa-text: #2c3444;
+    --fa-text-sub: #7a8499;
+    --fa-card-shadow: 0 1px 2px rgba(16, 24, 40, .04), 0 10px 28px -14px rgba(16, 24, 40, .16);
+    --fa-card-shadow-hover: 0 2px 4px rgba(16, 24, 40, .06), 0 18px 36px -16px rgba(16, 24, 40, .22);
+}
+
+/* ======================== 主题配色（4 套） ======================== */
+body.fa-theme-default {
+    --fa-primary: #2f6bff;
+    --fa-primary-2: #5b8cff;
+    --fa-primary-soft: rgba(47, 107, 255, .1);
+    --fa-head-bg: #1c2436;
+    --fa-side-bg: #1c2436;
+}
+
+/* dark = 全局黑夜模式：页面底、卡片、表格、表单、弹窗均为深色（见文件尾部暗色覆盖） */
+body.fa-theme-dark {
+    --fa-primary: #7a8cff;
+    --fa-primary-2: #9aa8ff;
+    --fa-primary-soft: rgba(122, 140, 255, .16);
+    --fa-head-bg: #1a1d27;
+    --fa-side-bg: #1a1d27;
+    --fa-bg: #12151c;
+    --fa-border: #2b3140;
+    --fa-text: #d8deea;
+    --fa-text-sub: #8f9ab0;
+    --fa-card-shadow: 0 1px 2px rgba(0, 0, 0, .4);
+    --fa-card-shadow-hover: 0 2px 4px rgba(0, 0, 0, .45), 0 18px 36px -16px rgba(0, 0, 0, .6);
+    /* 暗色层级：card 卡片底 / elev 表头与输入底 / deep 按钮块 / hover 悬浮 / zebra 斑马行 / divider 表格线 */
+    --fa-card: #1a1e28;
+    --fa-elev: #1e2330;
+    --fa-deep: #232936;
+    --fa-hover: #232a37;
+    --fa-zebra: #1d222d;
+    --fa-divider: #262c38;
+    --fa-input-border: #333b4d;
+}
+
+body.fa-theme-blue {
+    --fa-primary: #1a6ee0;
+    --fa-primary-2: #4a92f0;
+    --fa-primary-soft: rgba(26, 110, 224, .12);
+    --fa-head-bg: #142f52;
+    --fa-side-bg: #142f52;
+}
+
+body.fa-theme-green {
+    --fa-primary: #0fae74;
+    --fa-primary-2: #34c48f;
+    --fa-primary-soft: rgba(15, 174, 116, .12);
+    --fa-head-bg: #123d2c;
+    --fa-side-bg: #123d2c;
+}
+
+/* ---------------- 侧边栏主题（覆盖主题自带的侧栏配色，优先级高于 fa-theme-*） ---------------- */
+/* default：跟随整体主题，不做覆盖 */
+body.fa-sidebar-dark {
+    --fa-side-bg: #1a1d27;
+    --fa-side-text: rgba(255, 255, 255, .75);
+    --fa-side-hover: rgba(255, 255, 255, .08);
+}
+
+body.fa-sidebar-blue {
+    --fa-side-bg: #142f52;
+    --fa-side-text: rgba(255, 255, 255, .8);
+    --fa-side-hover: rgba(255, 255, 255, .1);
+}
+
+body.fa-sidebar-green {
+    --fa-side-bg: #123d2c;
+    --fa-side-text: rgba(255, 255, 255, .8);
+    --fa-side-hover: rgba(255, 255, 255, .1);
+}
+
+body.fa-sidebar-light {
+    --fa-side-bg: #ffffff;
+    --fa-side-text: #555555;
+    --fa-side-hover: rgba(30, 159, 255, .08);
+}
+
+/* ======================== 基础 ======================== */
+body {
+    background: var(--fa-bg);
+}
+
+a {
+    text-decoration: none;
+}
+
+.layui-btn,
+.layui-input,
+.layui-select,
+.layui-textarea {
+    border-radius: var(--fa-radius);
+}
+
+.layui-btn {
+    height: 32px;
+    line-height: 32px;
+    padding: 0 14px;
+}
+
+.layui-btn-sm {
+    height: 28px;
+    line-height: 28px;
+    padding: 0 10px;
+}
+
+/* ======================== 独立页面（iframe 内） ======================== */
+body.fa-page-body {
+    margin: 0;
+    padding: 0;
+    background: var(--fa-bg);
+    font-family: "Helvetica Neue", Helvetica, "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+    font-size: 14px;
+    color: #333;
+}
+
+.fa-page-wrap {
+    padding: var(--fa-gap);
+    box-sizing: border-box;
+}
+
+.fa-block {
+    position: relative;
+    background: #fff;
+    border-radius: var(--fa-radius);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .04);
+    padding: var(--fa-gap);
+    box-sizing: border-box;
+}
+
+.fa-block + .fa-block {
+    margin-top: var(--fa-gap);
+}
+
+/* ======================== 搜索表单 ======================== */
+.fa-search-form {
+    padding: 4px 0 0;
+    margin-bottom: 4px;
+    border-bottom: 1px dashed #eef0f3;
+}
+
+.fa-search-form .layui-form-item {
+    margin-bottom: 12px;
+}
+
+.fa-search-form .layui-form-label {
+    width: 76px;
+    padding: 9px 8px 9px 0;
+    text-align: right;
+}
+
+.fa-search-form .layui-input-inline {
+    margin-right: 4px;
+}
+
+.fa-search-form .layui-input,
+.fa-search-form .layui-select {
+    height: 32px;
+}
+
+/* ======================== 工具栏 ======================== */
+.fa-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    margin: 0 0 12px;
+}
+
+.fa-toolbar .layui-btn {
+    margin: 0;
+}
+
+.fa-toolbar-right {
+    margin-left: auto;
+}
+
+/* ======================== 表格 ======================== */
+.layui-table-cell {
+    height: 42px;
+    line-height: 42px;
+}
+
+.layui-table thead tr,
+.layui-table-view .layui-table-header {
+    background: #fafafa;
+}
+
+.layui-table th {
+    background: #fafafa !important;
+    font-weight: 600;
+    color: #4c5361;
+}
+
+.layui-table-view[lay-size="normal"] .layui-table-body tr td:last-child .layui-table-cell {
+    width: auto;
+}
+
+.fa-table-thumb {
+    width: 30px;
+    height: 30px;
+    border-radius: 2px;
+    object-fit: cover;
+    cursor: pointer;
+    vertical-align: middle;
+    background: #f2f2f2;
+}
+
+.fa-table-thumbs {
+    display: inline-flex;
+    gap: 4px;
+    align-items: center;
+    vertical-align: middle;
+}
+
+.fa-table-more {
+    font-size: 12px;
+    color: #999;
+    margin-left: 4px;
+}
+
+.fa-table-link {
+    color: var(--fa-primary);
+    cursor: pointer;
+}
+
+.fa-cell-input {
+    height: 28px;
+    line-height: 28px;
+    width: 100%;
+    padding: 0 6px;
+    border: 1px solid var(--fa-primary);
+    border-radius: 2px;
+    box-sizing: border-box;
+}
+
+/* ======================== 面板 / 控制台 ======================== */
+.fa-panel {
+    background: #fff;
+    border-radius: var(--fa-radius);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .04);
+    overflow: hidden;
+}
+
+.fa-panel + .fa-panel {
+    margin-top: var(--fa-gap);
+}
+
+.fa-panel-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 42px;
+    padding: 0 14px;
+    font-weight: 600;
+    color: #4c5361;
+    border-bottom: 1px solid #eef0f3;
+    background: #fcfcfd;
+}
+
+.fa-panel-body {
+    padding: 10px 14px 14px;
+}
+
+.fa-stat {
+    display: flex;
+    align-items: center;
+    padding: 16px;
+    margin-bottom: var(--fa-gap);
+    background: #fff;
+    border-radius: var(--fa-radius);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .04);
+}
+
+.fa-stat-hand {
+    cursor: pointer;
+    transition: box-shadow .2s, transform .2s;
+}
+
+.fa-stat-hand:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 3px 12px rgba(0, 0, 0, .12);
+}
+
+.fa-stat-icon {
+    font-size: 30px;
+    width: 52px;
+    height: 52px;
+    line-height: 52px;
+    text-align: center;
+    border-radius: 50%;
+    margin-right: 12px;
+    color: #fff;
+    flex: 0 0 auto;
+}
+
+.fa-stat-blue .fa-stat-icon,
+.fa-stat-blue {
+    color: inherit;
+}
+
+.fa-stat-icon.fa-stat-blue {
+    background: #1e9fff;
+}
+
+.fa-stat-icon.fa-stat-green {
+    background: #16b777;
+}
+
+.fa-stat-icon.fa-stat-orange {
+    background: #ff9f36;
+}
+
+.fa-stat-icon.fa-stat-red {
+    background: #ff5722;
+}
+
+.fa-stat-body {
+    min-width: 0;
+}
+
+.fa-stat-value {
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 28px;
+    color: #333;
+}
+
+.fa-stat-label {
+    font-size: 12px;
+    color: #999;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fa-mini-table,
+.fa-env-table,
+.fa-info-table {
+    margin: 0;
+}
+
+.fa-mini-table td,
+.fa-mini-table th,
+.fa-env-table td,
+.fa-env-table th,
+.fa-info-table td,
+.fa-info-table th {
+    padding: 6px 10px !important;
+    font-size: 13px;
+}
+
+.fa-info-table th {
+    width: 140px;
+    font-weight: 600;
+    color: #666;
+    background: #fafafa;
+}
+
+.fa-code-block {
+    margin: 0;
+    padding: 12px 14px;
+    max-height: 300px;
+    overflow: auto;
+    background: #f5f7fa;
+    border: 1px solid #e6e6e6;
+    border-radius: var(--fa-radius);
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    font-size: 12px;
+    line-height: 20px;
+    color: #555;
+    white-space: pre-wrap;
+    word-break: break-all;
+}
+
+.fa-empty,
+.fa-empty-block {
+    padding: 24px;
+    text-align: center;
+    color: #999;
+    font-size: 13px;
+}
+
+.layui-table tbody tr td.fa-empty {
+    text-align: center;
+    color: #999;
+}
+
+/* ======================== 表单 ======================== */
+.fa-form-action {
+    margin-top: 6px;
+    padding-top: 14px;
+    border-top: 1px dashed #eef0f3;
+}
+
+.fa-required {
+    color: #ff5722;
+    margin-right: 2px;
+    font-weight: 600;
+}
+
+.layui-code {
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    font-size: 13px;
+    color: #666;
+    background: #f5f7fa;
+    padding: 2px 6px;
+    border-radius: 3px;
+    display: inline-block;
+    line-height: 20px;
+}
+
+.fa-form-error {
+    display: none;
+    margin: 0 0 14px;
+    padding: 9px 12px;
+    font-size: 13px;
+    color: #d9534f;
+    background: #fdf1f0;
+    border: 1px solid #f7d5d2;
+    border-radius: var(--fa-radius);
+}
+
+.fa-form-tip {
+    margin: -6px 0 12px;
+    font-size: 12px;
+    color: #999;
+}
+
+.fa-tip-inline {
+    display: block;
+    font-size: 12px;
+    color: #999;
+    line-height: 20px;
+    white-space: normal;
+}
+
+/* ======================== 上传行 ======================== */
+.fa-upload-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.fa-upload-line .layui-input {
+    flex: 1 1 auto;
+}
+
+.fa-upload-line .layui-btn {
+    flex: 0 0 auto;
+}
+
+.fa-upload-preview {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+.fa-upload-preview img {
+    width: 60px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: var(--fa-radius);
+    border: 1px solid #e6e6e6;
+    cursor: pointer;
+}
+
+.fa-upload-images {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+}
+
+.fa-upload-images .fa-image-item {
+    position: relative;
+    width: 76px;
+    height: 76px;
+    border: 1px solid #e6e6e6;
+    border-radius: var(--fa-radius);
+    overflow: hidden;
+    cursor: move;
+}
+
+.fa-upload-images .fa-image-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.fa-upload-images .fa-image-del {
+    position: absolute;
+    right: 2px;
+    top: 2px;
+    width: 18px;
+    height: 18px;
+    line-height: 16px;
+    text-align: center;
+    font-size: 12px;
+    color: #fff;
+    background: rgba(0, 0, 0, .5);
+    border-radius: 50%;
+    cursor: pointer;
+}
+
+.fa-upload-images .fa-image-item.fa-image-on {
+    border-color: var(--fa-primary);
+    box-shadow: 0 0 0 2px rgba(30, 159, 255, .2);
+}
+
+/* 上传选择弹窗 */
+.fa-upload-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    min-height: 180px;
+    max-height: 360px;
+    overflow-y: auto;
+    padding: 4px;
+}
+
+.fa-upload-item {
+    position: relative;
+    width: 96px;
+    height: 96px;
+    border: 1px solid #eee;
+    border-radius: var(--fa-radius);
+    overflow: hidden;
+    cursor: pointer;
+    background: #fafafa;
+}
+
+.fa-upload-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.fa-upload-item .fa-file-name {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    padding: 2px 4px;
+    font-size: 11px;
+    line-height: 16px;
+    color: #fff;
+    background: rgba(0, 0, 0, .45);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.fa-upload-item.fa-upload-on {
+    border-color: var(--fa-primary);
+    box-shadow: 0 0 0 2px rgba(30, 159, 255, .25);
+}
+
+.fa-upload-item.fa-upload-on:after {
+    content: "\e605";
+    position: absolute;
+    right: 2px;
+    top: 2px;
+    font-family: "layui-icon";
+    font-size: 14px;
+    color: var(--fa-primary);
+    background: #fff;
+    border-radius: 50%;
+}
+
+/* ======================== 附件选择器 ======================== */
+.fa-chooser {
+    display: flex;
+    flex-direction: column;
+    min-height: 420px;
+}
+
+.fa-chooser-head {
+    padding-bottom: 10px;
+    border-bottom: 1px dashed #eef0f3;
+}
+
+.fa-chooser-search .layui-form-item {
+    margin-bottom: 0;
+}
+
+.fa-chooser-body {
+    flex: 1 1 auto;
+    padding: 12px 0;
+    overflow-y: auto;
+}
+
+.fa-chooser-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 10px;
+    border-top: 1px dashed #eef0f3;
+}
+
+.fa-chooser-foot .layui-laypage {
+    margin: 0;
+}
+
+/* 选择器内非图片附件的占位图标 */
+.fa-chooser-file {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 100%;
+    font-size: 30px;
+    color: #8a8a8a;
+    background: #f2f4f7;
+}
+
+.fa-chooser-foot .layui-btn {
+    margin-left: auto;
+}
+
+/* ======================== 树 ======================== */
+.fa-tree-box {
+    min-height: 200px;
+    max-height: 480px;
+    overflow: auto;
+    padding: 8px 4px;
+    border: 1px solid #eef0f3;
+    border-radius: var(--fa-radius);
+    background: #fcfcfd;
+}
+
+.fa-tree-box .layui-tree-entry .layui-tree-txt {
+    padding: 0 4px;
+}
+
+.fa-tree-box .layui-tree-set.fa-tree-dim > .layui-tree-entry .layui-tree-txt {
+    color: #bbb;
+}
+
+.fa-auth-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+    border-bottom: 1px dashed #eef0f3;
+}
+
+.fa-auth-head .layui-form-label {
+    width: 70px;
+    padding: 9px 6px 9px 0;
+    text-align: right;
+}
+
+.fa-auth-role {
+    margin-left: auto;
+    color: #666;
+}
+
+/* ======================== 配置页左侧导航 ======================== */
+.fa-config-nav .fa-nav-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border: 1px solid #eef0f3;
+    border-radius: var(--fa-radius);
+    overflow: hidden;
+}
+
+.fa-config-nav .fa-nav-list li {
+    border-bottom: 1px solid #f2f4f7;
+}
+
+.fa-config-nav .fa-nav-list li:last-child {
+    border-bottom: 0;
+}
+
+.fa-config-nav .fa-nav-list a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    font-size: 13px;
+    color: #555;
+}
+
+.fa-config-nav .fa-nav-list a:hover {
+    background: #f7f9fb;
+    color: var(--fa-primary);
+}
+
+.fa-config-nav li.fa-nav-active a {
+    background: var(--fa-primary);
+    color: #fff;
+}
+
+.fa-nav-count {
+    font-size: 12px;
+    opacity: .75;
+}
+
+.fa-nav-tools {
+    margin-top: 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.fa-nav-tools .layui-btn {
+    margin: 0;
+    width: 100%;
+}
+
+/* ======================== 个人中心 ======================== */
+.fa-profile-tab > .layui-tab-content {
+    padding: 16px 6px;
+}
+
+.fa-profile-auth {
+    padding: 4px 0;
+}
+
+.fa-node-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+    max-height: 320px;
+    overflow-y: auto;
+}
+
+.fa-node-list span {
+    display: inline-block;
+    padding: 2px 8px;
+    font-size: 12px;
+    color: #5c6b7a;
+    background: #f2f4f7;
+    border-radius: 2px;
+    font-family: Consolas, Monaco, monospace;
+}
+
+/* ======================== 字典 ======================== */
+.fa-dict-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 10px;
+    margin-bottom: 4px;
+    border-bottom: 1px dashed #eef0f3;
+}
+
+.fa-dict-name {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+.fa-dict-code {
+    font-size: 12px;
+    color: #666;
+    background: #f2f4f7;
+    padding: 2px 6px;
+    border-radius: 2px;
+}
+
+/* ======================== 布局设置卡片 ======================== */
+.fa-layout-cards {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.fa-layout-card {
+    position: relative;
+    width: 172px;
+    padding: 12px;
+    border: 1px solid #e6e8eb;
+    border-radius: var(--fa-radius);
+    background: #fcfcfd;
+    cursor: pointer;
+    transition: all .15s;
+}
+
+.fa-layout-card:hover {
+    border-color: var(--fa-primary);
+}
+
+.fa-layout-card .layui-form-radio {
+    display: none;
+}
+
+.fa-layout-card-name {
+    display: block;
+    font-size: 13px;
+    color: #444;
+    line-height: 20px;
+}
+
+.fa-layout-card-key {
+    display: block;
+    font-size: 12px;
+    color: #aab0b8;
+    font-family: Consolas, Monaco, monospace;
+}
+
+.fa-layout-card.fa-layout-card-on {
+    border-color: var(--fa-primary);
+    background: rgba(30, 159, 255, .06);
+    box-shadow: 0 0 0 2px rgba(30, 159, 255, .12);
+}
+
+.fa-layout-card.fa-layout-card-on .fa-layout-card-name {
+    color: var(--fa-primary);
+    font-weight: 600;
+}
+
+.fa-layout-card.fa-layout-card-on:after {
+    content: "";
+    position: absolute;
+    right: 8px;
+    top: 8px;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--fa-primary);
+}
+
+/* ======================== 登录页 ========================
+   登录页不引用本文件：每种风格是一份独立模板 app/admin/view/login/{style}.html，
+   样式与交互全部内联在模板内，互不共享、互不影响。
+   ================================ */
+
+/* ======================== 锁屏页 ======================== */
+body.fa-lock-body {
+    margin: 0;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(47, 58, 75, .92);
+}
+
+.fa-lock-box {
+    width: 320px;
+    padding: 32px 28px;
+    text-align: center;
+    background: #fff;
+    border-radius: 6px;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .3);
+}
+
+.fa-lock-avatar img {
+    width: 72px;
+    height: 72px;
+    border-radius: 50%;
+    object-fit: cover;
+    background: #eee;
+}
+
+.fa-lock-avatar .layui-icon {
+    font-size: 56px;
+    color: #c2c8d1;
+}
+
+.fa-lock-name {
+    margin: 12px 0 4px;
+    font-size: 16px;
+    font-weight: 600;
+}
+
+.fa-lock-tip {
+    margin-bottom: 18px;
+    font-size: 12px;
+    color: #999;
+}
+
+.fa-lock-box .layui-input {
+    text-align: center;
+}
+
+.fa-lock-logout {
+    display: inline-block;
+    margin-top: 14px;
+    font-size: 12px;
+    color: #999;
+}
+
+.fa-lock-logout:hover {
+    color: var(--fa-primary);
+}
+
+/* ======================== 通用辅助 ======================== */
+.fa-hide {
+    display: none !important;
+}
+
+.fa-text-ellipsis {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.layui-badge.fa-tag-danger {
+    background-color: #ff5722 !important;
+}
+
+.layui-badge.fa-tag-success {
+    background-color: #16b777 !important;
+}
+
+.layui-badge.fa-tag-info {
+    background-color: #1e9fff !important;
+}
+
+.layui-badge.fa-tag-primary {
+    background-color: #2b85e4 !important;
+}
+
+.layui-badge.fa-tag-normal {
+    color: #666 !important;
+    background-color: #eee !important;
+}
+
+/* 表格行内标签 */
+.fa-tag {
+    display: inline-block;
+    padding: 1px 8px;
+    font-size: 12px;
+    line-height: 20px;
+    border-radius: 2px;
+    background: #f2f4f7;
+    color: #666;
+}
+
+/* 加载遮罩 */
+.fa-loading {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    top: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(255, 255, 255, .6);
+    color: #999;
+    z-index: 500;
+}
+
+/* ======================== 表格可点击状态徽章 ======================== */
+/* FA.table 的 switch 列渲染为 <a class="layui-badge fa-status">，点击触发 fa-status 事件 */
+.fa-status {
+    display: inline-block;
+    padding: 0 10px;
+    height: 22px;
+    line-height: 22px;
+    font-size: 12px;
+    cursor: pointer;
+    user-select: none;
+}
+
+.fa-status:hover {
+    opacity: .82;
+    color: #fff;
+}
+
+/* ======================== 弹层内联表单（FA.modal.prompt） ======================== */
+.fa-modal-form {
+    padding: 4px 2px 0;
+}
+
+.fa-modal-form .layui-form-item:last-child {
+    margin-bottom: 4px;
+}
+
+.fa-modal-form .layui-form-label {
+    width: 84px;
+    padding: 9px 6px 9px 0;
+    text-align: right;
+}
+
+.fa-modal-form .layui-input-block {
+    margin-left: 90px;
+    min-height: 34px;
+}
+
+/* ======================== 上传控件补充 ======================== */
+/* 真实 input 只做文件选择触发，不参与布局 */
+.fa-upload-input {
+    display: none;
+}
+
+.fa-upload-btn {
+    margin: 0;
+}
+
+/* 单图预览：仅需定位移除按钮，尺寸与边沿用原有 .fa-upload-preview 规则 */
+.fa-upload-preview {
+    position: relative;
+}
+
+.fa-upload-del {
+    position: absolute;
+    right: -7px;
+    top: -7px;
+    width: 18px;
+    height: 18px;
+    line-height: 18px;
+    text-align: center;
+    font-size: 12px;
+    border-radius: 50%;
+    background: rgba(0, 0, 0, .55);
+    color: #fff;
+    cursor: pointer;
+    z-index: 3;
+}
+
+.fa-upload-del:hover {
+    background: #ff5722;
+}
+
+/* 多图新增占位格 */
+.fa-upload-images .fa-image-item.fa-image-add {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-style: dashed;
+    border-color: #d2d5db;
+    color: #999;
+    cursor: pointer;
+    background: #fafbfc;
+}
+
+.fa-upload-images .fa-image-item.fa-image-add .layui-icon {
+    font-size: 20px;
+}
+
+.fa-upload-images .fa-image-item.fa-image-add:hover {
+    border-color: var(--fa-primary);
+    color: var(--fa-primary);
+}
+
+/* 文件上传（单文件） */
+.fa-upload-file {
+    flex: 1 1 auto;
+    min-width: 0;
+    font-size: 13px;
+    color: #666;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.fa-upload-file .fa-table-link {
+    margin-right: 6px;
+}
+
+.fa-upload-file .layui-word-aux {
+    color: #bbb;
+}
+
+/* ======================== Markdown 内容排版 ======================== */
+/* 对应 MarkdownService::render 输出的安全 HTML，同时在消息详情 / 预览面板复用 */
+.fa-markdown-body {
+    font-size: 14px;
+    line-height: 1.8;
+    color: #333;
+    word-wrap: break-word;
+}
+
+.fa-markdown-body > :first-child {
+    margin-top: 0;
+}
+
+.fa-markdown-body > :last-child {
+    margin-bottom: 0;
+}
+
+.fa-markdown-body h1,
+.fa-markdown-body h2,
+.fa-markdown-body h3,
+.fa-markdown-body h4,
+.fa-markdown-body h5,
+.fa-markdown-body h6 {
+    margin: 18px 0 10px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.fa-markdown-body h1 {
+    font-size: 24px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid #eee;
+}
+
+.fa-markdown-body h2 {
+    font-size: 20px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid #f2f2f2;
+}
+
+.fa-markdown-body h3 {
+    font-size: 17px;
+}
+
+.fa-markdown-body h4,
+.fa-markdown-body h5,
+.fa-markdown-body h6 {
+    font-size: 15px;
+}
+
+.fa-markdown-body p {
+    margin: 8px 0;
+}
+
+.fa-markdown-body a {
+    color: var(--fa-primary, #1e9fff);
+}
+
+.fa-markdown-body ul,
+.fa-markdown-body ol {
+    margin: 8px 0;
+    padding-left: 24px;
+}
+
+.fa-markdown-body ul {
+    list-style: disc;
+}
+
+.fa-markdown-body ol {
+    list-style: decimal;
+}
+
+.fa-markdown-body li {
+    margin: 4px 0;
+}
+
+.fa-markdown-body blockquote {
+    margin: 10px 0;
+    padding: 8px 14px;
+    color: #666;
+    background: #f8f9fb;
+    border-left: 3px solid var(--fa-primary, #1e9fff);
+    border-radius: 0 3px 3px 0;
+}
+
+.fa-markdown-body code {
+    padding: 1px 5px;
+    margin: 0 2px;
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    font-size: 13px;
+    color: #c7254e;
+    background: #f6f7f9;
+    border-radius: 3px;
+}
+
+.fa-markdown-body pre {
+    margin: 10px 0;
+    padding: 12px 14px;
+    background: #2d2d2d;
+    border-radius: 4px;
+    overflow-x: auto;
+}
+
+.fa-markdown-body pre code {
+    margin: 0;
+    padding: 0;
+    color: #e6e6e6;
+    background: none;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.fa-markdown-body hr {
+    margin: 16px 0;
+    border: 0;
+    border-top: 1px solid #eee;
+}
+
+.fa-markdown-body table {
+    margin: 10px 0;
+    border-collapse: collapse;
+    width: 100%;
+}
+
+.fa-markdown-body th,
+.fa-markdown-body td {
+    padding: 8px 10px;
+    border: 1px solid #e6e6e6;
+    text-align: left;
+}
+
+.fa-markdown-body th {
+    background: #f8f9fb;
+    font-weight: 600;
+}
+
+.fa-markdown-body img {
+    max-width: 100%;
+    height: auto;
+}
+
+/* Markdown 输入域（等宽字体更利于编辑） */
+.fa-markdown-input {
+    font-family: Consolas, Monaco, "Courier New", monospace;
+    font-size: 13px;
+    line-height: 1.8;
+    min-height: 220px;
+    resize: vertical;
+}
+
+/* Markdown 编辑器（FA.markdown.create 生成） */
+.fa-markdown-editor {
+    background: #fff;
+    border: 1px solid #e6e6e6;
+    border-radius: 3px;
+    transition: border-color .15s;
+}
+
+.fa-markdown-editor:focus-within {
+    border-color: var(--fa-primary, #1e9fff);
+}
+
+.fa-markdown-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 6px;
+    background: #fafafa;
+    border-bottom: 1px solid #eee;
+    border-radius: 3px 3px 0 0;
+    user-select: none;
+}
+
+.fa-md-btn {
+    min-width: 26px;
+    height: 26px;
+    padding: 0 6px;
+    font-size: 13px;
+    line-height: 24px;
+    color: #555;
+    background: transparent;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    cursor: pointer;
+}
+
+.fa-md-btn:hover {
+    color: var(--fa-primary, #1e9fff);
+    background: #eef3fb;
+}
+
+.fa-md-btn:focus {
+    outline: none;
+}
+
+.fa-md-btn-bold {
+    font-weight: 700;
+}
+
+.fa-md-btn-italic em {
+    font-style: italic;
+}
+
+.fa-md-btn-active {
+    color: var(--fa-primary, #1e9fff);
+    background: #eef3fb;
+    border-color: #cfe3fb;
+}
+
+.fa-md-btn-spacer {
+    flex: 1 1 auto;
+}
+
+.fa-markdown-main > textarea.fa-markdown-input {
+    display: block;
+    width: 100%;
+    min-height: 240px;
+    border: 0;
+    border-radius: 0 0 3px 3px;
+    box-shadow: none;
+}
+
+.fa-markdown-preview {
+    min-height: 240px;
+    max-height: 620px;
+    padding: 12px 14px;
+    overflow: auto;
+    border-radius: 0 0 3px 3px;
+}
+
+.fa-markdown-previewing > .fa-markdown-main > textarea.fa-markdown-input {
+    display: none;
+}
+
+.fa-markdown-previewing .fa-markdown-preview {
+    display: block !important;
+}
+
+/* ======================== 站内消息详情 / 发送表单 ======================== */
+.fa-message-detail {
+    padding: 24px 28px;
+}
+
+.fa-message-detail-title {
+    margin: 0 0 10px;
+    font-size: 20px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+.fa-message-detail-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 18px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    font-size: 13px;
+    color: #999;
+    border-bottom: 1px solid #f0f0f0;
+}
+
+.fa-message-detail-meta .layui-icon {
+    margin-right: 4px;
+}
+
+/* 接收人复选框列表 */
+.fa-receiver-list {
+    max-height: 220px;
+    padding: 8px 12px;
+    border: 1px solid #e6e6e6;
+    border-radius: 4px;
+    overflow-y: auto;
+    box-sizing: border-box;
+}
+
+.fa-receiver-list .layui-form-checkbox {
+    margin: 4px 12px 4px 0;
+}
+
+/* ======================== 响应式 ======================== */
+@media (max-width: 1366px) {
+    :root {
+        --fa-side-w: 208px;
+    }
+}
+
+@media (max-width: 1024px) {
+    .fa-layout-cards .fa-layout-card {
+        width: 148px;
+    }
+}
+
+/* ======================================================================
+   视觉升级层（v2）
+   作者：赵建闯    邮箱：ansuxinkf@163.com
+   说明：集中于文件末尾，依靠后写优先级覆盖上方基础样式与 layui 默认样式，
+         不改动任何 DOM 结构与交互脚本。
+   ====================================================================== */
+
+/* ---------------- 全局滚动条 ---------------- */
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: #c8d1e2;
+    border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: #aab7cd;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+/* ---------------- 侧边栏：深色渐变 + 胶囊菜单 ---------------- */
+.fa-sidebar {
+    background: linear-gradient(180deg, var(--fa-side-bg, #1c2436) 0%, #10151f 100%);
+    box-shadow: 2px 0 18px rgba(9, 14, 24, .1);
+}
+
+.fa-sidebar .fa-logo {
+    background: transparent;
+    height: 64px;
+    padding: 0 18px;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: .5px;
+    border-bottom: 1px solid rgba(255, 255, 255, .06);
+    box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .02);
+}
+
+.fa-sidebar .fa-logo .layui-icon,
+.fa-sidebar .fa-logo img {
+    filter: drop-shadow(0 2px 6px rgba(47, 107, 255, .45));
+}
+
+.fa-menu {
+    padding: 10px 12px 18px;
+}
+
+.fa-menu .layui-nav-item > a {
+    height: 40px;
+    line-height: 40px;
+    margin: 2px 0;
+    border-radius: 8px;
+    padding: 0 12px !important;
+    transition: background .18s, color .18s;
+}
+
+.fa-menu .layui-nav-item > a:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, .08) !important;
+}
+
+.fa-menu .layui-nav-itemed > a {
+    color: #fff !important;
+    background: rgba(255, 255, 255, .05) !important;
+}
+
+.fa-menu .layui-nav-child {
+    padding: 2px 0;
+}
+
+.fa-menu .layui-nav-child dd a {
+    height: 36px;
+    line-height: 36px;
+    margin: 1px 0;
+    padding: 0 12px 0 38px !important;
+    border-radius: 8px;
+    transition: background .18s, color .18s;
+}
+
+.fa-menu .layui-nav-child dd a:hover {
+    background: rgba(255, 255, 255, .07) !important;
+    color: #fff;
+}
+
+.fa-menu .layui-nav-child dd.layui-this a {
+    color: #fff;
+    background: linear-gradient(90deg, rgba(47, 107, 255, .34), rgba(47, 107, 255, .10)) !important;
+    box-shadow: inset 0 0 0 1px rgba(120, 158, 255, .22);
+}
+
+/* 覆盖 layui 默认导航选中色（#16baaa），统一为主色渐变 */
+.fa-menu .layui-nav-item.layui-this,
+.fa-menu .layui-nav-child dd.layui-this,
+.fa-menu .layui-nav-tree-selected {
+    background-color: transparent !important;
+}
+
+.fa-menu .layui-nav-item.layui-this > a,
+.fa-menu .layui-nav-item.layui-this > a:hover,
+.fa-menu .layui-nav-tree-selected > a,
+.fa-menu .layui-nav-tree-selected > a:hover,
+.fa-menu .layui-nav-child dd.layui-this > a,
+.fa-menu .layui-nav-child dd.layui-this > a:hover,
+.fa-menu .layui-nav-child dd.layui-this a:hover {
+    color: #fff !important;
+    background-color: transparent !important;
+    background: linear-gradient(90deg, rgba(47, 107, 255, .34), rgba(47, 107, 255, .10)) !important;
+    box-shadow: inset 0 0 0 1px rgba(120, 158, 255, .22);
+}
+
+.fa-menu .layui-nav-item.layui-this > a .layui-nav-more,
+.fa-menu .layui-nav-child dd.layui-this a .layui-nav-more {
+    border-top-color: #fff;
+}
+
+.fa-menu .layui-nav-child dd.layui-this a:after {
+    left: 10px;
+    top: 10px;
+    bottom: 10px;
+    width: 3px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, var(--fa-primary), var(--fa-primary-2));
+}
+
+.fa-sidebar-footer {
+    height: auto;
+    padding: 10px 18px;
+    line-height: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    border-top: 1px solid rgba(255, 255, 255, .07);
+}
+
+body.fa-menu-fold .fa-sidebar-footer {
+    display: none;
+}
+
+/* 浅色侧栏配色 */
+body.fa-sidebar-light .fa-sidebar .fa-logo {
+    border-bottom-color: #eef1f6;
+}
+
+body.fa-sidebar-light .fa-sidebar-footer {
+    border-top-color: #eef1f6;
+}
+
+/* ---------------- 顶栏 / 页头 ---------------- */
+/* layui 顶部菜单下划线由选中项 a 的 :after 伪元素渲染（默认青绿 #16b777），
+   同时 .layui-nav-bar 滑块也需覆盖，统一改为主色 */
+.fa-top-menu .layui-nav-bar,
+.fa-top-menu .layui-this:after,
+body .layui-nav-bar {
+    background-color: var(--fa-primary, #2f6bff) !important;
+}
+
+.fa-topbar:not(.fa-topbar-sub) {
+    background: linear-gradient(90deg, var(--fa-head-bg, #1c2436) 0%, #232f49 100%);
+    box-shadow: 0 2px 14px rgba(9, 14, 24, .18);
+}
+
+.fa-header {
+    background: rgba(255, 255, 255, .92);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--fa-border, #e9edf4);
+    box-shadow: 0 1px 0 rgba(16, 24, 40, .02);
+}
+
+.fa-page-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--fa-text, #2c3444);
+    letter-spacing: .2px;
+}
+
+.fa-tool {
+    border-radius: 8px;
+    transition: background .15s, color .15s, transform .15s;
+}
+
+.fa-tool:hover {
+    transform: translateY(-1px);
+}
+
+.fa-user-trigger {
+    border-radius: 999px;
+    padding: 4px 10px;
+    transition: background .15s;
+}
+
+.fa-avatar {
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, .25);
+}
+
+.fa-user .layui-nav-child {
+    border-radius: 10px;
+    padding: 6px;
+    box-shadow: 0 12px 32px -8px rgba(16, 24, 40, .22), 0 2px 6px rgba(16, 24, 40, .06);
+    border: 1px solid rgba(16, 24, 40, .05);
+}
+
+.fa-user .layui-nav-child dd {
+    border-radius: 6px;
+    overflow: hidden;
+}
+
+.fa-user .layui-nav-child dd a {
+    padding: 0 12px;
+}
+
+/* ---------------- 标签页：胶囊化 ---------------- */
+.fa-tabs {
+    height: 46px;
+    padding: 0 14px;
+    background: #fff;
+    border-bottom: 1px solid var(--fa-border, #e9edf4);
+    box-shadow: 0 2px 8px -6px rgba(16, 24, 40, .1);
+    align-items: center;
+}
+
+/* 标签过多时隐藏横向滚动条（仍可滚动，激活标签自动滚入可视区） */
+.fa-tabs::-webkit-scrollbar {
+    height: 0;
+}
+
+.fa-tab {
+    height: 30px;
+    line-height: 30px;
+    padding: 0 14px;
+    margin-right: 6px;
+    border-radius: 999px;
+    background: #f2f4f9;
+    color: #5a6478;
+    border: 1px solid transparent;
+    transition: all .18s;
+}
+
+.fa-tab:hover {
+    color: var(--fa-primary, #2f6bff);
+    background: var(--fa-primary-soft, rgba(47, 107, 255, .1));
+}
+
+.fa-tab.fa-tab-active {
+    color: #fff;
+    background: linear-gradient(135deg, var(--fa-primary, #2f6bff) 0%, var(--fa-primary-2, #5b8cff) 100%);
+    border-color: transparent;
+    box-shadow: 0 6px 14px -6px rgba(47, 107, 255, .55);
+}
+
+.fa-tab-actions i {
+    padding: 4px 6px;
+    border-radius: 6px;
+    transition: background .15s, color .15s;
+}
+
+.fa-tab-actions i:hover {
+    background: var(--fa-primary-soft, rgba(47, 107, 255, .1));
+}
+
+/* 操作按钮贴右固定：标签横向滚动时「关闭其他 / 关闭全部 / 更多」始终可见 */
+.fa-tabs .fa-tab-actions {
+    position: sticky;
+    right: 0;
+    z-index: 5;
+    padding-left: 6px;
+    background: #fff;
+    box-shadow: -8px 0 10px -8px rgba(16, 24, 40, .14);
+}
+
+/* 溢出下拉按钮：仅当有标签被滚动遮挡时出现 */
+.fa-tab-actions .fa-tab-more-btn {
+    display: none;
+}
+
+.fa-tab-actions .fa-tab-more-btn.fa-on {
+    display: inline-block;
+}
+
+/* 溢出标签下拉面板（挂在 body 下，fixed 跟随按钮定位） */
+.fa-tab-more-panel {
+    position: fixed;
+    z-index: 19891010;
+    min-width: 190px;
+    max-width: 300px;
+    max-height: 322px;
+    overflow-y: auto;
+    padding: 6px;
+    background: #fff;
+    border: 1px solid rgba(16, 24, 40, .08);
+    border-radius: 10px;
+    box-shadow: 0 12px 32px -8px rgba(16, 24, 40, .22), 0 2px 6px rgba(16, 24, 40, .06);
+    display: none;
+}
+
+.fa-tab-more-panel.fa-tab-more-on {
+    display: block;
+}
+
+.fa-tab-more-item {
+    display: flex;
+    align-items: center;
+    height: 32px;
+    padding: 0 8px;
+    border-radius: 6px;
+    color: #4a5468;
+    font-size: 13px;
+    cursor: pointer;
+    transition: background .15s, color .15s;
+}
+
+.fa-tab-more-item > .layui-icon:first-child {
+    margin-right: 6px;
+    font-size: 14px;
+}
+
+.fa-tab-more-item:hover,
+.fa-tab-more-item.fa-tab-more-active {
+    color: var(--fa-primary, #2f6bff);
+    background: var(--fa-primary-soft, rgba(47, 107, 255, .1));
+}
+
+.fa-tab-more-title {
+    flex: 1 1 auto;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+}
+
+.fa-tab-more-close {
+    margin-left: 8px;
+    font-size: 12px;
+    color: #98a2b3;
+    visibility: hidden;
+}
+
+.fa-tab-more-item:hover .fa-tab-more-close {
+    visibility: visible;
+}
+
+.fa-tab-more-close:hover {
+    color: #f0532f;
+}
+
+/* 演示模式徽标（.env [APP] DEMO_MODE=true 时显示于顶栏） */
+.fa-demo-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 24px;
+    margin-right: 10px;
+    padding: 0 10px;
+    font-size: 12px;
+    line-height: 1;
+    color: #b25e09;
+    background: #fff4e5;
+    border: 1px solid #ffd9a8;
+    border-radius: 999px;
+    white-space: nowrap;
+    flex: 0 0 auto;
+}
+
+.fa-demo-badge .layui-icon {
+    font-size: 13px;
+}
+
+/* ---------------- 卡片 / 面板 ---------------- */
+.fa-block,
+.fa-panel {
+    border-radius: 12px;
+    border: 1px solid rgba(16, 24, 40, .04);
+    box-shadow: var(--fa-card-shadow);
+}
+
+.fa-panel-head {
+    position: relative;
+    height: 46px;
+    padding: 0 16px 0 20px;
+    font-size: 14px;
+    color: var(--fa-text, #2c3444);
+    background: #fff;
+    border-bottom: 1px solid #eef1f6;
+}
+
+.fa-panel-head:before {
+    content: "";
+    position: absolute;
+    left: 10px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 3px;
+    height: 15px;
+    border-radius: 2px;
+    background: linear-gradient(180deg, var(--fa-primary, #2f6bff), var(--fa-primary-2, #5b8cff));
+}
+
+.fa-panel-body {
+    padding: 14px 16px 16px;
+}
+
+/* ---------------- 统计卡片 ---------------- */
+.fa-stat {
+    padding: 20px 18px;
+    border-radius: 14px;
+    border: 1px solid rgba(16, 24, 40, .04);
+    box-shadow: var(--fa-card-shadow);
+    transition: transform .2s, box-shadow .2s;
+}
+
+.fa-stat:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--fa-card-shadow-hover);
+}
+
+.fa-stat .fa-stat-icon {
+    width: 48px;
+    height: 48px;
+    line-height: 48px;
+    border-radius: 14px;
+    font-size: 24px;
+    margin-right: 14px;
+}
+
+.fa-stat .fa-stat-icon.fa-stat-blue {
+    color: #2f6bff;
+    background: rgba(47, 107, 255, .12);
+}
+
+.fa-stat .fa-stat-icon.fa-stat-green {
+    color: #0fae74;
+    background: rgba(15, 174, 116, .12);
+}
+
+.fa-stat .fa-stat-icon.fa-stat-orange {
+    color: #f08c1f;
+    background: rgba(255, 159, 54, .14);
+}
+
+.fa-stat .fa-stat-icon.fa-stat-red {
+    color: #f0532f;
+    background: rgba(255, 87, 34, .12);
+}
+
+.fa-stat-value {
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 32px;
+    color: var(--fa-text, #2c3444);
+    letter-spacing: .3px;
+}
+
+.fa-stat-label {
+    color: var(--fa-text-sub, #7a8499);
+}
+
+/* ---------------- layui 按钮：统一质感 ---------------- */
+.layui-btn:not(.layui-btn-primary):not(.layui-btn-warm):not(.layui-btn-danger):not(.layui-btn-disabled) {
+    background: linear-gradient(135deg, var(--fa-primary, #2f6bff) 0%, var(--fa-primary-2, #5b8cff) 100%);
+    border-radius: 8px;
+    font-weight: 500;
+    transition: filter .15s, transform .15s, box-shadow .15s;
+}
+
+.layui-btn:not(.layui-btn-primary):not(.layui-btn-warm):not(.layui-btn-danger):not(.layui-btn-disabled):hover {
+    opacity: 1;
+    filter: brightness(1.06);
+    transform: translateY(-1px);
+    box-shadow: 0 8px 16px -8px rgba(47, 107, 255, .6);
+}
+
+.layui-btn:not(.layui-btn-primary):not(.layui-btn-warm):not(.layui-btn-danger):not(.layui-btn-disabled):active {
+    transform: translateY(0);
+    filter: brightness(.98);
+}
+
+.layui-btn.layui-btn-warm {
+    background: linear-gradient(135deg, #ff9f36, #ffb45c);
+    border-radius: 8px;
+    transition: filter .15s, transform .15s;
+}
+
+.layui-btn.layui-btn-warm:hover {
+    opacity: 1;
+    filter: brightness(1.05);
+    transform: translateY(-1px);
+}
+
+.layui-btn.layui-btn-danger {
+    background: linear-gradient(135deg, #ff5722, #ff7a4d);
+    border-radius: 8px;
+    transition: filter .15s, transform .15s;
+}
+
+.layui-btn.layui-btn-danger:hover {
+    opacity: 1;
+    filter: brightness(1.05);
+    transform: translateY(-1px);
+}
+
+.layui-btn.layui-btn-primary {
+    border-radius: 8px;
+    background: #fff;
+    border-color: #dfe4ee;
+    color: #4a5468;
+    transition: border-color .15s, color .15s, background .15s;
+}
+
+.layui-btn.layui-btn-primary:hover {
+    border-color: var(--fa-primary, #2f6bff);
+    color: var(--fa-primary, #2f6bff);
+    background: var(--fa-primary-soft, rgba(47, 107, 255, .1));
+}
+
+/* ---------------- 表格：清爽表头 + 行悬浮 ---------------- */
+.layui-table thead tr,
+.layui-table-view .layui-table-header {
+    background: #f7f9fd;
+}
+
+.layui-table th,
+.layui-table-view .layui-table-header th {
+    background: #f7f9fd !important;
+    font-weight: 600;
+    color: #414c61;
+}
+
+.layui-table th,
+.layui-table td,
+.layui-table-view .layui-table td {
+    border-color: #eef1f6;
+}
+
+.layui-table tbody tr:hover,
+.layui-table-view .layui-table-body .layui-table-hover td {
+    background: #f4f8ff;
+}
+
+.layui-table-view {
+    border-radius: 10px;
+    border-color: #eef1f6;
+    overflow: hidden;
+}
+
+.layui-table-view .layui-table-body .layui-table td {
+    color: #3c4658;
+}
+
+/* ---------------- 表单：聚焦光晕 ---------------- */
+.layui-input,
+.layui-select,
+.layui-textarea {
+    border-radius: 8px;
+    border-color: #dfe4ee;
+    background: #fff;
+    transition: border-color .15s, box-shadow .15s;
+}
+
+.layui-input:hover,
+.layui-textarea:hover {
+    border-color: #b9c4d8 !important;
+}
+
+.layui-input:focus,
+.layui-textarea:focus {
+    border-color: var(--fa-primary, #2f6bff) !important;
+    box-shadow: 0 0 0 3px var(--fa-primary-soft, rgba(47, 107, 255, .1));
+}
+
+.layui-form-label {
+    color: #4a5468;
+}
+
+.layui-form-onswitch {
+    background-color: var(--fa-primary, #2f6bff);
+    border-color: var(--fa-primary, #2f6bff) !important;
+}
+
+.layui-form-checked[lay-skin="primary"] > i,
+.layui-form-checked > i {
+    border-color: var(--fa-primary, #2f6bff) !important;
+    background-color: var(--fa-primary, #2f6bff);
+}
+
+.layui-form-radio > i:hover,
+.layui-form-radioed > i {
+    color: var(--fa-primary, #2f6bff);
+}
+
+/* ---------------- 弹层 / 分页 ---------------- */
+.layui-layer {
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.layui-layer-title {
+    background: #fbfcfe;
+    border-bottom: 1px solid #eef1f6;
+    color: var(--fa-text, #2c3444);
+    font-weight: 600;
+}
+
+.layui-layer-btn .layui-layer-btn0 {
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--fa-primary, #2f6bff), var(--fa-primary-2, #5b8cff));
+    border-color: transparent;
+}
+
+.layui-laypage a,
+.layui-laypage span,
+.layui-laypage input,
+.layui-laypage select {
+    border-radius: 6px;
+}
+
+.layui-laypage .layui-laypage-curr .layui-laypage-em {
+    border-radius: 6px;
+    background: linear-gradient(135deg, var(--fa-primary, #2f6bff), var(--fa-primary-2, #5b8cff));
+}
+
+/* ---------------- 搜索区 / 工具栏微调 ---------------- */
+.fa-search-form {
+    border-bottom: 1px dashed #e9edf4;
+}
+
+.fa-toolbar .layui-btn + .layui-btn {
+    margin-left: 7px;
+}
+
+.fa-table-link {
+    font-weight: 500;
+}
+
+.fa-empty,
+.fa-empty-block {
+    color: var(--fa-text-sub, #7a8499);
+}
+
+/* ---------------- 混合布局一级栏 ---------------- */
+.fa-rail {
+    background: linear-gradient(180deg, var(--fa-head-bg, #1c2436) 0%, #10151f 100%);
+    box-shadow: 2px 0 18px rgba(9, 14, 24, .1);
+}
+
+.fa-rail .fa-logo {
+    height: 64px;
+}
+
+.fa-rail-menu li {
+    height: 52px;
+    line-height: 52px;
+    margin: 3px 8px;
+    border-radius: 10px;
+    transition: background .18s, color .18s;
+}
+
+.fa-rail-menu li:hover,
+.fa-rail-menu li.fa-rail-on {
+    background: rgba(255, 255, 255, .08);
+}
+
+.fa-rail-menu li.fa-rail-on {
+    background: linear-gradient(135deg, rgba(47, 107, 255, .38), rgba(47, 107, 255, .12));
+    box-shadow: inset 0 0 0 1px rgba(120, 158, 255, .22);
+}
+
+.fa-rail-menu li.fa-rail-on:before {
+    display: none;
+}
+
+.fa-rail .fa-sidebar-footer {
+    align-items: center;
+    padding: 8px 0 10px;
+    text-align: center;
+}
+
+/* ---------------- 子顶栏（混合 / 侧+顶） ---------------- */
+.fa-topbar-sub {
+    background: rgba(255, 255, 255, .94);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--fa-border, #e9edf4);
+}
+
+.fa-sub-menu .layui-nav-item > a {
+    border-radius: 8px;
+}
+
+.fa-sub-menu .layui-nav-item.layui-this > a {
+    background: var(--fa-primary-soft, rgba(47, 107, 255, .1)) !important;
+}
+
+/* ---------------- 站内消息面板 ---------------- */
+.fa-message-panel {
+    border-radius: 12px;
+    border: 1px solid rgba(16, 24, 40, .05);
+    box-shadow: 0 12px 32px -8px rgba(16, 24, 40, .22), 0 2px 6px rgba(16, 24, 40, .06);
+    overflow: hidden;
+}
+
+/* ---------------- 响应式补充 ---------------- */
+@media (max-width: 1024px) {
+    .fa-sidebar .fa-logo {
+        height: var(--fa-topbar-h, 60px);
+    }
+}
+
+/* ================================================================
+   视觉升级层（v3）：表单控件 / 按钮 / 列表精修
+   作者：赵建闯    邮箱：ansuxinkf@163.com
+   ================================================================ */
+
+/* ---------------- 输入框 / 下拉框 / 文本域 ---------------- */
+.layui-input,
+.layui-select,
+.layui-textarea {
+    height: 40px;
+    line-height: 38px;
+    padding: 0 13px;
+    border: 1px solid #d9e2f0;
+    border-radius: 10px;
+    background: #fbfcff;
+    color: #33405a;
+    font-size: 14px;
+    transition: border-color .15s, box-shadow .15s, background .15s;
+}
+
+.layui-input::placeholder,
+.layui-textarea::placeholder {
+    color: #a5b0c4;
+}
+
+.layui-input:hover,
+.layui-select:hover,
+.layui-textarea:hover {
+    border-color: #bccbe3 !important;
+}
+
+.layui-input:focus,
+.layui-select:focus,
+.layui-textarea:focus {
+    border-color: var(--fa-primary, #2f6bff) !important;
+    background: #fff;
+    box-shadow: 0 0 0 3px var(--fa-primary-soft, rgba(47, 107, 255, .1));
+    outline: none;
+}
+
+.layui-textarea {
+    height: auto;
+    min-height: 100px;
+    padding: 10px 13px;
+    line-height: 1.75;
+}
+
+/* 搜索区控件高度 */
+.fa-search-form .layui-input,
+.fa-search-form .layui-select {
+    height: 36px;
+    line-height: 34px;
+}
+
+/* layui 渲染后的 select 展示框 */
+.layui-form-select .layui-input {
+    cursor: pointer;
+}
+
+/* 下拉面板：圆角浮层 + 主色选中 */
+.layui-form-select dl {
+    top: 46px;
+    padding: 6px;
+    border: 1px solid #e4eaf5;
+    border-radius: 12px;
+    box-shadow: 0 16px 40px -12px rgba(16, 24, 40, .25), 0 4px 10px rgba(16, 24, 40, .06);
+}
+
+.layui-form-select dl dd {
+    margin: 2px 0;
+    padding: 0 10px;
+    line-height: 34px;
+    border-radius: 8px;
+    color: #41506b;
+    transition: background .12s, color .12s;
+}
+
+.layui-form-select dl dd:hover {
+    background: var(--fa-primary-soft, rgba(47, 107, 255, .1));
+}
+
+.layui-form-select dl dd.layui-select-tips {
+    color: #9aa5ba;
+}
+
+.layui-form-select dl dd.layui-this {
+    color: #fff !important;
+    background: linear-gradient(135deg, var(--fa-primary, #2f6bff) 0%, var(--fa-primary-2, #5b8cff) 100%) !important;
+    font-weight: 600;
+}
+
+/* 日期面板 */
+.layui-laydate {
+    border-radius: 12px;
+    box-shadow: 0 16px 40px -12px rgba(16, 24, 40, .25);
+    overflow: hidden;
+}
+
+.layui-laydate-header i:hover,
+.layui-laydate-header span:hover,
+.layui-laydate-footer span:hover {
+    color: var(--fa-primary, #2f6bff);
+}
+
+.layui-laydate .layui-this {
+    background-color: var(--fa-primary, #2f6bff) !important;
+}
+
+/* ---------------- 按钮：更大气的高度与质感 ---------------- */
+.layui-btn {
+    height: 38px;
+    line-height: 38px;
+    padding: 0 18px;
+    border-radius: 10px;
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: .3px;
+}
+
+.layui-btn-sm {
+    height: 33px;
+    line-height: 33px;
+    padding: 0 14px;
+    border-radius: 9px;
+    font-size: 13px;
+}
+
+.layui-btn-xs {
+    height: 26px;
+    line-height: 26px;
+    padding: 0 10px;
+    border-radius: 7px;
+    font-size: 12px;
+}
+
+.layui-btn.layui-btn-warm,
+.layui-btn.layui-btn-danger,
+.layui-btn.layui-btn-primary {
+    border-radius: 10px;
+}
+
+.layui-btn.layui-btn-sm {
+    border-radius: 9px;
+}
+
+/* ---------------- 表格内操作按钮：浅底彩字 ---------------- */
+.layui-table-cell .layui-btn-xs {
+    height: 28px;
+    line-height: 28px;
+    padding: 0 10px;
+    margin: 0 2px;
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--fa-primary, #2f6bff) !important;
+    background: var(--fa-primary-soft, rgba(47, 107, 255, .1)) !important;
+    box-shadow: none !important;
+    transform: none !important;
+    filter: none !important;
+    transition: background .15s, color .15s;
+}
+
+.layui-table-cell .layui-btn-xs:hover {
+    color: #fff !important;
+    background: var(--fa-primary, #2f6bff) !important;
+}
+
+.layui-table-cell .layui-btn-xs.layui-btn-danger {
+    color: #e0481f !important;
+    background: rgba(240, 83, 47, .1) !important;
+}
+
+.layui-table-cell .layui-btn-xs.layui-btn-danger:hover {
+    color: #fff !important;
+    background: #f0532f !important;
+}
+
+.layui-table-cell .layui-btn-xs.layui-btn-warm {
+    color: #c17a12 !important;
+    background: rgba(240, 140, 31, .13) !important;
+}
+
+.layui-table-cell .layui-btn-xs.layui-btn-warm:hover {
+    color: #fff !important;
+    background: #f08c1f !important;
+}
+
+.layui-table-cell .layui-btn-xs.layui-btn-primary {
+    color: #5a6478 !important;
+    background: #f1f4f9 !important;
+    border: 0;
+}
+
+.layui-table-cell .layui-btn-xs.layui-btn-primary:hover {
+    color: #fff !important;
+    background: #64748b !important;
+}
+
+/* ---------------- 列表：行高 / 表头 / 分页全面升级 ---------------- */
+.layui-table-view .layui-table .layui-table-cell,
+.layui-table-view .layui-table[lay-size="sm"] .layui-table-cell {
+    height: 46px;
+    line-height: 46px;
+    padding: 0 15px;
+    font-size: 14px;
+    color: #3c4658;
+}
+
+.layui-table th {
+    font-size: 13px;
+    letter-spacing: .4px;
+    font-weight: 600;
+    color: #5b6880 !important;
+}
+
+.layui-table-view .layui-table[lay-size="sm"] .layui-table-header th .layui-table-cell,
+.layui-table-view .layui-table .layui-table-header th .layui-table-cell {
+    height: 44px;
+    line-height: 44px;
+}
+
+.layui-table-view {
+    border-radius: 12px;
+}
+
+/* ---------------- 分页条：页码 / 每页条数 / 跳页 ---------------- */
+.layui-table-page {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    padding: 10px 16px;
+    border-top: 1px solid #f1f4fa;
+    background: #fff;
+}
+
+.layui-table-page .layui-laypage {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    margin: 0;
+    font-size: 13px;
+    color: #5b6880;
+}
+
+/* 统一子项间距，覆盖 layui 自带的首尾拼接与负边距 */
+.layui-laypage > a,
+.layui-laypage > span,
+.layui-laypage > input,
+.layui-laypage > select,
+.layui-laypage > button {
+    margin: 0 0 0 6px !important;
+    flex: 0 0 auto;
+}
+
+.layui-laypage > :first-child {
+    margin-left: 0 !important;
+}
+
+.layui-laypage a,
+.layui-laypage span {
+    min-width: 32px;
+    height: 32px;
+    line-height: 30px;
+    padding: 0 9px;
+    border: 1px solid #e3e9f4;
+    border-radius: 8px;
+    background: #fff;
+    color: #5b6880;
+    font-size: 13px;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.layui-laypage a:hover {
+    border-color: var(--fa-primary, #2f6bff);
+    color: var(--fa-primary, #2f6bff);
+}
+
+.layui-laypage .layui-laypage-curr {
+    border-color: transparent;
+    background: transparent;
+}
+
+.layui-laypage .layui-laypage-curr .layui-laypage-em {
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--fa-primary, #2f6bff), var(--fa-primary-2, #5b8cff));
+}
+
+.layui-laypage .layui-laypage-curr em {
+    color: #fff;
+    font-weight: 500;
+}
+
+.layui-laypage .layui-laypage-count,
+.layui-laypage .layui-laypage-limits,
+.layui-laypage .layui-laypage-refresh,
+.layui-laypage .layui-laypage-skip {
+    margin-left: 12px !important;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: #7a8499;
+    font-size: 13px;
+}
+
+.layui-laypage .layui-laypage-limits,
+.layui-laypage .layui-laypage-skip {
+    display: inline-flex;
+    align-items: center;
+    height: 32px;
+    line-height: 32px;
+}
+
+/* 每页条数：原生下拉自绘箭头，与输入框风格统一 */
+.layui-laypage select {
+    height: 32px;
+    line-height: 30px;
+    padding: 0 28px 0 10px;
+    border: 1px solid #e3e9f4;
+    border-radius: 8px;
+    background-color: #fff;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23818c9f' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 9px center;
+    background-size: 10px 6px;
+    color: #33405a;
+    font-size: 13px;
+    cursor: pointer;
+    -webkit-appearance: none;
+    -moz-appearance: none;
+    appearance: none;
+}
+
+.layui-laypage select:hover {
+    border-color: #bccbe3;
+}
+
+.layui-laypage input {
+    width: 46px;
+    height: 32px;
+    line-height: 30px;
+    margin: 0 6px !important;
+    padding: 0 4px;
+    border: 1px solid #e3e9f4;
+    border-radius: 8px;
+    background: #fff;
+    color: #33405a;
+    font-size: 13px;
+    text-align: center;
+    box-sizing: border-box;
+}
+
+.layui-laypage input:focus,
+.layui-laypage select:focus {
+    border-color: var(--fa-primary, #2f6bff) !important;
+    box-shadow: 0 0 0 3px var(--fa-primary-soft, rgba(47, 107, 255, .1));
+    outline: none;
+}
+
+.layui-laypage button {
+    height: 32px;
+    line-height: 32px;
+    margin-left: 6px !important;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--fa-primary, #2f6bff), var(--fa-primary-2, #5b8cff));
+    color: #fff;
+    font-size: 13px;
+    cursor: pointer;
+}
+
+.layui-laypage button:hover {
+    opacity: .9;
+}
+
+.layui-laypage .layui-disabled {
+    background: #f7f9fc;
+    border-color: #eef2f8;
+    color: #b6c0d2;
+    cursor: not-allowed;
+}
+
+/* 空数据提示 */
+.layui-table-none {
+    color: #98a2b3;
+    letter-spacing: 1px;
+}
+
+/* ---------------- 搜索区 / 工具栏 ---------------- */
+.fa-search-form {
+    padding-bottom: 6px;
+    border-bottom: 1px solid #f0f3f9;
+}
+
+.fa-search-form .layui-form-label {
+    color: #5b6880;
+    font-weight: 500;
+    height: 36px;
+    line-height: 36px;
+    padding: 0 10px 0 0;
+}
+
+.fa-toolbar {
+    gap: 8px;
+    margin-bottom: 14px;
+}
+
+.fa-toolbar .layui-btn-sm {
+    box-shadow: 0 4px 10px -6px rgba(47, 107, 255, .4);
+}
+
+/* ---------------- 弹窗内表单 ---------------- */
+.layui-layer-page .layui-form-label,
+.fa-modal-form .layui-form-label {
+    color: #5b6880;
+    font-weight: 500;
+}
+
+.layui-layer-page .layui-form-item {
+    margin-bottom: 18px;
+}
+
+/* ---------------- 表单操作栏：吸底常驻 ---------------- */
+/* 长表单滚动时保存/重置按钮始终可见，不再被弹窗底部裁切 */
+form > .fa-form-action {
+    position: sticky;
+    bottom: 0;
+    z-index: 9;
+    margin: 18px calc(var(--fa-gap) * -1) calc(var(--fa-gap) * -1);
+    padding: 14px var(--fa-gap);
+    background: rgba(255, 255, 255, .94);
+    backdrop-filter: blur(6px);
+    border-top: 1px solid #eef2f8;
+    box-shadow: 0 -8px 20px -14px rgba(15, 39, 80, .25);
+    border-radius: 0 0 12px 12px;
+}
+
+form > .fa-form-action .layui-input-block {
+    margin-left: 0;
+    margin-right: 0;
+}
+
+/* ================================================================
+   黑夜模式（dark）：全局深色覆盖层
+   说明：body 带 fa-theme-dark 时页面底、卡片、表格、表单、弹窗统一深色；
+         仅覆盖颜色，不改动任何布局与交互；白天模式不受影响。
+   作者：赵建闯    邮箱：ansuxinkf@163.com
+   ================================================================ */
+
+/* ---------------- 基础：页面底 / 文字 / 滚动条 ---------------- */
+body.fa-theme-dark.fa-layout,
+body.fa-theme-dark.fa-page-body {
+    color: var(--fa-text);
+    background: var(--fa-bg);
+}
+
+body.fa-theme-dark ::-webkit-scrollbar-thumb {
+    background: #3a4356;
+}
+
+body.fa-theme-dark ::-webkit-scrollbar-thumb:hover {
+    background: #4a5468;
+}
+
+/* ---------------- 卡片 / 面板 / 统计 / 代码块 ---------------- */
+body.fa-theme-dark .fa-block,
+body.fa-theme-dark .fa-panel,
+body.fa-theme-dark .fa-stat {
+    background: var(--fa-card);
+    border-color: var(--fa-border);
+    box-shadow: var(--fa-card-shadow);
+}
+
+body.fa-theme-dark .fa-stat:hover {
+    box-shadow: var(--fa-card-shadow-hover);
+}
+
+body.fa-theme-dark .fa-panel-head {
+    color: var(--fa-text);
+    background: var(--fa-card);
+    border-bottom-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .fa-info-table th {
+    color: var(--fa-text-sub);
+    background: var(--fa-elev);
+}
+
+body.fa-theme-dark .fa-code-block {
+    color: #aab4c8;
+    background: #151923;
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .layui-code {
+    color: #9fb0cc;
+    background: var(--fa-elev);
+}
+
+body.fa-theme-dark .fa-empty,
+body.fa-theme-dark .fa-empty-block,
+body.fa-theme-dark .layui-table tbody tr td.fa-empty {
+    color: var(--fa-text-sub);
+}
+
+/* ---------------- 分隔线：搜索区 / 表单操作栏 / 各类面板头 ---------------- */
+body.fa-theme-dark .fa-search-form {
+    border-bottom-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .fa-form-action {
+    border-top-color: var(--fa-divider);
+}
+
+body.fa-theme-dark form > .fa-form-action {
+    background: rgba(24, 28, 38, .94);
+    border-top-color: var(--fa-divider);
+    box-shadow: 0 -8px 20px -14px rgba(0, 0, 0, .65);
+}
+
+body.fa-theme-dark .fa-auth-head,
+body.fa-theme-dark .fa-dict-head,
+body.fa-theme-dark .fa-chooser-head,
+body.fa-theme-dark .fa-chooser-foot {
+    border-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .fa-form-error {
+    color: #ff8f7a;
+    background: rgba(255, 87, 34, .12);
+    border-color: rgba(255, 112, 67, .35);
+}
+
+body.fa-theme-dark .fa-form-tip,
+body.fa-theme-dark .fa-tip-inline,
+body.fa-theme-dark .fa-upload-file,
+body.fa-theme-dark .fa-upload-file .layui-word-aux,
+body.fa-theme-dark .layui-word-aux {
+    color: var(--fa-text-sub) !important;
+}
+
+body.fa-theme-dark .layui-table-none {
+    color: #667085;
+}
+
+/* ---------------- 表单：输入框 / 下拉框 / 文本域 / 标签 ---------------- */
+body.fa-theme-dark .layui-input,
+body.fa-theme-dark .layui-select,
+body.fa-theme-dark .layui-textarea {
+    color: var(--fa-text);
+    background: var(--fa-elev);
+    border-color: var(--fa-input-border);
+}
+
+body.fa-theme-dark .layui-input::placeholder,
+body.fa-theme-dark .layui-textarea::placeholder {
+    color: #667085;
+}
+
+body.fa-theme-dark .layui-input:hover,
+body.fa-theme-dark .layui-select:hover,
+body.fa-theme-dark .layui-textarea:hover {
+    border-color: #46516b !important;
+}
+
+body.fa-theme-dark .layui-input:focus,
+body.fa-theme-dark .layui-select:focus,
+body.fa-theme-dark .layui-textarea:focus {
+    background: var(--fa-elev);
+    border-color: var(--fa-primary) !important;
+}
+
+body.fa-theme-dark .layui-form-label,
+body.fa-theme-dark .fa-search-form .layui-form-label,
+body.fa-theme-dark .layui-layer-page .layui-form-label,
+body.fa-theme-dark .fa-modal-form .layui-form-label {
+    color: var(--fa-text-sub);
+}
+
+body.fa-theme-dark .layui-form-mid {
+    color: var(--fa-text);
+}
+
+/* 下拉面板 */
+body.fa-theme-dark .layui-form-select dl {
+    background: var(--fa-elev);
+    border-color: var(--fa-border);
+    box-shadow: 0 16px 40px -12px rgba(0, 0, 0, .6), 0 4px 10px rgba(0, 0, 0, .4);
+}
+
+body.fa-theme-dark .layui-form-select dl dt,
+body.fa-theme-dark .layui-form-select dl dd.layui-select-tips {
+    color: #667085;
+}
+
+body.fa-theme-dark .layui-form-select dl dd {
+    color: #c3ccdd;
+}
+
+body.fa-theme-dark .layui-form-select dl dd:hover {
+    background: var(--fa-primary-soft);
+}
+
+body.fa-theme-dark .layui-form-select dl dd.layui-disabled {
+    color: #667085;
+    background: var(--fa-elev);
+}
+
+body.fa-theme-dark .layui-form-select .layui-edge {
+    border-top-color: #667085;
+}
+
+/* 复选框 / 单选框 / 开关 */
+body.fa-theme-dark .layui-form-checkbox {
+    border-color: var(--fa-input-border);
+    background-color: transparent;
+}
+
+body.fa-theme-dark .layui-form-checkbox[lay-skin="primary"] i {
+    border-color: var(--fa-input-border);
+    background-color: var(--fa-elev);
+}
+
+body.fa-theme-dark .layui-form-checked[lay-skin="primary"] > i,
+body.fa-theme-dark .layui-form-checked > i {
+    border-color: var(--fa-primary) !important;
+    background-color: var(--fa-primary) !important;
+}
+
+body.fa-theme-dark .layui-form-radio > i {
+    color: #5b6580;
+}
+
+body.fa-theme-dark .layui-form-radioed > i,
+body.fa-theme-dark .layui-form-radio > i:hover {
+    color: var(--fa-primary);
+}
+
+body.fa-theme-dark .layui-form-switch {
+    background-color: var(--fa-elev);
+    border-color: var(--fa-input-border);
+}
+
+body.fa-theme-dark .layui-form-onswitch {
+    background-color: var(--fa-primary);
+    border-color: var(--fa-primary) !important;
+}
+
+/* ---------------- 按钮：朴素按钮 / 表格内操作按钮 ---------------- */
+body.fa-theme-dark .layui-btn.layui-btn-primary {
+    color: #c3ccdd;
+    background: var(--fa-deep);
+    border-color: var(--fa-input-border);
+}
+
+body.fa-theme-dark .layui-btn.layui-btn-primary:hover {
+    color: var(--fa-primary);
+    background: var(--fa-primary-soft);
+}
+
+body.fa-theme-dark .layui-table-cell .layui-btn-xs.layui-btn-primary {
+    color: #aab4c8 !important;
+    background: var(--fa-deep) !important;
+}
+
+body.fa-theme-dark .layui-table-cell .layui-btn-xs.layui-btn-primary:hover {
+    color: #fff !important;
+    background: #64748b !important;
+}
+
+/* ---------------- 表格：表头 / 边框 / 斑马纹 / 悬浮 / 固定列 ---------------- */
+/* layui 的 table 元素自带白底，必须一并换掉，否则奇数行透出白底 */
+body.fa-theme-dark .layui-table {
+    color: #d3dae6;
+    background-color: var(--fa-card);
+}
+
+body.fa-theme-dark .layui-table-view {
+    background: var(--fa-card);
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .layui-table-view:after {
+    background-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .layui-table thead tr,
+body.fa-theme-dark .layui-table-view .layui-table-header {
+    background: var(--fa-elev);
+}
+
+body.fa-theme-dark .layui-table th,
+body.fa-theme-dark .layui-table-view .layui-table-header th {
+    color: #aab4c8 !important;
+    background: var(--fa-elev) !important;
+}
+
+body.fa-theme-dark .layui-table th,
+body.fa-theme-dark .layui-table td,
+body.fa-theme-dark .layui-table-view .layui-table th,
+body.fa-theme-dark .layui-table-view .layui-table td {
+    border-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .layui-table-view .layui-table-body .layui-table td,
+body.fa-theme-dark .layui-table-view .layui-table .layui-table-cell {
+    color: #d3dae6;
+}
+
+body.fa-theme-dark .layui-table[lay-even] tbody tr:nth-child(even) {
+    background-color: var(--fa-zebra);
+}
+
+body.fa-theme-dark .layui-table tbody tr:hover,
+body.fa-theme-dark .layui-table-hover,
+body.fa-theme-dark .layui-table-view .layui-table-body .layui-table-hover td {
+    background-color: var(--fa-hover);
+}
+
+body.fa-theme-dark .layui-table-click {
+    background-color: var(--fa-hover);
+}
+
+body.fa-theme-dark .layui-table-checked {
+    background-color: #223047;
+}
+
+body.fa-theme-dark .layui-table-mend {
+    background-color: var(--fa-card);
+}
+
+body.fa-theme-dark .layui-table-fixed-l {
+    box-shadow: 1px 0 8px rgba(0, 0, 0, .35);
+}
+
+body.fa-theme-dark .layui-table-fixed-r {
+    box-shadow: -1px 0 8px rgba(0, 0, 0, .35);
+}
+
+body.fa-theme-dark .layui-table-tool {
+    background: var(--fa-card);
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .layui-table-tool-panel {
+    background: var(--fa-elev);
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .layui-table-total {
+    background: var(--fa-card);
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .layui-table-page {
+    background: var(--fa-card);
+    border-top-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .layui-table-tips-main {
+    color: var(--fa-text);
+    background: var(--fa-elev);
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .fa-table-thumb {
+    background: var(--fa-deep);
+}
+
+body.fa-theme-dark .fa-table-more {
+    color: #667085;
+}
+
+/* 行内编辑框 / 列宽拖动手柄 / 单元格展开按钮 */
+body.fa-theme-dark .layui-table-edit {
+    color: var(--fa-text);
+    background-color: var(--fa-elev);
+}
+
+body.fa-theme-dark .layui-table-col-set {
+    background-color: var(--fa-card);
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .layui-table-grid-down {
+    color: #8f9ab0;
+    background-color: var(--fa-elev);
+    border-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .layui-table-grid-down:hover {
+    background-color: var(--fa-hover);
+}
+
+body.fa-theme-dark .layui-table-cell-c {
+    background-color: var(--fa-elev);
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .layui-table-tool-panel li:hover {
+    background-color: var(--fa-hover);
+}
+
+/* ---------------- 分页 ---------------- */
+body.fa-theme-dark .layui-laypage a,
+body.fa-theme-dark .layui-laypage span,
+body.fa-theme-dark .layui-laypage button,
+body.fa-theme-dark .layui-laypage input,
+body.fa-theme-dark .layui-laypage select {
+    color: #aab4c8;
+    border-color: var(--fa-border);
+    background-color: transparent;
+}
+
+body.fa-theme-dark .layui-laypage a:hover {
+    color: var(--fa-primary);
+}
+
+body.fa-theme-dark .layui-laypage .layui-laypage-curr {
+    border-color: transparent;
+    background: transparent;
+}
+
+body.fa-theme-dark .layui-laypage .layui-laypage-curr .layui-laypage-em {
+    border-color: transparent;
+    background: linear-gradient(135deg, var(--fa-primary), var(--fa-primary-2));
+}
+
+body.fa-theme-dark .layui-laypage .layui-laypage-curr em {
+    color: #fff;
+}
+
+body.fa-theme-dark .layui-laypage .layui-laypage-count,
+body.fa-theme-dark .layui-laypage .layui-laypage-limits,
+body.fa-theme-dark .layui-laypage .layui-laypage-skip {
+    color: var(--fa-text-sub);
+}
+
+body.fa-theme-dark .layui-laypage select,
+body.fa-theme-dark .layui-laypage input {
+    color: var(--fa-text);
+    border-color: var(--fa-input-border);
+    background-color: var(--fa-elev);
+}
+
+body.fa-theme-dark .layui-laypage .layui-disabled {
+    color: #5b6478;
+    border-color: var(--fa-divider);
+    background: transparent;
+}
+
+/* ---------------- 弹窗 layer ---------------- */
+body.fa-theme-dark .layui-layer {
+    background-color: var(--fa-card);
+}
+
+body.fa-theme-dark .layui-layer-title {
+    color: var(--fa-text);
+    background: var(--fa-elev);
+    border-bottom-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .layui-layer-dialog .layui-layer-content {
+    color: var(--fa-text);
+}
+
+body.fa-theme-dark .layui-layer-btn a {
+    color: #c3ccdd;
+    background-color: var(--fa-deep);
+    border-color: var(--fa-input-border);
+}
+
+body.fa-theme-dark .layui-layer-btn .layui-layer-btn0 {
+    color: #fff;
+    background: linear-gradient(135deg, var(--fa-primary), var(--fa-primary-2));
+    border-color: transparent;
+}
+
+body.fa-theme-dark .layui-layer-prompt .layui-layer-input {
+    color: var(--fa-text);
+    background: var(--fa-elev);
+    border-color: var(--fa-input-border);
+}
+
+/* ---------------- 日期面板 ---------------- */
+body.fa-theme-dark .layui-laydate {
+    background: var(--fa-card);
+    border: 1px solid var(--fa-border);
+    box-shadow: 0 16px 40px -12px rgba(0, 0, 0, .6);
+}
+
+body.fa-theme-dark .layui-laydate-header,
+body.fa-theme-dark .layui-laydate-content,
+body.fa-theme-dark .layui-laydate-footer {
+    background: var(--fa-card);
+    border-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .layui-laydate-header span,
+body.fa-theme-dark .layui-laydate-header i {
+    color: var(--fa-text);
+}
+
+body.fa-theme-dark .layui-laydate-header i:hover,
+body.fa-theme-dark .layui-laydate-header span:hover {
+    color: var(--fa-primary);
+}
+
+body.fa-theme-dark .layui-laydate-content td {
+    color: var(--fa-text);
+}
+
+body.fa-theme-dark .layui-laydate-content td:hover,
+body.fa-theme-dark .layui-laydate-list > li:hover {
+    background: var(--fa-primary-soft);
+}
+
+body.fa-theme-dark .layui-laydate-list > li {
+    color: var(--fa-text);
+}
+
+body.fa-theme-dark .layui-laydate-footer span {
+    color: #c3ccdd;
+    background: var(--fa-deep);
+    border-color: var(--fa-input-border);
+}
+
+/* ---------------- 布局外壳：顶栏 / 页头 / 标签页 ---------------- */
+body.fa-theme-dark .fa-topbar:not(.fa-topbar-sub) {
+    background: linear-gradient(90deg, #171b24 0%, #1f2433 100%);
+    box-shadow: 0 2px 14px rgba(0, 0, 0, .45);
+}
+
+body.fa-theme-dark .fa-topbar-sub {
+    background: rgba(23, 27, 36, .94);
+    border-bottom-color: var(--fa-border);
+}
+
+body.fa-theme-dark .fa-header {
+    background: rgba(23, 27, 36, .92);
+    border-bottom-color: var(--fa-border);
+    box-shadow: none;
+}
+
+body.fa-theme-dark .fa-header .fa-tool:hover,
+body.fa-theme-dark .fa-header .fa-user-trigger:hover {
+    background: rgba(255, 255, 255, .08);
+}
+
+body.fa-theme-dark .fa-tabs {
+    background: #171b24;
+    border-bottom-color: var(--fa-border);
+    box-shadow: none;
+}
+
+body.fa-theme-dark .fa-tab:not(.fa-tab-active) {
+    color: #aab4c8;
+    background: var(--fa-deep);
+}
+
+body.fa-theme-dark .fa-tab:not(.fa-tab-active):hover {
+    color: var(--fa-primary);
+    background: var(--fa-primary-soft);
+}
+
+body.fa-theme-dark .fa-tab-actions {
+    color: #667085;
+}
+
+body.fa-theme-dark .fa-tabs .fa-tab-actions {
+    background: #171b24;
+    box-shadow: -8px 0 10px -8px rgba(0, 0, 0, .55);
+}
+
+body.fa-theme-dark .fa-tab-more-panel {
+    background: var(--fa-card);
+    border-color: var(--fa-border);
+    box-shadow: 0 12px 32px -8px rgba(0, 0, 0, .6), 0 2px 6px rgba(0, 0, 0, .4);
+}
+
+body.fa-theme-dark .fa-tab-more-item {
+    color: #c3ccdd;
+}
+
+body.fa-theme-dark .fa-tab-more-item:hover,
+body.fa-theme-dark .fa-tab-more-item.fa-tab-more-active {
+    color: var(--fa-primary);
+    background: var(--fa-hover);
+}
+
+body.fa-theme-dark .fa-tab-more-close {
+    color: #667085;
+}
+
+body.fa-theme-dark .fa-demo-badge {
+    color: #ffb45c;
+    background: rgba(255, 159, 54, .12);
+    border-color: rgba(255, 159, 54, .35);
+}
+
+body.fa-theme-dark .fa-crumb {
+    color: #667085;
+}
+
+body.fa-theme-dark .fa-crumb span + span:before {
+    color: #3a4356;
+}
+
+body.fa-theme-dark .fa-avatar {
+    background: var(--fa-deep);
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, .12);
+}
+
+/* ---------------- 布局外壳：顶部一级菜单 / 子顶栏菜单 ---------------- */
+body.fa-theme-dark .fa-sub-menu .layui-nav-item > a {
+    color: #aab4c8;
+}
+
+body.fa-theme-dark .fa-sub-menu .layui-nav-item > a:hover,
+body.fa-theme-dark .fa-sub-menu .layui-nav-item.layui-this > a {
+    color: var(--fa-primary);
+    background: var(--fa-primary-soft) !important;
+}
+
+/* side_top：白色顶栏 -> 深色顶栏 */
+body.fa-theme-dark.fa-layout-side-top .fa-st-topbar {
+    background: #171b24;
+    border-bottom-color: var(--fa-border);
+}
+
+body.fa-theme-dark.fa-layout-side-top .fa-st-topbar .fa-tool {
+    color: #8f9ab0;
+}
+
+body.fa-theme-dark.fa-layout-side-top .fa-st-topbar .fa-tool:hover {
+    color: var(--fa-primary);
+    background: var(--fa-deep);
+}
+
+body.fa-theme-dark.fa-layout-side-top .fa-st-topbar .fa-user-trigger {
+    color: #c3ccdd;
+}
+
+body.fa-theme-dark.fa-layout-side-top .fa-st-topbar .fa-user-trigger:hover {
+    background: var(--fa-deep);
+}
+
+body.fa-theme-dark.fa-layout-side-top .fa-top-menu .layui-nav-item > a {
+    color: #aab4c8;
+}
+
+body.fa-theme-dark.fa-layout-side-top .fa-top-menu .layui-nav-item > a:hover,
+body.fa-theme-dark.fa-layout-side-top .fa-top-menu .layui-nav-item a:hover {
+    color: var(--fa-primary);
+    background: var(--fa-deep) !important;
+}
+
+/* ---------------- 用户下拉 / 站内消息面板 ---------------- */
+body.fa-theme-dark .fa-user .layui-nav-child {
+    background: var(--fa-card);
+    border-color: var(--fa-border);
+    box-shadow: 0 12px 32px -8px rgba(0, 0, 0, .6), 0 2px 6px rgba(0, 0, 0, .4);
+}
+
+body.fa-theme-dark .fa-user .layui-nav-child dd a {
+    color: #c3ccdd;
+}
+
+body.fa-theme-dark .fa-user .layui-nav-child dd a:hover {
+    color: var(--fa-primary);
+    background: var(--fa-hover);
+}
+
+body.fa-theme-dark .fa-message-panel {
+    color: var(--fa-text);
+    background: var(--fa-card);
+    border-color: var(--fa-border);
+    box-shadow: 0 12px 32px -8px rgba(0, 0, 0, .6), 0 2px 6px rgba(0, 0, 0, .4);
+}
+
+body.fa-theme-dark .fa-message-head,
+body.fa-theme-dark .fa-message-foot {
+    border-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .fa-message-item a {
+    color: #c3ccdd;
+}
+
+body.fa-theme-dark .fa-message-item a:hover {
+    background: var(--fa-hover);
+}
+
+body.fa-theme-dark .fa-message-item-meta {
+    color: #667085;
+}
+
+body.fa-theme-dark .fa-message-empty {
+    color: #5b6580;
+}
+
+/* ---------------- 白天/黑夜切换胶囊（黑夜态） ---------------- */
+body.fa-theme-dark .fa-theme-toggle {
+    background: var(--fa-deep);
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .fa-theme-toggle .fa-theme-dot {
+    background: var(--fa-primary);
+    box-shadow: 0 1px 4px rgba(0, 0, 0, .55);
+}
+
+body.fa-theme-dark .fa-theme-toggle .fa-theme-sun {
+    color: #8f9ab0;
+}
+
+body.fa-theme-dark .fa-theme-toggle .fa-theme-moon {
+    color: #f7b731;
+}
+
+/* ---------------- 页面组件：树 / 配置导航 / 附件选择器 ---------------- */
+body.fa-theme-dark .fa-tree-box {
+    background: var(--fa-card);
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .layui-tree-txt {
+    color: #aab4c8;
+}
+
+body.fa-theme-dark .fa-tree-box .layui-tree-set.fa-tree-dim > .layui-tree-entry .layui-tree-txt {
+    color: #5b6580;
+}
+
+body.fa-theme-dark .fa-config-nav .fa-nav-list {
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .fa-config-nav .fa-nav-list li {
+    border-bottom-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .fa-config-nav .fa-nav-list a {
+    color: #aab4c8;
+}
+
+body.fa-theme-dark .fa-config-nav .fa-nav-list a:hover {
+    background: var(--fa-hover);
+    color: var(--fa-primary);
+}
+
+body.fa-theme-dark .fa-node-list span,
+body.fa-theme-dark .fa-dict-code,
+body.fa-theme-dark .fa-tag {
+    color: #aab4c8;
+    background: var(--fa-deep);
+}
+
+body.fa-theme-dark .layui-badge.fa-tag-normal {
+    color: #aab4c8 !important;
+    background-color: var(--fa-deep) !important;
+}
+
+body.fa-theme-dark .fa-chooser-file {
+    color: #667085;
+    background: var(--fa-deep);
+}
+
+body.fa-theme-dark .fa-receiver-list {
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .fa-loading {
+    color: var(--fa-text-sub);
+    background: rgba(18, 21, 28, .55);
+}
+
+/* ---------------- 页面组件：上传 / 布局设置卡片 ---------------- */
+body.fa-theme-dark .fa-upload-preview img,
+body.fa-theme-dark .fa-upload-images .fa-image-item {
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .fa-upload-images .fa-image-item.fa-image-add {
+    color: #667085;
+    background: rgba(30, 35, 48, .6);
+    border-color: var(--fa-input-border);
+}
+
+body.fa-theme-dark .fa-upload-item {
+    background: var(--fa-elev);
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .fa-upload-item.fa-upload-on:after {
+    background: var(--fa-elev);
+}
+
+body.fa-theme-dark .fa-layout-card {
+    background: var(--fa-card);
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .fa-layout-card-name {
+    color: #c3ccdd;
+}
+
+body.fa-theme-dark .fa-layout-card-key {
+    color: #667085;
+}
+
+body.fa-theme-dark .fa-layout-card.fa-layout-card-on {
+    background: var(--fa-primary-soft);
+}
+
+/* ---------------- 页面组件：Markdown / 消息详情 ---------------- */
+body.fa-theme-dark .fa-markdown-editor {
+    background: var(--fa-card);
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .fa-markdown-toolbar {
+    background: var(--fa-elev);
+    border-bottom-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .fa-md-btn {
+    color: #aab4c8;
+}
+
+body.fa-theme-dark .fa-md-btn:hover,
+body.fa-theme-dark .fa-md-btn-active {
+    color: var(--fa-primary);
+    background: var(--fa-primary-soft);
+    border-color: transparent;
+}
+
+body.fa-theme-dark .fa-markdown-body {
+    color: var(--fa-text);
+}
+
+body.fa-theme-dark .fa-markdown-body h1,
+body.fa-theme-dark .fa-markdown-body h2,
+body.fa-theme-dark .fa-markdown-body hr {
+    border-color: var(--fa-divider);
+}
+
+body.fa-theme-dark .fa-markdown-body blockquote {
+    color: var(--fa-text-sub);
+    background: var(--fa-hover);
+}
+
+body.fa-theme-dark .fa-markdown-body code {
+    color: #ff9d85;
+    background: var(--fa-elev);
+}
+
+body.fa-theme-dark .fa-markdown-body th {
+    background: var(--fa-elev);
+}
+
+body.fa-theme-dark .fa-markdown-body th,
+body.fa-theme-dark .fa-markdown-body td {
+    border-color: var(--fa-border);
+}
+
+body.fa-theme-dark .fa-message-detail-meta {
+    color: #667085;
+    border-bottom-color: var(--fa-divider);
+}
+
+/* ---------------- 浅色侧栏在黑夜模式下的融合 ---------------- */
+body.fa-theme-dark.fa-sidebar-light {
+    --fa-side-bg: #1a1d27;
+    --fa-side-text: rgba(255, 255, 255, .72);
+    --fa-side-hover: rgba(255, 255, 255, .08);
+}
+
+body.fa-theme-dark.fa-sidebar-light .fa-sidebar {
+    background: linear-gradient(180deg, var(--fa-side-bg) 0%, #10151f 100%);
+    border-right-color: var(--fa-border);
+}
+
+body.fa-theme-dark.fa-sidebar-light .fa-logo {
+    color: #fff;
+    background: transparent;
+    border-right-color: transparent;
+}
+
+body.fa-theme-dark.fa-sidebar-light .fa-menu .layui-nav-item > a,
+body.fa-theme-dark.fa-sidebar-light .fa-menu .layui-nav-child dd a {
+    color: var(--fa-side-text);
+}
+
+body.fa-theme-dark.fa-sidebar-light .fa-menu .layui-nav-item > a:hover,
+body.fa-theme-dark.fa-sidebar-light .fa-menu .layui-nav-child dd a:hover,
+body.fa-theme-dark.fa-sidebar-light .fa-menu .layui-nav-child dd.layui-this a {
+    color: #fff;
+    background: var(--fa-side-hover) !important;
+}
+
+body.fa-theme-dark.fa-sidebar-light .fa-menu .layui-nav-child dd.layui-this a {
+    background: linear-gradient(90deg, rgba(122, 140, 255, .34), rgba(122, 140, 255, .10)) !important;
+    box-shadow: inset 0 0 0 1px rgba(122, 140, 255, .22);
+}
+
+body.fa-theme-dark.fa-sidebar-light .fa-sidebar-footer {
+    color: rgba(255, 255, 255, .4);
+    border-top-color: rgba(255, 255, 255, .07);
+}
+
+body.fa-theme-dark.fa-sidebar-light.fa-layout-side-top .fa-st-logo {
+    border-bottom-color: rgba(255, 255, 255, .06);
+}
+
+body.fa-theme-dark.fa-sidebar-light.fa-layout-side-top .fa-st-logo-name {
+    color: #fff;
+}
+
+body.fa-theme-dark.fa-sidebar-light.fa-layout-side-top .fa-st-logo-sub {
+    color: rgba(255, 255, 255, .4);
+}

@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<!--
+    后台登录模板：清新可爱风
+    作者：赵建闯    邮箱：ansuxinkf@163.com
+-->
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <script>if (window.self !== window.top) { window.top.location.replace(window.location.href); }</script>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="renderer" content="webkit">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="author" content="赵建闯">
+    <meta name="contact" content="ansuxinkf@163.com">
+    <meta name="fa-csrf-token" content="{$csrf_token}">
+    <title>登录 - {$site_name|htmlentities}</title>
+    <style>
+        /* ============================================================
+           风格：可爱风（cute.html，独立模板，不依赖任何外部样式文件）
+           马卡龙底色 + 圆润控件 + 轻漂浮装饰，适合亲和力优先的场景
+           ============================================================ */
+        :root {
+            --ink: #3d3a4d;
+            --ink-2: #6d6980;
+            --ink-3: #a09cb2;
+            --line: #ece8f5;
+            --fill: #f7f5fd;
+            --pink: #ff8fb1;
+            --pink-2: #f56f99;
+            --mint: #8fdcc6;
+            --lilac: #b9a8ff;
+        }
+
+        * { box-sizing: border-box; }
+
+        html, body { height: 100%; }
+
+        body {
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 48px 20px;
+            background-color: #f4f8ff;
+            background-image:
+                radial-gradient(34% 30% at 14% 12%, rgba(185, 168, 255, .30), transparent 70%),
+                radial-gradient(32% 28% at 88% 16%, rgba(143, 220, 198, .28), transparent 70%),
+                radial-gradient(40% 34% at 78% 88%, rgba(255, 143, 177, .20), transparent 70%);
+            color: var(--ink);
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+            font-size: 14px;
+            line-height: 1.6;
+            -webkit-font-smoothing: antialiased;
+            overflow-x: hidden;
+        }
+
+        /* 漂浮装饰 */
+        .bubble {
+            position: fixed;
+            border-radius: 50%;
+            pointer-events: none;
+            opacity: .5;
+            animation: float 9s ease-in-out infinite;
+        }
+
+        .b1 { width: 74px; height: 74px; left: 8%; top: 16%; background: radial-gradient(circle at 32% 30%, #ffffff, #d9ccff); }
+        .b2 { width: 42px; height: 42px; right: 12%; top: 10%; background: radial-gradient(circle at 32% 30%, #ffffff, #bdeedd); animation-delay: -2.4s; }
+        .b3 { width: 26px; height: 26px; left: 16%; bottom: 14%; background: radial-gradient(circle at 32% 30%, #ffffff, #ffd3e1); animation-delay: -4.8s; }
+        .b4 { width: 56px; height: 56px; right: 8%; bottom: 18%; background: radial-gradient(circle at 32% 30%, #ffffff, #ffe3b3); animation-delay: -6.2s; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-14px); }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .bubble { animation: none; }
+        }
+
+        .wrap { position: relative; width: 100%; max-width: 424px; }
+
+        /* 吉祥物 */
+        .mascot {
+            display: flex;
+            justify-content: center;
+            margin-bottom: -18px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .mascot svg { width: 118px; height: 104px; filter: drop-shadow(0 10px 18px rgba(120, 96, 190, .18)); }
+
+        .card {
+            position: relative;
+            z-index: 1;
+            padding: 40px 38px 32px;
+            background: #fff;
+            border: 1px solid #f0ecf8;
+            border-radius: 28px;
+            box-shadow: 0 26px 60px -38px rgba(96, 74, 160, .45);
+        }
+
+        .brand { display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 14px; font-size: 12.5px; color: var(--ink-3); }
+
+        .brand i {
+            width: 20px; height: 20px; border-radius: 7px;
+            background: linear-gradient(140deg, var(--lilac), var(--mint));
+            display: inline-flex; align-items: center; justify-content: center;
+            overflow: hidden;
+        }
+
+        .brand i img { width: 100%; height: 100%; object-fit: cover; }
+
+        h1 { margin: 0 0 6px; text-align: center; font-size: 23px; font-weight: 650; letter-spacing: .02em; }
+        .sub { margin: 0 0 26px; text-align: center; font-size: 13px; color: var(--ink-3); }
+
+        .field { margin-bottom: 16px; }
+
+        .field > label { display: block; margin-bottom: 7px; font-size: 12.5px; font-weight: 500; color: var(--ink-2); }
+
+        .box { position: relative; }
+
+        .box input {
+            width: 100%;
+            height: 48px;
+            padding: 0 16px;
+            border: 1.5px solid var(--line);
+            border-radius: 16px;
+            background: var(--fill);
+            color: var(--ink);
+            font-size: 14px;
+            outline: none;
+            transition: border-color .18s ease, background .18s ease, box-shadow .18s ease;
+        }
+
+        .box input::placeholder { color: #bdb7cf; }
+
+        .box input:focus {
+            background: #fff;
+            border-color: #ffc2d5;
+            box-shadow: 0 0 0 4px rgba(255, 143, 177, .14);
+        }
+
+        .box.has-eye input { padding-right: 48px; }
+
+        .eye {
+            position: absolute; top: 50%; right: 7px; transform: translateY(-50%);
+            width: 34px; height: 34px; padding: 0;
+            border: 0; border-radius: 12px; background: none;
+            color: #b6afc9; cursor: pointer;
+            display: inline-flex; align-items: center; justify-content: center;
+        }
+
+        .eye:hover { color: var(--pink-2); background: #fdf1f5; }
+        .eye svg { width: 18px; height: 18px; }
+        .eye .off { display: none; }
+        .eye.is-on .on { display: none; }
+        .eye.is-on .off { display: block; }
+
+        .captcha { display: flex; gap: 10px; }
+        .captcha input { flex: 1 1 auto; }
+        .captcha img {
+            flex: 0 0 108px; width: 108px; height: 44px;
+            border: 1.5px solid var(--line); border-radius: 16px;
+            background: var(--fill); cursor: pointer; object-fit: fill;
+        }
+
+        .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 4px 0 22px; font-size: 12.5px; }
+
+        .check { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-2); cursor: pointer; user-select: none; }
+        .check input { position: absolute; opacity: 0; width: 0; height: 0; }
+        .check em {
+            width: 17px; height: 17px;
+            border: 1.5px solid #ddd6ec;
+            border-radius: 7px;
+            display: inline-block; position: relative;
+            background: #fff;
+            transition: all .16s ease;
+        }
+        .check input:checked + em { background: var(--pink); border-color: var(--pink); }
+        .check input:checked + em::after {
+            content: ""; position: absolute; left: 5px; top: 1.5px;
+            width: 4px; height: 9px; border: solid #fff;
+            border-width: 0 1.8px 1.8px 0; transform: rotate(42deg);
+        }
+
+        .link { padding: 0; border: 0; background: none; color: var(--pink-2); font-size: 12.5px; cursor: pointer; }
+        .link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+        .submit {
+            width: 100%; height: 48px;
+            border: 0; border-radius: 16px;
+            background: linear-gradient(120deg, #ffa1be, #f8789f);
+            color: #fff;
+            font-size: 15px; font-weight: 600; letter-spacing: .16em; text-indent: .16em;
+            cursor: pointer;
+            box-shadow: 0 16px 30px -16px rgba(248, 120, 159, .75);
+            transition: filter .18s ease, transform .12s ease;
+        }
+        .submit:hover { filter: brightness(1.03); }
+        .submit:active { transform: translateY(1px); }
+        .submit:disabled { filter: grayscale(.25) opacity(.6); cursor: not-allowed; box-shadow: none; }
+
+        .notice {
+            margin: 16px 0 0;
+            padding: 10px 14px;
+            border-radius: 14px;
+            background: #f6fbf9;
+            font-size: 12px;
+            color: #6f9a8c;
+            line-height: 1.7;
+            text-align: center;
+        }
+
+        .foot { margin-top: 22px; text-align: center; font-size: 12px; color: #b0abc2; }
+        .foot span + span { margin-left: 10px; }
+
+        .toast {
+            position: fixed; left: 50%; top: 26px; z-index: 20;
+            max-width: min(88vw, 420px);
+            padding: 10px 18px;
+            border-radius: 14px;
+            background: #3d3a4d; color: #fff;
+            font-size: 13px;
+            box-shadow: 0 16px 36px -14px rgba(61, 58, 77, .55);
+            opacity: 0; transform: translate(-50%, -10px);
+            pointer-events: none;
+            transition: opacity .2s ease, transform .2s ease;
+        }
+        .toast.is-show { opacity: 1; transform: translate(-50%, 0); }
+        .toast.is-bad { background: #e2585f; }
+
+        @media (max-width: 480px) {
+            body { padding: 26px 16px 40px; }
+            .card { padding: 34px 22px 26px; }
+            .bubble { display: none; }
+        }
+    </style>
+    <link rel="icon" type="image/png" href="/static/favicon.png">
+</head>
+<body data-style="{$style}" data-layout="{$login_layout}">
+<span class="bubble b1" aria-hidden="true"></span>
+<span class="bubble b2" aria-hidden="true"></span>
+<span class="bubble b3" aria-hidden="true"></span>
+<span class="bubble b4" aria-hidden="true"></span>
+
+<div class="wrap">
+    <div class="mascot" aria-hidden="true">
+        <svg viewBox="0 0 130 112" fill="none">
+            <path d="M65 8c30 0 50 20 50 47 0 27-20 45-50 45S15 82 15 55C15 28 35 8 65 8Z" fill="#b9a8ff"/>
+            <path d="M65 8c30 0 50 20 50 47 0 10-3 19-8 26-6-24-22-38-42-38S29 57 23 81c-5-7-8-16-8-26C15 28 35 8 65 8Z" fill="#c9bcff" opacity=".55"/>
+            <ellipse cx="46" cy="56" rx="7" ry="8" fill="#2f2b3d"/>
+            <ellipse cx="84" cy="56" rx="7" ry="8" fill="#2f2b3d"/>
+            <circle cx="48.5" cy="53" r="2.4" fill="#ffffff"/>
+            <circle cx="86.5" cy="53" r="2.4" fill="#ffffff"/>
+            <ellipse cx="35" cy="74" rx="7" ry="4.2" fill="#ff9fbd" opacity=".65"/>
+            <ellipse cx="95" cy="74" rx="7" ry="4.2" fill="#ff9fbd" opacity=".65"/>
+            <path d="M60 72c2.6 3.4 7.4 3.4 10 0" stroke="#2f2b3d" stroke-width="3.4" stroke-linecap="round"/>
+            <path d="M65 8c0-4 3-7 7-7" stroke="#7fd6bb" stroke-width="4" stroke-linecap="round"/>
+            <circle cx="74" cy="1.6" r="3.4" fill="#8fdcc6"/>
+        </svg>
+    </div>
+
+    <main class="card">
+        <div class="brand">
+            <i aria-hidden="true">
+                {if condition="$site_logo"}<img src="{$site_logo|htmlentities}" alt="">{/if}
+            </i>
+            <span>{$site_name|htmlentities}</span>
+        </div>
+
+        <h1>{$m_title|htmlentities}</h1>
+        {if condition="$m_sub"}<p class="sub">{$m_sub|htmlentities}</p>{/if}
+
+        <form id="login-form" method="post" autocomplete="off" novalidate>
+            <div class="field">
+                <label for="username">账号</label>
+                <div class="box">
+                    <input type="text" id="username" name="username" placeholder="请输入账号"
+                           autocomplete="username" spellcheck="false" required>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="password">密码</label>
+                <div class="box has-eye">
+                    <input type="password" id="password" name="password" placeholder="请输入密码"
+                           autocomplete="current-password" required>
+                    <button type="button" class="eye" id="eye" aria-label="显示密码" tabindex="-1">
+                        <svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M1.8 12S5.2 5.4 12 5.4 22.2 12 22.2 12 18.8 18.6 12 18.6 1.8 12 1.8 12Z"/>
+                            <circle cx="12" cy="12" r="3.1"/>
+                        </svg>
+                        <svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"
+                             stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M2 12s3.4-6.6 10-6.6S22 12 22 12s-3.4 6.6-10 6.6S2 12 2 12Z"/>
+                            <path d="M4 4l16 16"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            {if condition="$need_captcha"}
+            <div class="field">
+                <label for="captcha">验证码</label>
+                <div class="box captcha">
+                    <input type="text" id="captcha" name="captcha" placeholder="请输入验证码"
+                           autocomplete="off" maxlength="6" required>
+                    <img id="captcha-img" alt="点击刷新验证码" title="点击刷新验证码" src="">
+                </div>
+            </div>
+            {/if}
+
+            <div class="row">
+                <label class="check">
+                    <input type="checkbox" name="remember" value="1">
+                    <em aria-hidden="true"></em>
+                    记住账号
+                </label>
+                <button type="button" class="link" id="forgot">忘记密码？</button>
+            </div>
+
+            <input type="hidden" name="__token__" value="{$csrf_token}">
+            <button type="submit" class="submit" id="login-submit">登 录</button>
+        </form>
+
+        {if condition="$m_notice"}<p class="notice">{$m_notice|htmlentities}</p>{/if}
+
+        <div class="foot">
+            <span>{$m_copy|htmlentities}</span>
+            {if condition="$site_icp"}<span>{$site_icp|htmlentities}</span>{/if}
+            <span>作者：赵建闯 ansuxinkf@163.com</span>
+        </div>
+    </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function () {
+    'use strict';
+
+    var LOGIN = {
+        captchaUrl: '/admin/login/captcha',
+        loginUrl: '/admin/login/dologin',
+        needCaptcha: {if condition="$need_captcha"}1{else/}0{/if}
+    };
+
+    var form = document.getElementById('login-form');
+    var btn = document.getElementById('login-submit');
+    var tip = document.getElementById('toast');
+    var timer = 0;
+
+    function toast(msg, bad) {
+        tip.textContent = msg;
+        tip.className = 'toast is-show' + (bad ? ' is-bad' : '');
+        clearTimeout(timer);
+        timer = setTimeout(function () { tip.className = 'toast'; }, 3200);
+    }
+
+    var capImg = document.getElementById('captcha-img');
+
+    function refreshCaptcha() {
+        if (!LOGIN.needCaptcha || !capImg) { return; }
+        fetch(LOGIN.captchaUrl, { credentials: 'same-origin', headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (r) { return r.json(); })
+            .then(function (res) {
+                if (res && res.code === 0 && res.data && res.data.image) { capImg.src = res.data.image; }
+            })
+            .catch(function () { toast('验证码加载失败，请刷新页面重试', true); });
+    }
+
+    if (capImg) {
+        capImg.addEventListener('click', refreshCaptcha);
+        refreshCaptcha();
+    }
+
+    var eye = document.getElementById('eye');
+    var pwd = document.getElementById('password');
+    if (eye && pwd) {
+        eye.addEventListener('click', function () {
+            var show = pwd.type === 'password';
+            pwd.type = show ? 'text' : 'password';
+            eye.classList.toggle('is-on', show);
+            eye.setAttribute('aria-label', show ? '隐藏密码' : '显示密码');
+            pwd.focus();
+        });
+    }
+
+    var remember = form.querySelector('input[name="remember"]');
+    try {
+        var savedUser = window.localStorage.getItem('fa_login_user');
+        if (savedUser) {
+            form.username.value = savedUser;
+            if (remember) { remember.checked = true; }
+        }
+    } catch (e) {}
+
+    var forgot = document.getElementById('forgot');
+    if (forgot) {
+        forgot.addEventListener('click', function () { toast('请联系系统管理员重置密码'); });
+    }
+
+    function restore() {
+        btn.disabled = false;
+        btn.textContent = btn.getAttribute('data-text') || '登 录';
+    }
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+
+        if (!form.username.value.trim()) { toast('请输入账号', true); form.username.focus(); return; }
+        if (!form.password.value) { toast('请输入密码', true); form.password.focus(); return; }
+        if (LOGIN.needCaptcha && form.captcha && !form.captcha.value.trim()) {
+            toast('请输入验证码', true); form.captcha.focus(); return;
+        }
+
+        btn.setAttribute('data-text', btn.textContent);
+        btn.disabled = true;
+        btn.textContent = '登录中…';
+
+        fetch(LOGIN.loginUrl, {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: new URLSearchParams(new FormData(form)).toString()
+        }).then(function (r) {
+            return r.json();
+        }).then(function (res) {
+            if (res && res.code === 0) {
+                try {
+                    if (remember && remember.checked) {
+                        window.localStorage.setItem('fa_login_user', form.username.value.trim());
+                    } else {
+                        window.localStorage.removeItem('fa_login_user');
+                    }
+                } catch (e) {}
+                toast(res.msg || '登录成功');
+                setTimeout(function () {
+                    location.href = (res.data && res.data.url) || '/admin/index/index';
+                }, 420);
+                return;
+            }
+            toast((res && res.msg) || '登录失败，请重试', true);
+            if (capImg) { refreshCaptcha(); }
+            if (form.captcha) { form.captcha.value = ''; form.captcha.focus(); }
+            restore();
+        }).catch(function () {
+            toast('网络异常，请稍后重试', true);
+            restore();
+        });
+    });
+})();
+</script>
+</body>
+</html>

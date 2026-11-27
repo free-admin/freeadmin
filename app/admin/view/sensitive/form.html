@@ -1,0 +1,46 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    敏感词表单（新增/编辑共用）
+    提交地址由 JS 依据页面动作拼接：/admin/sensitive/add 或 /admin/sensitive/edit
+-->
+<div class="fa-block">
+    <form class="layui-form" id="fa-form" lay-filter="fa-form" data-url="{$form_url|htmlentities}">
+        <input type="hidden" name="id" value="{$row.id}">
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 敏感词</label>
+            <div class="layui-input-block">
+                <input type="text" name="word" value="{$row.word|htmlentities}" class="layui-input" placeholder="需要拦截或替换的词语" lay-verify="required" maxlength="100" autocomplete="off">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">替换为</label>
+            <div class="layui-input-block">
+                <input type="text" name="replace_with" value="{$row.replace_with|htmlentities}" class="layui-input" placeholder="留空使用默认替换字符 ***" maxlength="50" autocomplete="off">
+                <div class="layui-form-mid layui-word-aux">仅「自动替换」模式生效；留空时使用系统设置中的默认替换字符</div>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">状态</label>
+            <div class="layui-input-block">
+                <input type="checkbox" name="status" value="1" lay-skin="switch" lay-text="启用|停用" {if condition="$row['status'] == 1"}checked{/if}>
+            </div>
+        </div>
+        {if condition="$row['id'] > 0"}
+        <div class="layui-form-item">
+            <label class="layui-form-label">创建时间</label>
+            <div class="layui-input-block">
+                <div class="layui-form-mid layui-word-aux">
+                    {if condition="$row['create_time'] > 0"}{$row.create_time|date='Y-m-d H:i:s'}{else /}-{/if}
+                </div>
+            </div>
+        </div>
+        {/if}
+        <input type="hidden" name="__token__" value="{$csrf_token}">
+        <div class="layui-form-item fa-form-action">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-submit"><i class="layui-icon layui-icon-ok"></i> 保存</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+</div>

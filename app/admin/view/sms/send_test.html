@@ -1,0 +1,46 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    测试发送短信
+    提交地址：/admin/sms/send_test
+-->
+<div class="fa-block">
+    <form class="layui-form" id="fa-form" lay-filter="fa-form">
+        <div class="layui-form-item">
+            <label class="layui-form-label">当前驱动</label>
+            <div class="layui-input-block">
+                <div class="layui-form-mid layui-word-aux">{$driver_text|htmlentities}（在「系统配置 → 短信设置」中切换）</div>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 手机号</label>
+            <div class="layui-input-block">
+                <input type="text" name="mobile" autocomplete="off" class="layui-input" placeholder="11 位中国大陆手机号" lay-verify="required|phone" maxlength="11">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">场景/模板</label>
+            <div class="layui-input-block">
+                <input type="text" name="scene" autocomplete="off" class="layui-input" value="test" placeholder="阿里云驱动下填写模板 CODE，如 SMS_123456789" maxlength="50">
+            </div>
+        </div>
+        <div class="layui-form-item layui-form-text">
+            <label class="layui-form-label">短信内容</label>
+            <div class="layui-input-block">
+                <textarea name="content" class="layui-textarea" rows="4" placeholder="日志驱动直接写入内容；阿里云模板驱动可留空（使用模板变量）"></textarea>
+            </div>
+        </div>
+        <div class="layui-form-item layui-form-text">
+            <label class="layui-form-label">模板参数</label>
+            <div class="layui-input-block">
+                <textarea name="params" class="layui-textarea" rows="3" placeholder='可选，JSON 对象，如 {"code":"1234"}'></textarea>
+            </div>
+        </div>
+        <input type="hidden" name="__token__" value="{$csrf_token}">
+        <div class="layui-form-item fa-form-action">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-submit"><i class="layui-icon layui-icon-release"></i> 发送</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+</div>

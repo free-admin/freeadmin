@@ -1,0 +1,52 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    角色权限分配页
+    节点树由 FA.tree 依据 nodes_json 渲染，勾选结果写入 node_ids
+-->
+<div class="fa-block">
+    <div class="fa-auth-head">
+        <div class="layui-inline">
+            <label class="layui-form-label">所属应用</label>
+            <div class="layui-input-inline" style="width:160px">
+                <select id="fa-app-filter" lay-filter="fa-app-filter">
+                    <option value="">全部应用</option>
+                    {volist name="apps" id="vo"}
+                    <option value="{$vo|htmlentities}" {if condition="$vo == $app"}selected{/if}>{$vo|htmlentities}</option>
+                    {/volist}
+                </select>
+            </div>
+        </div>
+        <div class="layui-inline">
+            <button type="button" class="layui-btn layui-btn-sm layui-btn-primary" id="fa-tree-expand">展开全部</button>
+            <button type="button" class="layui-btn layui-btn-sm layui-btn-primary" id="fa-tree-fold">收起全部</button>
+            <button type="button" class="layui-btn layui-btn-sm" id="fa-tree-check">全选</button>
+            <button type="button" class="layui-btn layui-btn-sm layui-btn-primary" id="fa-tree-uncheck">清空已选</button>
+        </div>
+        <div class="layui-inline fa-auth-role">
+            当前角色：<b>{$row.name|htmlentities}</b>
+        </div>
+    </div>
+
+    <form class="layui-form" id="fa-auth-form" lay-filter="fa-auth-form">
+        <input type="hidden" name="id" value="{$row.id}">
+        <input type="hidden" name="node_ids" id="fa-node-ids" value="">
+        <input type="hidden" name="__token__" value="{$csrf_token}">
+        <div class="fa-tree-box" id="fa-node-tree"></div>
+        <div class="layui-form-item fa-form-action">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-auth-submit"><i class="layui-icon layui-icon-ok"></i> 保存权限</button>
+                <span class="layui-word-aux" id="fa-check-count">已选 0 个节点</span>
+            </div>
+        </div>
+    </form>
+</div>
+
+<script type="text/javascript">
+    window.FA_AUTH = {
+        roleId: {$row.id},
+        app: '{$app|htmlentities}',
+        treeUrl: '/admin/role/auth',
+        nodes: {$nodes_json|raw},
+        checked: {$checked_json|raw}
+    };
+</script>

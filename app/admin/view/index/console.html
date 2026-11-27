@@ -1,0 +1,108 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    控制台（独立页面，由 view/public/page.html 外壳渲染）
+    页面脚本：public/static/js/admin/index.js
+-->
+<div class="fa-block">
+    <div class="layui-row layui-col-space12">
+        <div class="layui-col-md3 layui-col-sm6">
+            <div class="fa-stat">
+                <i class="layui-icon layui-icon-username fa-stat-icon fa-stat-blue"></i>
+                <div class="fa-stat-body">
+                    <div class="fa-stat-value">{$stats.admin|htmlentities}</div>
+                    <div class="fa-stat-label">管理员总数</div>
+                </div>
+            </div>
+        </div>
+        <div class="layui-col-md3 layui-col-sm6">
+            <div class="fa-stat">
+                <i class="layui-icon layui-icon-group fa-stat-icon fa-stat-green"></i>
+                <div class="fa-stat-body">
+                    <div class="fa-stat-value">{$stats.role|htmlentities}</div>
+                    <div class="fa-stat-label">角色总数</div>
+                </div>
+            </div>
+        </div>
+        <div class="layui-col-md3 layui-col-sm6">
+            <div class="fa-stat">
+                <i class="layui-icon layui-icon-app fa-stat-icon fa-stat-orange"></i>
+                <div class="fa-stat-body">
+                    <div class="fa-stat-value">{$stats.menu|htmlentities}</div>
+                    <div class="fa-stat-label">菜单总数</div>
+                </div>
+            </div>
+        </div>
+        <div class="layui-col-md3 layui-col-sm6">
+            <div class="fa-stat">
+                <i class="layui-icon layui-icon-auz fa-stat-icon fa-stat-red"></i>
+                <div class="fa-stat-body">
+                    <div class="fa-stat-value">{$stats.node|htmlentities}</div>
+                    <div class="fa-stat-label">启用节点 / 今日操作 {$stats.today_log|htmlentities}</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="layui-row layui-col-space12">
+        <div class="layui-col-md7">
+            <div class="fa-panel">
+                <div class="fa-panel-head">最近操作记录<a href="javascript:;" class="layui-btn layui-btn-xs layui-btn-primary" data-fa-open="/admin/log/index">查看全部</a></div>
+                <div class="fa-panel-body">
+                    <table class="layui-table fa-mini-table" lay-size="sm">
+                        <thead>
+                        <tr>
+                            <th style="width:120px">操作人</th>
+                            <th>操作</th>
+                            <th style="width:130px">IP</th>
+                            <th style="width:70px">结果</th>
+                            <th style="width:160px">时间</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        {volist name="logs" id="vo"}
+                        <tr>
+                            <td>{$vo.admin_name|htmlentities}</td>
+                            <td>{$vo.title|htmlentities}</td>
+                            <td>{$vo.ip|htmlentities}</td>
+                            <td>
+                                {if condition="$vo.code == 0"}<span class="layui-badge layui-bg-green">成功</span>
+                                {else/}<span class="layui-badge">失败</span>{/if}
+                            </td>
+                            <td>{$vo.create_text|htmlentities}</td>
+                        </tr>
+                        {/volist}
+                        {empty name="logs"}
+                        <tr><td colspan="5" class="fa-empty">暂无操作记录</td></tr>
+                        {/empty}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        <div class="layui-col-md5">
+            <div class="fa-panel">
+                <div class="fa-panel-head">运行环境</div>
+                <div class="fa-panel-body">
+                    <table class="layui-table fa-env-table" lay-size="sm">
+                        <colgroup>
+                            <col width="120">
+                            <col>
+                        </colgroup>
+                        <tbody>
+                        <tr><td>系统</td><td>{$env.os|htmlentities}</td></tr>
+                        <tr><td>PHP 版本</td><td>{$env.php_version|htmlentities}</td></tr>
+                        <tr><td>ThinkPHP 版本</td><td>{$env.tp_version|htmlentities}</td></tr>
+                        <tr><td>MySQL 版本</td><td>{$env.mysql|htmlentities}</td></tr>
+                        <tr><td>运行方式</td><td>{$env.sapi|htmlentities}</td></tr>
+                        <tr><td>内存限制</td><td>{$env.memory|htmlentities}</td></tr>
+                        <tr><td>上传限制</td><td>{$env.upload_max|htmlentities}</td></tr>
+                        <tr><td>时区</td><td>{$env.timezone|htmlentities}</td></tr>
+                        <tr><td>调试模式</td><td>{$env.app_debug|htmlentities}</td></tr>
+                        <tr><td>当前布局</td><td id="fa-cur-layout">{$pref.layout|htmlentities}</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

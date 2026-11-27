@@ -1,0 +1,42 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    敏感词批量导入
+    脚本：public/static/js/admin/sensitive.js（读取本地 txt/csv 填入文本域）
+-->
+<div class="fa-block">
+    <form class="layui-form" id="fa-form" lay-filter="fa-form" data-url="/admin/sensitive/import">
+        <div class="layui-form-item">
+            <label class="layui-form-label">选择文件</label>
+            <div class="layui-input-block">
+                <input type="file" id="import-file" accept=".txt,.csv" class="layui-input" style="padding:6px 10px">
+                <div class="layui-form-mid layui-word-aux">支持 txt / csv（UTF-8），读取后自动填入下方文本域，单文件不超过 2MB</div>
+            </div>
+        </div>
+        <div class="layui-form-item layui-form-text">
+            <label class="layui-form-label"><span class="fa-required">*</span> 词条</label>
+            <div class="layui-input-block">
+                <textarea id="import-words" name="words" class="layui-textarea" rows="12" lay-verify="required" placeholder="每行一个敏感词；需要自定义替换文本时使用「词,替换文本」，如：&#10;违禁词A&#10;违禁词B,***&#10;# 井号开头的行会被忽略"></textarea>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">默认替换</label>
+            <div class="layui-input-block">
+                <input type="text" name="replace_with" class="layui-input" placeholder="可留空，未单独指定替换文本的词使用该系统默认值" maxlength="50" autocomplete="off">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <div class="layui-input-block">
+                <blockquote class="layui-elem-quote layui-quote-nm">
+                    已存在的词自动跳过；重复提交不会产生重复数据。导入完成后词库缓存立即刷新。
+                </blockquote>
+            </div>
+        </div>
+        <input type="hidden" name="__token__" value="{$csrf_token}">
+        <div class="layui-form-item fa-form-action">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-submit"><i class="layui-icon layui-icon-ok"></i> 开始导入</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+</div>

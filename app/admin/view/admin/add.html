@@ -1,0 +1,90 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    新增管理员表单页
+    提交地址：/admin/admin/add
+-->
+<div class="fa-block">
+    <form class="layui-form" id="fa-form" lay-filter="fa-form">
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 登录账号</label>
+            <div class="layui-input-block">
+                <input type="text" name="username" autocomplete="off" class="layui-input" placeholder="2-50 位字母、数字、下划线" lay-verify="required">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 昵称</label>
+            <div class="layui-input-block">
+                <input type="text" name="nickname" autocomplete="off" class="layui-input" placeholder="请输入昵称" lay-verify="required">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 密码</label>
+            <div class="layui-input-block">
+                <input type="password" name="password" autocomplete="new-password" class="layui-input" placeholder="5-64 位" lay-verify="required">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">手机号</label>
+            <div class="layui-input-block">
+                <input type="text" name="mobile" autocomplete="off" class="layui-input" placeholder="请输入手机号" maxlength="20">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">邮箱</label>
+            <div class="layui-input-block">
+                <input type="text" name="email" autocomplete="off" class="layui-input" placeholder="请输入邮箱" maxlength="100">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">头像</label>
+            <div class="layui-input-block fa-upload-line">
+                <input type="text" name="avatar" autocomplete="off" class="layui-input" placeholder="点击右侧按钮选择头像">
+                <button type="button" class="layui-btn layui-btn-primary" data-fa-choose="input">选择图片</button>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">所属部门</label>
+            <div class="layui-input-block">
+                <select name="dept_id">
+                    {volist name="depts" id="dept"}
+                    <option value="{$dept.id}">{$dept.name|htmlentities}</option>
+                    {/volist}
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">角色</label>
+            <div class="layui-input-block">
+                {volist name="roles" id="role"}
+                <input type="checkbox" name="role_ids[]" value="{$role.id}" title="{$role.name|htmlentities}">
+                {/volist}
+                {empty name="roles"}<div class="layui-form-mid layui-word-aux">暂无可用角色，请先在角色管理中创建</div>{/empty}
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">IP 白名单</label>
+            <div class="layui-input-block">
+                <input type="text" name="ip_whitelist" autocomplete="off" class="layui-input" placeholder="多个 IP 用英文逗号分隔，留空表示不限制">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">状态</label>
+            <div class="layui-input-block">
+                <input type="checkbox" name="status" value="1" lay-skin="switch" lay-text="启用|禁用" checked>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">备注</label>
+            <div class="layui-input-block">
+                <textarea name="remark" class="layui-textarea" placeholder="请输入备注" maxlength="255"></textarea>
+            </div>
+        </div>
+        <input type="hidden" name="__token__" value="{$csrf_token}">
+        <div class="layui-form-item fa-form-action">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-submit"><i class="layui-icon layui-icon-ok"></i> 保存</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+</div>
