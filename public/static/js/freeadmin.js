@@ -211,22 +211,28 @@ define([], function () {
 
     FA.util = {
         /**
-         * 浅合并（后者覆盖前者），不修改入参
-         * @param {object} base
-         * @param {object} extra
+         * 浅合并（支持多个对象，后者覆盖前者），不修改入参
+         * 注意：必须支持任意数量的参数——表格查询条件由基础条件、搜索条件、排序条件多段合并而成
          * @returns {object}
          */
-        extend: function (base, extra) {
+        extend: function () {
             var out = {};
+            var source;
             var key;
-            for (key in base) {
-                if (Object.prototype.hasOwnProperty.call(base, key)) {
-                    out[key] = base[key];
+            for (var i = 0; i < arguments.length; i++) {
+                source = arguments[i];
+                if (!source) {
+                    continue;
                 }
-            }
-            for (key in extra) {
-                if (Object.prototype.hasOwnProperty.call(extra, key) && extra[key] !== undefined) {
-                    out[key] = extra[key];
+                for (key in source) {
+                    if (!Object.prototype.hasOwnProperty.call(source, key)) {
+                        continue;
+                    }
+                    // 首个来源保留全部键，后续来源跳过 undefined，避免覆盖已有条件
+                    if (i > 0 && source[key] === undefined) {
+                        continue;
+                    }
+                    out[key] = source[key];
                 }
             }
             return out;
