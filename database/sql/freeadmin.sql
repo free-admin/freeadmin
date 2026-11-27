@@ -264,6 +264,9 @@ INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`
 INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (96, 32, 'admin', 1, '代码生成', 'layui-icon-code-circle', 'admin/build/index', 'admin/build/index', 74, 1, 0, 1795678999, 1795678999);
 INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (97, 96, 'admin', 2, '数据表清单', '', '', 'admin/build/tables', 1, 1, 0, 1795678999, 1795678999);
 INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (98, 96, 'admin', 2, '生成 CRUD', '', '', 'admin/build/generate', 2, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (99, 96, 'admin', 2, '应用列表', '', '', 'admin/build/apps', 3, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (100, 96, 'admin', 2, '生成应用', '', '', 'admin/build/app_generate', 4, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (101, 96, 'admin', 2, '删除应用', '', '', 'admin/build/app_delete', 5, 1, 0, 1795678999, 1795678999);
 -- -------------------------------------------------- fa_admin_pref
 CREATE TABLE IF NOT EXISTS `fa_admin_pref` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,

@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace app\common\command;
 
+use app\common\service\GeneratedAppService;
+use app\common\service\MenuService;
 use app\common\service\NodeService;
 use think\console\Command;
 use think\console\Input;
@@ -22,8 +24,8 @@ use think\console\Output;
  */
 class AddApp extends Command
 {
-    /** 保留应用名，禁止占用 */
-    protected const RESERVED = ['common', 'api'];
+    /** 保留应用名，禁止占用（含系统内置应用） */
+    protected const RESERVED = ['admin', 'api', 'install', 'common', 'index'];
 
     /** 已创建的文件，异常时回滚 */
     protected array $created = [];
@@ -33,6 +35,7 @@ class AddApp extends Command
         $this->setName('freeadmin:app')
             ->addOption('name', null, Option::VALUE_REQUIRED, '应用目录名（小写字母数字下划线）')
             ->addOption('title', null, Option::VALUE_OPTIONAL, '应用中文名（布局标题与菜单使用）', '业务应用')
+            ->addOption('menu', null, Option::VALUE_OPTIONAL, '是否自动创建默认菜单（1=创建，0=不创建）', '1')
             ->addOption('force', null, Option::VALUE_OPTIONAL, '目录已存在时是否继续补齐文件（1=继续补齐，0=中止）', '0')
             ->setDescription('创建一个新的业务应用骨架');
     }
@@ -42,6 +45,7 @@ class AddApp extends Command
         $name  = strtolower(trim((string) $input->getOption('name')));
         $title = trim((string) $input->getOption('title')) ?: '业务应用';
         $force = (string) $input->getOption('force') === '1';
+        $menu  = (string) $input->getOption('menu') === '1';
 
         if ($name === '' || !preg_match('/^[a-z][a-z0-9_]*$/', $name)) {
             $output->writeln('<error>--name 必须以小写字母开头，仅允许小写字母、数字与下划线</error>');
@@ -67,6 +71,8 @@ class AddApp extends Command
             $this->makeFile($appDir . DIRECTORY_SEPARATOR . 'view' . DIRECTORY_SEPARATOR . 'index' . DIRECTORY_SEPARATOR . 'welcome.html', $this->welcomeTemplate($title));
             $this->makePageShell($appDir, $title);
             $this->makeLayout($appDir);
+            // 生成标记：后台应用管理据此识别「可删除的生成应用」
+            $this->makeFile($appDir . DIRECTORY_SEPARATOR . GeneratedAppService::MARKER, $this->markerTemplate($name, $title));
         } catch (\Throwable $e) {
             $this->rollback();
             $output->writeln('<error>创建失败，已回滚本次新建文件：' . $e->getMessage() . '</error>');
@@ -76,6 +82,9 @@ class AddApp extends Command
         // 自动注册默认节点（多应用模式下无需手工修改 config/app.php）
         NodeService::register($name, 'Index', 'index', $title . '首页', $name, 1);
         NodeService::register($name, 'Index', 'welcome', $title . '欢迎页', $name, 0);
+        if ($menu) {
+            MenuService::ensureAppMenu($name, $title);
+        }
         NodeService::clearCache();
 
         $output->writeln('<info>应用创建成功：app/' . $name . '</info>');
@@ -84,10 +93,34 @@ class AddApp extends Command
         }
         $output->writeln('<comment>下一步：</comment>');
         $output->writeln('  1) 访问 /' . $name . '/index/index 查看默认页面');
-        $output->writeln('  2) 在【菜单管理】中新增菜单并绑定节点：' . $name . '/index/index');
+        if ($menu) {
+            $output->writeln('  2) 已创建默认菜单，刷新后台页面即可在左侧菜单看到「' . $title . '」');
+        } else {
+            $output->writeln('  2) 在【菜单管理】中新增菜单并绑定节点：' . $name . '/index/index');
+        }
         $output->writeln('  3) 使用 php think freeadmin:build --app=' . $name . ' --table=fa_xxx --controller=Xxx 生成业务模块');
+        $output->writeln('  4) 可在【代码生成 - 应用管理】中一键删除本应用（不删除数据表与业务数据）');
 
         return 0;
+    }
+
+    /**
+     * 生成标记内容（后台应用管理读取）
+     * @param string $name
+     * @param string $title
+     * @return string
+     */
+    protected function markerTemplate(string $name, string $title): string
+    {
+        $data = [
+            'name'       => $name,
+            'title'      => $title,
+            'generator'  => 'freeadmin:app',
+            'version'    => (string) config('freeadmin.version', '1.0.0'),
+            'created_at' => date('Y-m-d H:i:s'),
+            'updated_at' => date('Y-m-d H:i:s'),
+        ];
+        return (string) json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) . PHP_EOL;
     }
 
     /**

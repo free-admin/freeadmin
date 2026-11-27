@@ -323,7 +323,7 @@ class NodeService
         $apps = [];
         foreach ((array) glob(root_path('app') . '*', GLOB_ONLYDIR) as $dir) {
             $name = basename((string) $dir);
-            if ($name === 'common' || !is_dir($dir . DIRECTORY_SEPARATOR . 'controller')) {
+            if ($name === 'common' || str_starts_with($name, '.') || !is_dir($dir . DIRECTORY_SEPARATOR . 'controller')) {
                 continue;
             }
             $apps[] = $name;

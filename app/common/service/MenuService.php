@@ -162,6 +162,38 @@ class MenuService
     }
 
     /**
+     * 确保应用拥有默认菜单（已存在则直接返回）
+     * 生成应用后调用，免去手工到菜单管理新增页面菜单
+     * @param string $app
+     * @param string $title
+     * @return int 菜单 ID
+     */
+    public static function ensureAppMenu(string $app, string $title = ''): int
+    {
+        $app  = strtolower(trim($app));
+        $sign = $app . '/index/index';
+        $row  = Menu::where('node_sign', '=', $sign)->find();
+        if ($row !== null) {
+            return (int) $row['id'];
+        }
+
+        $new = Menu::create([
+            'pid'       => 0,
+            'app'       => $app,
+            'type'      => 1,
+            'title'     => $title !== '' ? $title : $app,
+            'icon'      => 'layui-icon-app',
+            'url'       => $sign,
+            'node_sign' => $sign,
+            'sort'      => 80,
+            'status'    => 1,
+            'target'    => 0,
+        ]);
+
+        return (int) $new['id'];
+    }
+
+    /**
      * 删除菜单（级联删除子菜单，不删除权限节点）
      * @param int $id
      * @return int 删除条数

@@ -11,7 +11,7 @@ FreeAdmin 是一个基于 ThinkPHP 8.1 多应用模式和 Layui 2.11 的后台�
 - 权限管理：管理员、部门、角色、菜单、权限节点。控制器方法加 `#[AuthNode]` 注解即可注册节点，支持按钮级权限和五种数据范围。
 - 界面布局：`side`、`side_top`、`top`、`mixed` 四套布局，`default`、`dark`、`blue`、`green` 四套主题，多标签页，偏好按管理员保存。
 - 登录页：`split`、`center`、`tech`、`corp`、`warm`、`cute`、`bigtech` 七套独立模板，通过 `.env` 的 `LOGIN_STYLE` 切换。
-- 代码生成：`php think freeadmin:build` 根据表结构生成控制器、模型、验证器、页面和前端脚本，可选分页、导出、导入、批量、API 等选项；后台“系统管理 → 代码生成”也提供可视化入口。
+- 代码生成：`php think freeadmin:build` 根据表结构生成控制器、模型、验证器、页面和前端脚本，可选分页、导出、导入、批量、API 等选项；后台“系统管理 → 代码生成”提供应用生成、应用删除和可视化 CRUD 入口。
 - 系统管理：系统配置、数据字典、附件管理、回收站、操作日志、接口日志、区域数据、敏感词、定时任务、数据库备份。
 - 消息中心：站内消息、短信记录、邮件记录。短信支持 log 与阿里云驱动，邮件使用原生 SMTP。
 - 接口应用：独立于后台的 `api` 应用，支持 Token、AES-256-CBC 报文加密、HMAC-SHA256 签名、时间戳与 nonce 防重放、限流、接口日志和在线文档。
@@ -143,13 +143,24 @@ php think freeadmin:install --reset=1 --yes=1 --mode=sql
 | `php think freeadmin:install --force=1` | 已安装时补齐缺失项，不删表 |
 | `php think freeadmin:install --reset=1 --yes=1` | 清空系统表后重装 |
 | `php think freeadmin:node` | 扫描并同步权限节点 |
-| `php think freeadmin:app --name=shop --title=商城` | 新建业务应用 |
+| `php think freeadmin:app --name=shop --title=商城` | 新建业务应用并创建默认菜单 |
 | `php think freeadmin:build --table=fa_demo --title=演示` | 生成 CRUD 代码 |
 | `php think freeadmin:menu` | 增量同步菜单 |
 | `php think freeadmin:region` | 导入省市区数据 |
 | `php think freeadmin:crontab --once=1` | 执行一轮到期定时任务 |
 | `php think migrate:run` | 执行数据库迁移 |
 | `php think clear` | 清理运行时缓存 |
+
+## 应用生成
+
+后台“系统管理 → 代码生成”的“应用管理”可以生成和删除业务应用，命令行对应 `php think freeadmin:app`。
+
+- 生成：填写应用名（小写字母、数字、下划线）和应用名称，自动创建应用目录、默认控制器、视图、布局、权限节点和左侧菜单。命令行加 `--menu=0` 可以跳过菜单创建。
+- 删除：只有代码生成器创建的应用可以删除，删除前需要输入应用名确认，并且只有超级管理员可以操作。
+- 删除范围：应用代码、`public/static/js/{应用}` 静态脚本、该应用生成的 API 控制器与验证器、权限节点、角色关联和菜单。
+- 保留内容：数据库表、表数据、上传文件和业务数据都不会删除。
+- 系统内置的 `admin`、`api`、`install`、`common`、`index` 受保护，不能生成也不能删除。
+- 旧版本生成的应用没有标记文件时，只要默认控制器里还有“由 php think freeadmin:app 生成”的注释，也会被识别为可删除应用。
 
 ## 权限与菜单
 

@@ -313,6 +313,9 @@ return [
                 'children'  => [
                     ['app' => 'admin', 'type' => 2, 'title' => '数据表清单', 'icon' => '', 'url' => '', 'node_sign' => 'admin/build/tables', 'sort' => 1, 'status' => 1, 'target' => 0],
                     ['app' => 'admin', 'type' => 2, 'title' => '生成 CRUD', 'icon' => '', 'url' => '', 'node_sign' => 'admin/build/generate', 'sort' => 2, 'status' => 1, 'target' => 0],
+                    ['app' => 'admin', 'type' => 2, 'title' => '应用列表', 'icon' => '', 'url' => '', 'node_sign' => 'admin/build/apps', 'sort' => 3, 'status' => 1, 'target' => 0],
+                    ['app' => 'admin', 'type' => 2, 'title' => '生成应用', 'icon' => '', 'url' => '', 'node_sign' => 'admin/build/app_generate', 'sort' => 4, 'status' => 1, 'target' => 0],
+                    ['app' => 'admin', 'type' => 2, 'title' => '删除应用', 'icon' => '', 'url' => '', 'node_sign' => 'admin/build/app_delete', 'sort' => 5, 'status' => 1, 'target' => 0],
                 ],
             ],
         ],

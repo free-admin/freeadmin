@@ -10,6 +10,8 @@ namespace app\admin\controller;
 
 use app\common\attribute\AuthNode;
 use app\common\base\BaseAdminController;
+use app\common\exception\ApiException;
+use app\common\service\GeneratedAppService;
 use think\facade\Db;
 use think\Response;
 
@@ -144,6 +146,122 @@ class Build extends BaseAdminController
     }
 
     /**
+     * 应用清单（含内置应用与生成应用）
+     * @return Response
+     */
+    #[AuthNode(title: '应用列表', module: '系统管理')]
+    public function apps(): Response
+    {
+        return $this->success([
+            'list'     => GeneratedAppService::all(),
+            'builtin'  => GeneratedAppService::BUILTIN,
+            'is_super' => $this->isSuper() ? 1 : 0,
+        ]);
+    }
+
+    /**
+     * 生成应用（调用 freeadmin:app 命令）
+     * @return Response
+     */
+    #[AuthNode(title: '生成应用', module: '系统管理')]
+    public function appGenerate(): Response
+    {
+        if (!$this->request->isPost()) {
+            return $this->error('请求方式错误');
+        }
+
+        $data = $this->only(['name', 'title', 'menu']);
+        $name = strtolower(trim((string) ($data['name'] ?? '')));
+        if ($name === '' || preg_match('/^[a-z][a-z0-9_]*$/', $name) !== 1) {
+            return $this->error('应用名必须以小写字母开头，仅允许小写字母、数字与下划线');
+        }
+        if (strlen($name) > 30) {
+            return $this->error('应用名不能超过 30 个字符');
+        }
+        if (GeneratedAppService::isBuiltin($name)) {
+            return $this->error('应用名已被系统占用：' . $name);
+        }
+        if (is_dir(root_path('app') . $name)) {
+            return $this->error('应用目录已存在：app/' . $name);
+        }
+
+        // 名称只保留可见字符，避免命令行参数与页面输出异常
+        $title = trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', '', (string) ($data['title'] ?? '')));
+        if ($title === '') {
+            $title = $name;
+        }
+        if (mb_strlen($title) > 30) {
+            return $this->error('应用名称不能超过 30 个字符');
+        }
+        $menu = isset($data['menu']) && (string) $data['menu'] === '1';
+
+        $params = [
+            '--name=' . $name,
+            '--title=' . $title,
+            '--menu=' . ($menu ? '1' : '0'),
+        ];
+
+        try {
+            $output = $this->app->console->call('freeadmin:app', $params, 'buffer');
+            $text   = (string) $output->fetch();
+        } catch (\Throwable $e) {
+            return $this->error('创建失败：' . $e->getMessage());
+        }
+
+        $failed = str_contains($text, '<error>');
+        $plain  = trim((string) preg_replace('/\x1b\[[0-9;]*m/', '', strip_tags($text)));
+        if ($failed) {
+            return $this->error($plain !== '' ? $plain : '应用创建失败，请查看服务器日志');
+        }
+
+        return $this->success([
+            'name'   => $name,
+            'title'  => $title,
+            'output' => $plain,
+        ], '应用创建成功');
+    }
+
+    /**
+     * 删除生成应用（仅清理代码、静态脚本、菜单与权限节点，不删除数据表）
+     * @return Response
+     */
+    #[AuthNode(title: '删除应用', module: '系统管理')]
+    public function appDelete(): Response
+    {
+        if (!$this->request->isPost()) {
+            return $this->error('请求方式错误');
+        }
+        if (!$this->isSuper()) {
+            return $this->error('仅超级管理员可删除生成应用', 403);
+        }
+
+        $data    = $this->only(['name', 'confirm']);
+        $name    = strtolower(trim((string) ($data['name'] ?? '')));
+        $confirm = trim((string) ($data['confirm'] ?? ''));
+        if ($name === '') {
+            return $this->error('请选择要删除的应用');
+        }
+        if ($confirm !== $name) {
+            return $this->error('请输入应用名确认删除');
+        }
+
+        try {
+            $stat = GeneratedAppService::delete($name);
+        } catch (ApiException $e) {
+            return $this->error($e->getMessage(), $e->getBusinessCode());
+        } catch (\Throwable $e) {
+            return $this->error('删除失败：' . $e->getMessage());
+        }
+
+        $msg = '应用 ' . $name . ' 已删除，数据库表与业务数据已保留';
+        if (!empty($stat['incomplete'])) {
+            $msg .= '；部分文件未能清理，请手动检查 app 与 public/static 目录';
+        }
+
+        return $this->success($stat, $msg);
+    }
+
+    /**
      * 当前连接的表前缀
      * @return string
      */
@@ -169,17 +287,16 @@ class Build extends BaseAdminController
      */
     protected function appList(): array
     {
-        $apps    = [];
-        $exclude = ['common', 'api', 'install'];
-        $base    = root_path('app');
-        foreach ((array) glob($base . '*', GLOB_ONLYDIR) ?: [] as $dir) {
-            $name = basename($dir);
-            if (in_array($name, $exclude, true) || !is_dir($dir . DIRECTORY_SEPARATOR . 'controller')) {
+        $apps = [];
+        foreach (GeneratedAppService::all() as $app) {
+            if (in_array($app['name'], ['common', 'api', 'install'], true)) {
                 continue;
             }
-            $apps[] = ['name' => $name, 'title' => $name === 'admin' ? '后台管理（admin）' : $name];
+            $apps[] = [
+                'name'  => $app['name'],
+                'title' => $app['builtin'] ? '后台管理（admin）' : $app['title'] . '（' . $app['name'] . '）',
+            ];
         }
-        usort($apps, fn(array $a, array $b): int => $a['name'] <=> $b['name']);
         return $apps;
     }
 
