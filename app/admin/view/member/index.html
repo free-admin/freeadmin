@@ -1,0 +1,39 @@
+<!--
+    客户端会员列表
+    脚本：public/static/js/admin/member.js
+-->
+<div class="fa-block">
+    <form class="layui-form fa-search-form" id="search-form" lay-filter="search-form">
+        <div class="layui-form-item">
+            <div class="layui-inline">
+                <label class="layui-form-label">关键词</label>
+                <div class="layui-input-inline" style="width:200px">
+                    <input type="text" name="keyword" class="layui-input" placeholder="用户名 / 昵称 / 手机号" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">状态</label>
+                <div class="layui-input-inline" style="width:110px">
+                    <select name="status" allow-clear>
+                        <option value="">全部</option>
+                        <option value="1">启用</option>
+                        <option value="0">禁用</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-inline">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-search"><i class="layui-icon layui-icon-search"></i> 查询</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="fa-toolbar" id="toolbar">
+        <button type="button" class="layui-btn layui-btn-sm layui-btn-danger" data-auth="admin/member/delete" data-fa-op="delete">
+            <i class="layui-icon layui-icon-delete"></i> 删除选中
+        </button>
+        <span class="layui-word-aux" style="margin-left:8px">会员由客户端接口注册或微信授权登录创建；禁用会员会立即失效其访问令牌</span>
+    </div>
+
+    <table class="layui-hide" id="table" lay-filter="table"></table>
+</div>

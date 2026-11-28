@@ -1,0 +1,93 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    会员编辑（资料 / 状态 / 重置密码）
+    脚本：public/static/js/admin/member.js（action=edit）
+-->
+<div class="fa-block">
+    <form class="layui-form" id="fa-form" lay-filter="fa-form" data-url="{$form_url|htmlentities}">
+        <input type="hidden" name="id" value="{$row.id}">
+        <div class="layui-form-item">
+            <label class="layui-form-label">用户名</label>
+            <div class="layui-input-block">
+                <div class="layui-form-mid">{$row.username|htmlentities}</div>
+                <div class="layui-form-mid layui-word-aux">用户名由注册时确定，不支持修改</div>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">昵称</label>
+            <div class="layui-input-block">
+                <input type="text" name="nickname" value="{$row.nickname|htmlentities}" class="layui-input" placeholder="会员昵称" maxlength="50" autocomplete="off">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">手机号</label>
+            <div class="layui-input-block">
+                <input type="text" name="mobile" value="{$row.mobile|htmlentities}" class="layui-input" placeholder="11 位手机号" maxlength="20" autocomplete="off">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">邮箱</label>
+            <div class="layui-input-block">
+                <input type="text" name="email" value="{$row.email|htmlentities}" class="layui-input" placeholder="邮箱地址" maxlength="100" autocomplete="off">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">性别</label>
+            <div class="layui-input-block">
+                <select name="gender">
+                    <option value="0" {if condition="$row['gender'] == 0"}selected{/if}>未知</option>
+                    <option value="1" {if condition="$row['gender'] == 1"}selected{/if}>男</option>
+                    <option value="2" {if condition="$row['gender'] == 2"}selected{/if}>女</option>
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">新密码</label>
+            <div class="layui-input-block">
+                <input type="password" name="password" value="" class="layui-input" placeholder="留空表示不修改密码" autocomplete="new-password" maxlength="64">
+                <div class="layui-form-mid layui-word-aux">修改密码后该会员全部登录令牌将立即失效</div>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">状态</label>
+            <div class="layui-input-block">
+                <input type="checkbox" name="status" value="1" lay-skin="switch" lay-text="启用|禁用" {if condition="$row['status'] == 1"}checked{/if}>
+            </div>
+        </div>
+
+        {if condition="$socials"}
+        <div class="layui-form-item">
+            <label class="layui-form-label">社交绑定</label>
+            <div class="layui-input-block">
+                {volist name="socials" id="social"}
+                <div class="layui-form-mid">
+                    <span class="layui-badge layui-bg-green">{$social.platform_text|htmlentities}</span>
+                    账号ID：{$social.account_id}　OpenID：{$social.openid|htmlentities}
+                </div>
+                {/volist}
+            </div>
+        </div>
+        {/if}
+
+        <div class="layui-form-item">
+            <label class="layui-form-label">登录信息</label>
+            <div class="layui-input-block">
+                <div class="layui-form-mid layui-word-aux">
+                    最后登录：
+                    {if condition="$row['last_login_time'] > 0"}{$row.last_login_time|date='Y-m-d H:i:s'}{else /}-{/if}
+                    （{$row.last_login_ip|htmlentities}）
+                    　注册时间：
+                    {if condition="$row['create_time'] > 0"}{$row.create_time|date='Y-m-d H:i:s'}{else /}-{/if}
+                </div>
+            </div>
+        </div>
+
+        <input type="hidden" name="__token__" value="{$csrf_token}">
+        <div class="layui-form-item fa-form-action">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-submit"><i class="layui-icon layui-icon-ok"></i> 保存</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+</div>

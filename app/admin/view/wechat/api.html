@@ -1,0 +1,70 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    微信接口调试（通用接口调用，自动追加 access_token）
+    脚本：public/static/js/admin/wechat.js（action=api）
+-->
+<div class="fa-block">
+    <div class="layui-form" lay-filter="api-form">
+        <div class="layui-form-item">
+            <label class="layui-form-label">调试账号</label>
+            <div class="layui-input-inline" style="width:320px">
+                <select id="api-account" lay-filter="api-account">
+                    {volist name="accounts" id="item"}
+                    <option value="{$item.id}" {if condition="$item['id'] == $default_id"}selected{/if}>{$item.label|htmlentities}</option>
+                    {/volist}
+                </select>
+            </div>
+            <div class="layui-form-mid layui-word-aux">公众号调用 OfficialAccountApi，小程序调用 MiniProgramApi，均自动追加 access_token</div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">常用接口</label>
+            <div class="layui-input-block" id="api-presets">
+                <button type="button" class="layui-btn layui-btn-primary layui-btn-xs" data-preset="user_list">粉丝列表</button>
+                <button type="button" class="layui-btn layui-btn-primary layui-btn-xs" data-preset="user_info">粉丝详情</button>
+                <button type="button" class="layui-btn layui-btn-primary layui-btn-xs" data-preset="tags">标签列表</button>
+                <button type="button" class="layui-btn layui-btn-primary layui-btn-xs" data-preset="templates">模板列表</button>
+                <button type="button" class="layui-btn layui-btn-primary layui-btn-xs" data-preset="menu_get">查询菜单</button>
+                <button type="button" class="layui-btn layui-btn-primary layui-btn-xs" data-preset="material_count">素材总数</button>
+                <button type="button" class="layui-btn layui-btn-primary layui-btn-xs" data-preset="draft_list">草稿列表</button>
+                <button type="button" class="layui-btn layui-btn-primary layui-btn-xs" data-preset="qrcode">生成二维码</button>
+                <button type="button" class="layui-btn layui-btn-primary layui-btn-xs" data-preset="newtmpl">小程序模板</button>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">接口路径</label>
+            <div class="layui-input-block">
+                <input type="text" id="api-path" class="layui-input" placeholder="/cgi-bin/user/get" autocomplete="off" spellcheck="false">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">Query JSON</label>
+            <div class="layui-input-block">
+                <textarea id="api-query" class="layui-textarea" spellcheck="false" style="min-height:70px;font-family:Consolas,Monaco,monospace" placeholder='{"next_openid":""}'></textarea>
+                <div class="layui-form-mid layui-word-aux">GET 参数，留空表示无</div>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">Body JSON</label>
+            <div class="layui-input-block">
+                <textarea id="api-data" class="layui-textarea" spellcheck="false" style="min-height:90px;font-family:Consolas,Monaco,monospace" placeholder='留空表示 GET 请求；填写 {} 表示 POST 空数据'></textarea>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" id="api-send" data-auth="admin/wechat/api">
+                    <i class="layui-icon layui-icon-play"></i> 发送请求
+                </button>
+                <span class="layui-word-aux" id="api-tip" style="margin-left:8px"></span>
+            </div>
+        </div>
+    </div>
+
+    <div class="layui-form">
+        <div class="layui-form-item">
+            <label class="layui-form-label">返回结果</label>
+            <div class="layui-input-block">
+                <pre id="api-result" style="max-height:420px;overflow:auto;background:#f7f7f7;border:1px solid #eee;padding:12px;margin:0;font-size:12px;line-height:1.6">暂无结果</pre>
+            </div>
+        </div>
+    </div>
+</div>

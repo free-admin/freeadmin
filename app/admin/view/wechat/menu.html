@@ -1,0 +1,46 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    公众号自定义菜单（查看 / 发布 / 删除）
+    脚本：public/static/js/admin/wechat.js（action=menu）
+-->
+<div class="fa-block">
+    <div class="layui-form" lay-filter="menu-form">
+        <div class="layui-form-item">
+            <label class="layui-form-label">账号</label>
+            <div class="layui-input-block">
+                <div class="layui-form-mid">{$account.name|htmlentities}（{$account.appid|htmlentities}）</div>
+            </div>
+        </div>
+        {if condition="$error != ''"}
+        <div class="layui-form-item">
+            <div class="layui-input-block">
+                <div class="layui-badge-rim" style="color:#ff5722">读取菜单失败：{$error|htmlentities}</div>
+            </div>
+        </div>
+        {/if}
+        <div class="layui-form-item">
+            <label class="layui-form-label">菜单 JSON</label>
+            <div class="layui-input-block">
+                <textarea id="menu-json" class="layui-textarea" spellcheck="false" style="min-height:360px;font-family:Consolas,Monaco,monospace">{$menu_json|htmlentities}</textarea>
+                <div class="layui-form-mid layui-word-aux">
+                    格式参考：{"button":[{"type":"view","name":"官网","url":"https://example.com"}]}；
+                    发布前请先在「接口调试」中确认账号 access_token 正常
+                </div>
+            </div>
+        </div>
+        <input type="hidden" id="menu-account-id" value="{$account.id}">
+        <div class="layui-form-item fa-form-action">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" id="menu-publish" data-auth="admin/wechat/menu">
+                    <i class="layui-icon layui-icon-ok"></i> 发布菜单
+                </button>
+                <button type="button" class="layui-btn layui-btn-danger" id="menu-delete" data-auth="admin/wechat/menu">
+                    <i class="layui-icon layui-icon-delete"></i> 删除菜单
+                </button>
+                <button type="button" class="layui-btn layui-btn-primary" id="menu-reload">
+                    <i class="layui-icon layui-icon-refresh"></i> 重新读取
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
