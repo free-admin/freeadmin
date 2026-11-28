@@ -267,6 +267,27 @@ INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`
 INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (99, 96, 'admin', 2, '应用列表', '', '', 'admin/build/apps', 3, 1, 0, 1795678999, 1795678999);
 INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (100, 96, 'admin', 2, '生成应用', '', '', 'admin/build/app_generate', 4, 1, 0, 1795678999, 1795678999);
 INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (101, 96, 'admin', 2, '删除应用', '', '', 'admin/build/app_delete', 5, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (102, 0, 'admin', 0, '微信管理', 'layui-icon-login-wechat', '', '', 36, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (103, 102, 'admin', 1, '公众号/小程序', 'layui-icon-login-wechat', 'admin/wechat/index', 'admin/wechat/index', 10, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (104, 103, 'admin', 2, '新增账号', '', '', 'admin/wechat/add', 1, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (105, 103, 'admin', 2, '编辑账号', '', '', 'admin/wechat/edit', 2, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (106, 103, 'admin', 2, '删除账号', '', '', 'admin/wechat/delete', 3, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (107, 103, 'admin', 2, '修改状态', '', '', 'admin/wechat/status', 4, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (108, 103, 'admin', 2, '连接检测', '', '', 'admin/wechat/test', 5, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (109, 103, 'admin', 2, '同步粉丝', '', '', 'admin/wechat/sync_fans', 6, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (110, 103, 'admin', 2, '自定义菜单', '', '', 'admin/wechat/menu', 7, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (111, 103, 'admin', 2, '接口调试', '', '', 'admin/wechat/api', 8, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (112, 102, 'admin', 1, '粉丝管理', 'layui-icon-friends', 'admin/fans/index', 'admin/fans/index', 20, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (113, 112, 'admin', 2, '同步粉丝', '', '', 'admin/fans/sync', 1, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (114, 112, 'admin', 2, '修改备注', '', '', 'admin/fans/remark', 2, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (115, 112, 'admin', 2, '删除粉丝', '', '', 'admin/fans/delete', 3, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (116, 102, 'admin', 1, '会员管理', 'layui-icon-username', 'admin/member/index', 'admin/member/index', 30, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (117, 116, 'admin', 2, '编辑会员', '', '', 'admin/member/edit', 1, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (118, 116, 'admin', 2, '修改状态', '', '', 'admin/member/status', 2, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (119, 116, 'admin', 2, '重置密码', '', '', 'admin/member/reset_pwd', 3, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (120, 116, 'admin', 2, '删除会员', '', '', 'admin/member/delete', 4, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (121, 116, 'admin', 2, '登录令牌', '', '', 'admin/member/tokens', 5, 1, 0, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (122, 116, 'admin', 2, '令牌下线', '', '', 'admin/member/revoke', 6, 1, 0, 1795678999, 1795678999);
 -- -------------------------------------------------- fa_admin_pref
 CREATE TABLE IF NOT EXISTS `fa_admin_pref` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
@@ -298,7 +319,6 @@ CREATE TABLE IF NOT EXISTS `fa_config_group` (
 
 INSERT IGNORE INTO `fa_config_group` (`id`, `name`, `code`, `icon`, `sort`, `create_time`, `update_time`) VALUES (1, '站点设置', 'site', 'layui-icon-home', 10, 1795678998, NULL);
 INSERT IGNORE INTO `fa_config_group` (`id`, `name`, `code`, `icon`, `sort`, `create_time`, `update_time`) VALUES (2, '系统参数', 'system', 'layui-icon-set', 20, 1795678998, NULL);
-INSERT IGNORE INTO `fa_config_group` (`id`, `name`, `code`, `icon`, `sort`, `create_time`, `update_time`) VALUES (3, '上传设置', 'upload', 'layui-icon-upload-drag', 30, 1795678998, NULL);
 INSERT IGNORE INTO `fa_config_group` (`id`, `name`, `code`, `icon`, `sort`, `create_time`, `update_time`) VALUES (4, '接口设置', 'api', 'layui-icon-transfer', 40, 1795678998, NULL);
 INSERT IGNORE INTO `fa_config_group` (`id`, `name`, `code`, `icon`, `sort`, `create_time`, `update_time`) VALUES (5, '安全设置', 'safe', 'layui-icon-vercode', 50, 1795678998, NULL);
 INSERT IGNORE INTO `fa_config_group` (`id`, `name`, `code`, `icon`, `sort`, `create_time`, `update_time`) VALUES (6, '短信设置', 'sms', 'layui-icon-cellphone', 60, 1795678998, NULL);
@@ -310,7 +330,7 @@ CREATE TABLE IF NOT EXISTS `fa_config` (
   `group_id` int(11) unsigned DEFAULT '0' COMMENT '分组ID',
   `code` varchar(80) DEFAULT '' COMMENT '配置标识',
   `title` varchar(80) DEFAULT '' COMMENT '配置名称',
-  `type` varchar(20) DEFAULT 'text' COMMENT 'text/textarea/number/switch/select/image/file',
+  `type` varchar(20) DEFAULT 'text' COMMENT 'text/textarea/number/switch/select/radio/image/file/secret',
   `value` text COMMENT '配置值',
   `options` text COMMENT '选项JSON，select 类型使用',
   `tip` varchar(255) DEFAULT '' COMMENT '填写提示',
@@ -327,8 +347,8 @@ INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `valu
 INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (3, 1, 'site_copyright', '版权信息', 'text', 'Copyright © FreeAdmin', '', '后台底部展示', 30, 1795678998, 1795678998);
 INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (4, 2, 'page_size', '列表默认每页条数', 'number', '20', '', '表格接口未传 limit 时使用', 10, 1795678998, 1795678998);
 INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (5, 2, 'login_captcha', '登录验证码', 'switch', '1', '', '1=开启图形验证码', 20, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (8, 3, 'upload_max_size', '单文件大小上限(KB)', 'number', '10240', '', '0 表示使用 config/freeadmin.php 中的默认值', 10, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (9, 3, 'upload_allow_ext', '允许上传后缀', 'textarea', 'jpg,jpeg,png,gif,webp,bmp,ico,pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv,zip,rar,7z,mp3,mp4', '', '英文逗号分隔，可执行后缀永久禁止', 20, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (9, 8, 'upload_allow_ext', '允许类型', 'text', 'jpg,jpeg,png,gif,webp,bmp,ico,pdf,doc,docx,xls,xlsx,ppt,pptx,txt,csv,zip,rar,7z,mp3,mp4', '', '英文逗号分隔，可执行后缀永久禁止', 20, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (8, 8, 'upload_max_size', '允许大小', 'number', '10240', '', '单位 KB，设置允许上传大小，0 表示使用系统默认值', 30, 1795678998, 1795678998);
 INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (10, 4, 'api.aes_key', 'AES-256 密钥', 'text', '', '', '必须 32 字节；留空则读取 .env 的 SECURITY.AES_KEY，后台保存将加密入库', 10, 1795678998, 1795678998);
 INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (11, 4, 'api.sign_secret', '签名密钥', 'text', '', '', 'HMAC-SHA256 密钥；留空则读取 .env 的 SECURITY.SIGN_SECRET', 20, 1795678998, 1795678998);
 INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (12, 4, 'api_clients', 'API 客户端', 'textarea', '[{\"client_id\":\"freeadmin_client\",\"client_secret\":\"freeadmin_secret_123456\",\"remark\":\"默认联调客户端\"}]', '', 'JSON 数组，与 config/freeadmin.php 的 api.clients 合并生效', 30, 1795678998, 1795678998);
@@ -338,25 +358,25 @@ INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `valu
 INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (16, 5, 'login_single', '同账号踢下线', 'switch', '1', '', '1=同一账号新登录后旧会话立即失效', 10, 1795678998, 1795678998);
 INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (17, 5, 'sensitive_mode', '敏感词处理', 'select', 'block', '[\"block\",\"replace\"]', 'block=命中即拒绝提交，replace=自动替换', 20, 1795678998, 1795678998);
 INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (18, 5, 'sensitive_replace', '默认替换字符', 'text', '***', '', 'replace 模式下使用', 30, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (19, 6, 'sms_driver', '短信驱动', 'select', 'log', '[\"log\",\"aliyun\",\"tencent\",\"huawei\",\"jd\",\"nowapi\"]', 'log=仅写日志（调试），其余为对应厂商短信服务', 10, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (20, 6, 'sms_sign', '短信签名', 'text', '', '', '阿里云/腾讯云/华为云/NowAPI 控制台审核通过的签名内容', 20, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (21, 6, 'sms_aliyun_key', '阿里云 AccessKey ID', 'text', '', '', '阿里云 RAM 账号 AccessKey', 30, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (22, 6, 'sms_aliyun_secret', '阿里云 AccessKey Secret', 'secret', '', '', '保存时自动加密存储', 40, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (23, 6, 'sms_aliyun_region', '阿里云地域', 'text', 'cn-hangzhou', '', '短信服务接入地域', 50, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (39, 6, 'sms_tencent_app_id', '腾讯云 SdkAppId', 'text', '', '', '短信应用 SdkAppId，如 1400xxxxxx', 60, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (40, 6, 'sms_tencent_secret_id', '腾讯云 SecretId', 'text', '', '', 'CAM 密钥 SecretId', 70, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (41, 6, 'sms_tencent_secret_key', '腾讯云 SecretKey', 'secret', '', '', '保存时自动加密存储', 80, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (42, 6, 'sms_tencent_region', '腾讯云地域', 'text', 'ap-guangzhou', '', '短信服务接入地域', 90, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (43, 6, 'sms_huawei_app_key', '华为云 AppKey', 'text', '', '', '消息服务应用 Key', 100, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (44, 6, 'sms_huawei_app_secret', '华为云 AppSecret', 'secret', '', '', '保存时自动加密存储', 110, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (45, 6, 'sms_huawei_channel', '华为云通道号', 'text', '', '', '国内短信通道号（from），如 +86137xxxxxxx', 120, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (46, 6, 'sms_huawei_endpoint', '华为云接入地址', 'text', 'https://smsapi.cn-north-4.myhuaweicloud.com', '', '不同区域接入地址不同，以控制台为准', 130, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (47, 6, 'sms_jd_access_key', '京东云 AccessKey', 'text', '', '', '京东云访问密钥 AccessKey', 140, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (48, 6, 'sms_jd_secret_key', '京东云 SecretKey', 'secret', '', '', '保存时自动加密存储', 150, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (49, 6, 'sms_jd_sign_id', '京东云签名 ID', 'text', '', '', '短信控制台审核通过的签名 ID', 160, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (50, 6, 'sms_jd_region', '京东云地域', 'text', 'cn-north-1', '', '短信服务接入地域', 170, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (51, 6, 'sms_nowapi_appkey', 'NowAPI AppKey', 'text', '', '', 'NowAPI 应用 AppKey', 180, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (52, 6, 'sms_nowapi_sign', 'NowAPI 签名', 'secret', '', '', '接口签名 sign，保存时自动加密存储', 190, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (19, 6, 'sms_driver', '短信驱动', 'radio', 'aliyun', '{\"log\":\"日志（调试）\",\"aliyun\":\"阿里云短信\",\"tencent\":\"腾讯云短信\",\"huawei\":\"华为云短信\",\"jd\":\"京东云短信\",\"nowapi\":\"NowAPI 短信\"}', '默认阿里云短信；选择服务商后填写该服务商需要的参数', 10, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (20, 6, 'sms_sign', '短信签名', 'text', '', '', '阿里云/腾讯云/华为云控制台审核通过的签名内容', 20, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (21, 6, 'sms_aliyun_key', '公钥信息', 'text', '', '', '例子：LTAI5tXXXXXXXXXXXXXX（AccessKey ID）', 30, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (22, 6, 'sms_aliyun_secret', '私钥信息', 'secret', '', '', 'AccessKey Secret，保存时自动加密存储', 40, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (23, 6, 'sms_aliyun_region', '服务地域', 'text', 'cn-hangzhou', '', '例子：cn-hangzhou', 50, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (39, 6, 'sms_tencent_app_id', '应用 ID', 'text', '', '', '例子：1400xxxxxx（SdkAppId）', 60, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (40, 6, 'sms_tencent_secret_id', '公钥信息', 'text', '', '', '例子：AKIDXXXXXXXXXXXXXXXXXXXX（SecretId）', 70, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (41, 6, 'sms_tencent_secret_key', '私钥信息', 'secret', '', '', 'SecretKey，保存时自动加密存储', 80, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (42, 6, 'sms_tencent_region', '服务地域', 'text', 'ap-guangzhou', '', '例子：ap-guangzhou', 90, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (43, 6, 'sms_huawei_app_key', '公钥信息', 'text', '', '', '例子：华为云消息服务应用 AppKey', 100, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (44, 6, 'sms_huawei_app_secret', '私钥信息', 'secret', '', '', 'AppSecret，保存时自动加密存储', 110, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (45, 6, 'sms_huawei_channel', '通道号', 'text', '', '', '国内短信通道号（from），如 +86137xxxxxxx', 120, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (46, 6, 'sms_huawei_endpoint', '接入地址', 'text', 'https://smsapi.cn-north-4.myhuaweicloud.com', '', '不同区域接入地址不同，以控制台为准', 130, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (47, 6, 'sms_jd_access_key', '公钥信息', 'text', '', '', '例子：京东云访问密钥 AccessKey', 140, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (48, 6, 'sms_jd_secret_key', '私钥信息', 'secret', '', '', 'SecretKey，保存时自动加密存储', 150, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (49, 6, 'sms_jd_sign_id', '签名 ID', 'text', '', '', '短信控制台审核通过的签名 ID', 160, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (50, 6, 'sms_jd_region', '服务地域', 'text', 'cn-north-1', '', '例子：cn-north-1', 170, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (51, 6, 'sms_nowapi_appkey', '公钥信息', 'text', '', '', 'NowAPI 应用 AppKey', 180, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (52, 6, 'sms_nowapi_sign', '接口签名', 'secret', '', '', '接口签名 sign，保存时自动加密存储', 190, 1795678998, 1795678998);
 INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (24, 7, 'mail_host', 'SMTP 主机', 'text', '', '', '如 smtp.example.com', 10, 1795678998, 1795678998);
 INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (25, 7, 'mail_port', 'SMTP 端口', 'number', '465', '', 'SSL 常用 465，STARTTLS 常用 587', 20, 1795678998, 1795678998);
 INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (26, 7, 'mail_secure', '加密方式', 'select', 'ssl', '[\"ssl\",\"tls\",\"none\"]', 'ssl=直接 TLS 连接，tls=STARTTLS', 30, 1795678998, 1795678998);
@@ -364,23 +384,24 @@ INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `valu
 INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (28, 7, 'mail_pass', 'SMTP 密码', 'text', '', '', '授权码，保存时自动加密', 50, 1795678998, 1795678998);
 INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (29, 7, 'mail_from', '发件人', 'text', '', '', '留空则使用 SMTP 账号', 60, 1795678998, 1795678998);
 INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (30, 7, 'mail_from_name', '发件人名称', 'text', 'FreeAdmin', '', '', 70, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (31, 8, 'storage_driver', '存储驱动', 'select', 'local', '[\"local\",\"oss\",\"cos\",\"qiniu\"]', 'local=本地存储，其余为对应云厂商对象存储', 10, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (32, 8, 'oss_endpoint', 'OSS Endpoint', 'text', '', '', '如 oss-cn-hangzhou.aliyuncs.com', 20, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (33, 8, 'oss_bucket', 'OSS Bucket', 'text', '', '', '', 30, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (34, 8, 'oss_access_key', 'OSS AccessKey ID', 'text', '', '', '', 40, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (35, 8, 'oss_secret', 'OSS AccessKey Secret', 'secret', '', '', '保存时自动加密', 50, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (36, 8, 'oss_domain', 'OSS 访问域名', 'text', '', '', '如 https://cdn.example.com，留空则用 Bucket 默认域名', 60, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (37, 8, 'oss_prefix', '对象前缀', 'text', 'uploads', '', '所有云存储共用的对象目录，如 uploads', 70, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (38, 8, 'oss_ssl', 'HTTPS', 'switch', '1', '', '1=云存储统一使用 https 访问', 80, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (53, 8, 'cos_bucket', 'COS Bucket', 'text', '', '', '存储桶名称含 APPID，如 examplebucket-1250000000', 90, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (54, 8, 'cos_region', 'COS 地域', 'text', '', '', '如 ap-guangzhou', 100, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (55, 8, 'cos_secret_id', 'COS SecretId', 'text', '', '', 'CAM 密钥 SecretId', 110, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (56, 8, 'cos_secret_key', 'COS SecretKey', 'secret', '', '', '保存时自动加密', 120, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (57, 8, 'cos_domain', 'COS 访问域名', 'text', '', '', '如 https://cdn.example.com，留空则用存储桶默认域名', 130, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (58, 8, 'qiniu_bucket', '七牛云 Bucket', 'text', '', '', '存储空间名称', 140, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (59, 8, 'qiniu_access_key', '七牛云 AccessKey', 'text', '', '', '个人中心密钥管理 AccessKey', 150, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (60, 8, 'qiniu_secret_key', '七牛云 SecretKey', 'secret', '', '', '保存时自动加密', 160, 1795678998, 1795678998);
-INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (61, 8, 'qiniu_domain', '七牛云访问域名', 'text', '', '', '必填，存储空间绑定的 CDN 加速域名，如 https://cdn.example.com', 170, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (31, 8, 'storage_driver', '存储方式', 'radio', 'local', '{\"local\":\"本地存储\",\"oss\":\"阿里云 OSS\",\"cos\":\"腾讯云 COS\",\"qiniu\":\"七牛云 Kodo\"}', '默认本地存储；选择云厂商后填写该服务商需要的参数', 10, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (37, 8, 'oss_prefix', '对象前缀', 'text', 'uploads', '', '云存储共用的对象目录，如 uploads', 31, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (38, 8, 'oss_ssl', 'HTTPS', 'switch', '1', '', '1=云存储统一使用 https 访问', 32, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (34, 8, 'oss_access_key', '公钥信息', 'text', '', '', '例子：LTAI5tXXXXXXXXXXXXXX（AccessKeyId）', 40, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (35, 8, 'oss_secret', '私钥信息', 'secret', '', '', 'AccessKeySecret，保存时自动加密存储', 50, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (32, 8, 'oss_endpoint', '数据中心', 'text', '', '', '例子：https://oss-cn-shenzhen.aliyuncs.com', 60, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (33, 8, 'oss_bucket', '空间名称', 'text', '', '', '例子：easy-admin', 70, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (36, 8, 'oss_domain', '访问域名', 'text', '', '', '例子：easy-admin.oss-cn-shenzhen.aliyuncs.com，留空则用 Bucket 默认域名', 80, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (55, 8, 'cos_secret_id', '公钥信息', 'text', '', '', '例子：AKIDXXXXXXXXXXXXXXXXXXXX（SecretId）', 90, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (56, 8, 'cos_secret_key', '私钥信息', 'secret', '', '', 'SecretKey，保存时自动加密存储', 100, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (54, 8, 'cos_region', '存储地域', 'text', '', '', '例子：ap-guangzhou', 110, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (53, 8, 'cos_bucket', '存储桶名称', 'text', '', '', '例子：easyadmin-1251997243（含 APPID）', 120, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (57, 8, 'cos_domain', '访问域名', 'text', '', '', '例子：https://easyadmin-1251997243.cos.ap-guangzhou.myqcloud.com，留空用默认域名', 130, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (59, 8, 'qiniu_access_key', '公钥信息', 'text', '', '', '个人中心密钥管理里的 AccessKey', 140, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (60, 8, 'qiniu_secret_key', '私钥信息', 'secret', '', '', 'SecretKey，保存时自动加密存储', 150, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (58, 8, 'qiniu_bucket', '空间名称', 'text', '', '', '存储空间名称', 160, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (61, 8, 'qiniu_domain', '访问域名', 'text', '', '', '必填，存储空间绑定的 CDN 域名，如 https://cdn.example.com', 170, 1795678998, 1795678998);
+INSERT IGNORE INTO `fa_config` (`id`, `group_id`, `code`, `title`, `type`, `value`, `options`, `tip`, `sort`, `create_time`, `update_time`) VALUES (62, 6, 'sms_code_template', '验证码模板', 'text', '', '', '客户端短信验证码使用的模板 ID / 模板编码，模板参数为 code，留空仅日志驱动可发送', 200, 1795678998, 1795678998);
 -- -------------------------------------------------- fa_dict_type
 CREATE TABLE IF NOT EXISTS `fa_dict_type` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
@@ -716,6 +737,114 @@ CREATE TABLE IF NOT EXISTS `fa_backup` (
   PRIMARY KEY (`id`),
   KEY `idx_backup_filename` (`filename`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='数据备份记录';
+
+-- -------------------------------------------------- fa_wechat_account
+CREATE TABLE IF NOT EXISTS `fa_wechat_account` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `name` varchar(100) DEFAULT '' COMMENT '账号名称',
+  `type` varchar(20) DEFAULT 'official' COMMENT 'official=公众号 mini=小程序',
+  `account_type` varchar(20) DEFAULT 'service' COMMENT 'subscribe=订阅号 service=服务号 mini=小程序',
+  `verify_type` varchar(20) DEFAULT 'personal' COMMENT 'personal=个人 enterprise=企业 government=政府 media=媒体 organization=组织 other=其他',
+  `appid` varchar(64) DEFAULT '' COMMENT 'AppID',
+  `appsecret` varchar(255) DEFAULT '' COMMENT 'AppSecret（AES 加密存储）',
+  `token` varchar(64) DEFAULT '' COMMENT '服务器配置 Token',
+  `aes_key` varchar(64) DEFAULT '' COMMENT '消息加解密 EncodingAESKey（43位）',
+  `original_id` varchar(64) DEFAULT '' COMMENT '原始ID gh_xxx',
+  `qrcode` varchar(255) DEFAULT '' COMMENT '账号二维码图片',
+  `remark` varchar(255) DEFAULT '' COMMENT '备注',
+  `status` tinyint(1) DEFAULT '1' COMMENT '1=启用 0=停用',
+  `create_time` int(11) unsigned DEFAULT NULL COMMENT '创建时间',
+  `update_time` int(11) unsigned DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_wechat_account_appid` (`appid`),
+  KEY `idx_wechat_account_type` (`type`),
+  KEY `idx_wechat_account_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='公众号/小程序账号表';
+
+-- -------------------------------------------------- fa_wechat_fans
+CREATE TABLE IF NOT EXISTS `fa_wechat_fans` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `account_id` int(11) unsigned DEFAULT '0' COMMENT '所属账号ID',
+  `openid` varchar(64) DEFAULT '' COMMENT 'OpenID',
+  `unionid` varchar(64) DEFAULT '' COMMENT 'UnionID',
+  `user_id` int(11) unsigned DEFAULT '0' COMMENT '绑定的客户端用户ID',
+  `nickname` varchar(100) DEFAULT '' COMMENT '昵称',
+  `avatar` varchar(255) DEFAULT '' COMMENT '头像',
+  `gender` tinyint(1) DEFAULT '0' COMMENT '性别 0未知 1男 2女',
+  `country` varchar(50) DEFAULT '' COMMENT '国家',
+  `province` varchar(50) DEFAULT '' COMMENT '省份',
+  `city` varchar(50) DEFAULT '' COMMENT '城市',
+  `subscribe` tinyint(1) DEFAULT '1' COMMENT '关注状态 1=已关注 0=未关注',
+  `subscribe_time` int(11) unsigned DEFAULT '0' COMMENT '关注时间',
+  `tags` varchar(500) DEFAULT '' COMMENT '标签ID列表（逗号分隔）',
+  `remark` varchar(255) DEFAULT '' COMMENT '备注',
+  `create_time` int(11) unsigned DEFAULT NULL COMMENT '创建时间',
+  `update_time` int(11) unsigned DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_wechat_fans_account_openid` (`account_id`,`openid`),
+  KEY `idx_wechat_fans_unionid` (`unionid`),
+  KEY `idx_wechat_fans_user_id` (`user_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='微信粉丝表';
+
+-- -------------------------------------------------- fa_user
+CREATE TABLE IF NOT EXISTS `fa_user` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `username` varchar(50) DEFAULT '' COMMENT '用户名',
+  `password` varchar(255) DEFAULT '' COMMENT '密码（bcrypt）',
+  `nickname` varchar(50) DEFAULT '' COMMENT '昵称',
+  `avatar` varchar(255) DEFAULT '' COMMENT '头像',
+  `mobile` varchar(20) DEFAULT '' COMMENT '手机号',
+  `email` varchar(100) DEFAULT '' COMMENT '邮箱',
+  `gender` tinyint(1) DEFAULT '0' COMMENT '性别 0未知 1男 2女',
+  `status` tinyint(1) DEFAULT '1' COMMENT '1=启用 0=禁用',
+  `last_login_time` int(11) unsigned DEFAULT '0' COMMENT '最后登录时间',
+  `last_login_ip` varchar(64) DEFAULT '' COMMENT '最后登录IP',
+  `register_ip` varchar(64) DEFAULT '' COMMENT '注册IP',
+  `create_time` int(11) unsigned DEFAULT NULL COMMENT '创建时间',
+  `update_time` int(11) unsigned DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_user_username` (`username`),
+  KEY `idx_user_mobile` (`mobile`),
+  KEY `idx_user_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='客户端用户表';
+
+-- -------------------------------------------------- fa_user_social
+CREATE TABLE IF NOT EXISTS `fa_user_social` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) unsigned DEFAULT '0' COMMENT '客户端用户ID',
+  `account_id` int(11) unsigned DEFAULT '0' COMMENT '微信账号ID',
+  `platform` varchar(20) DEFAULT 'mp' COMMENT 'mp=公众号 mini=小程序',
+  `openid` varchar(64) DEFAULT '' COMMENT 'OpenID',
+  `unionid` varchar(64) DEFAULT '' COMMENT 'UnionID',
+  `nickname` varchar(100) DEFAULT '' COMMENT '昵称快照',
+  `avatar` varchar(255) DEFAULT '' COMMENT '头像快照',
+  `create_time` int(11) unsigned DEFAULT NULL COMMENT '创建时间',
+  `update_time` int(11) unsigned DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_user_social_account_openid` (`account_id`,`openid`),
+  KEY `idx_user_social_user_id` (`user_id`),
+  KEY `idx_user_social_unionid` (`unionid`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='客户端用户第三方绑定表';
+
+-- -------------------------------------------------- fa_user_token
+CREATE TABLE IF NOT EXISTS `fa_user_token` (
+  `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) unsigned DEFAULT '0' COMMENT '客户端用户ID',
+  `token` varchar(128) DEFAULT '' COMMENT '访问令牌',
+  `refresh_token` varchar(128) DEFAULT '' COMMENT '刷新令牌',
+  `platform` varchar(20) DEFAULT 'h5' COMMENT '登录端 h5/mp/mini/app/pc',
+  `expire_time` int(11) unsigned DEFAULT '0' COMMENT '令牌过期时间',
+  `refresh_expire_time` int(11) unsigned DEFAULT '0' COMMENT '刷新令牌过期时间',
+  `status` tinyint(1) DEFAULT '1' COMMENT '1=有效 0=已失效',
+  `ip` varchar(64) DEFAULT '' COMMENT '签发IP',
+  `create_time` int(11) unsigned DEFAULT NULL COMMENT '创建时间',
+  `update_time` int(11) unsigned DEFAULT NULL COMMENT '更新时间',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uk_user_token_token` (`token`),
+  KEY `idx_user_token_refresh` (`refresh_token`),
+  KEY `idx_user_token_user_platform` (`user_id`,`platform`),
+  KEY `idx_user_token_expire_time` (`expire_time`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='客户端用户令牌表';
 
 
 SET FOREIGN_KEY_CHECKS = 1;

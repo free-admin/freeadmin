@@ -47,6 +47,7 @@ class InstallService
         'trash', 'upload', 'api_token', 'api_log',
         'dept', 'region', 'message', 'sms_log', 'mail_log',
         'crontab', 'crontab_log', 'sensitive_word', 'backup',
+        'wechat_account', 'wechat_fans', 'user', 'user_social', 'user_token',
     ];
 
     /** 初始化数据文件顺序（存在父子依赖，不可随意调整） */

@@ -40,9 +40,9 @@ class SmsService
      */
     public static function driverName(): string
     {
-        $name = (string) ConfigService::get('sms_driver', 'log');
+        $name = (string) ConfigService::get('sms_driver', 'aliyun');
 
-        return isset(self::DRIVERS[$name]) ? $name : 'log';
+        return isset(self::DRIVERS[$name]) ? $name : 'aliyun';
     }
 
     /**
@@ -73,8 +73,13 @@ class SmsService
         if (!self::isValidMobile($mobile)) {
             return self::record($mobile, $driver, $scene, $params, $content, 0, '手机号格式不正确', $adminId);
         }
-        if (trim($content) === '' && $params === []) {
-            return self::record($mobile, $driver, $scene, $params, $content, 0, '短信内容不能为空', $adminId);
+        // 日志驱动直发内容；模板驱动必须提供模板 ID/CODE（scene）
+        if ($driver === 'log') {
+            if (trim($content) === '') {
+                return self::record($mobile, $driver, $scene, $params, $content, 0, '短信内容不能为空', $adminId);
+            }
+        } elseif ($scene === '') {
+            return self::record($mobile, $driver, $scene, $params, $content, 0, '模板驱动需填写模板 ID/CODE（场景/模板）', $adminId);
         }
 
         try {

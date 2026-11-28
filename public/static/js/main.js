@@ -23,11 +23,13 @@
     }
 
     var jsBase = (PAGE && PAGE.js_base) ? PAGE.js_base : '/static/js';
+    // 页面脚本版本号（后端按文件修改时间生成），避免浏览器缓存旧脚本
+    var assetVersion = (PAGE && PAGE.asset_version) ? String(PAGE.asset_version) : '';
 
     window.requirejs.config({
         baseUrl: jsBase,
         waitSeconds: 120,
-        urlArgs: '',
+        urlArgs: assetVersion ? ('v=' + assetVersion) : '',
         paths: {
             'FA':         'freeadmin',
             'fa.request': 'fa.request',

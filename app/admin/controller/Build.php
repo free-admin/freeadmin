@@ -29,6 +29,7 @@ class Build extends BaseAdminController
         'config', 'config_group', 'dict_type', 'dict_item', 'log', 'login_log', 'trash',
         'upload', 'api_token', 'api_log', 'dept', 'region', 'message', 'sms_log',
         'mail_log', 'crontab', 'sensitive', 'backup',
+        'wechat_account', 'wechat_fans', 'user', 'user_social', 'user_token',
     ];
 
     /**

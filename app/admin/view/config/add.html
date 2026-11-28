@@ -37,6 +37,7 @@
                     <option value="number">数字</option>
                     <option value="switch">开关</option>
                     <option value="select">下拉选择</option>
+                    <option value="radio">单选按钮</option>
                     <option value="image">图片</option>
                     <option value="file">文件</option>
                     <option value="secret">加密文本</option>
@@ -46,8 +47,8 @@
         <div class="layui-form-item" id="fa-options-item" style="display:none">
             <label class="layui-form-label">选项数据</label>
             <div class="layui-input-block">
-                <textarea name="options" class="layui-textarea" placeholder='下拉选项，JSON 数组，如 ["选项A","选项B"]'></textarea>
-                <div class="layui-form-mid layui-word-aux">仅“下拉选择”类型需要填写</div>
+                <textarea name="options" class="layui-textarea" placeholder='选项 JSON：对象 {"值":"显示名"} 或数组 ["选项A","选项B"]'></textarea>
+                <div class="layui-form-mid layui-word-aux">“下拉选择”与“单选按钮”类型需要填写</div>
             </div>
         </div>
         <div class="layui-form-item">
@@ -66,7 +67,7 @@
             <label class="layui-form-label">排序</label>
             <div class="layui-input-block">
                 <input type="number" name="sort" value="0" autocomplete="off" class="layui-input">
-                <div class="layui-form-mid layui-word-aux">数值越大越靠前</div>
+                <div class="layui-form-mid layui-word-aux">数值越小越靠前</div>
             </div>
         </div>
         <input type="hidden" name="__token__" value="{$csrf_token}">

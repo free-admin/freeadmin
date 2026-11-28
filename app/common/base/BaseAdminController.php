@@ -149,6 +149,12 @@ abstract class BaseAdminController
             }
         }
         $vars['page_script'] = $script;
+        // 页面脚本按文件修改时间做版本号，避免浏览器缓存旧脚本
+        $scriptFile = root_path() . 'public' . DIRECTORY_SEPARATOR . 'static' . DIRECTORY_SEPARATOR . 'js'
+            . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, $script) . '.js';
+        $vars['asset_version'] = is_file($scriptFile)
+            ? (string) filemtime($scriptFile)
+            : (string) config('freeadmin.version');
 
         $shell = $this->viewPath . 'public/page.html';
         if (!is_file($shell)) {

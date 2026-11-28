@@ -37,7 +37,10 @@ abstract class BaseApiController
     /** 当前 Token 关联的管理员 ID（0 表示纯客户端 Token） */
     protected int $apiAdminId = 0;
 
-    /** Token 记录（fa_api_token 行） */
+    /** 当前 Token 关联的客户端用户 ID（0 表示非会员 Token） */
+    protected int $apiUserId = 0;
+
+    /** Token 记录（fa_api_token 或 fa_user_token 行） */
     protected array $apiToken = [];
 
     /** 当前应用 view 目录（API 文档页使用，绝不使用公共 view 目录） */
@@ -51,6 +54,7 @@ abstract class BaseApiController
         $this->apiToken = (array) ($app->request->apiToken ?? []);
         $this->clientId = (string) ($this->apiToken['client_id'] ?? $app->request->header('X-Client-Id', ''));
         $this->apiAdminId = (int) ($this->apiToken['admin_id'] ?? 0);
+        $this->apiUserId  = (int) ($this->apiToken['user_id'] ?? 0);
         $this->viewPath   = $app->getAppPath() . 'view' . DIRECTORY_SEPARATOR;
 
         $this->initialize();
@@ -200,6 +204,18 @@ abstract class BaseApiController
             throw new ApiException(401, '该接口需要绑定管理员身份的 Token');
         }
         return $this->apiAdminId;
+    }
+
+    /**
+     * 要求客户端用户登录（Token 已解析出 user_id），否则 401
+     * @return int
+     */
+    protected function needUserId(): int
+    {
+        if ($this->apiUserId <= 0) {
+            throw new ApiException(401, '该接口需要客户端用户登录令牌');
+        }
+        return $this->apiUserId;
     }
 
     /**

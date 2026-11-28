@@ -21,12 +21,6 @@ return [
         'sort' => 20,
     ],
     [
-        'name' => '上传设置',
-        'code' => 'upload',
-        'icon' => 'layui-icon-upload-drag',
-        'sort' => 30,
-    ],
-    [
         'name' => '接口设置',
         'code' => 'api',
         'icon' => 'layui-icon-transfer',

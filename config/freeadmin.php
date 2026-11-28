@@ -350,6 +350,8 @@ return [
             'doc/index',
             'doc/data',
             'doc/debug',
+            // 微信服务器回调（微信侧无法使用我方 AES 与签名）
+            'wechatserver/serve',
         ],
         // 免 Token 白名单
         'auth_whitelist'   => [
@@ -359,6 +361,17 @@ return [
             'doc/index',
             'doc/data',
             'doc/debug',
+            // 客户端登录类接口（报文仍需加密与签名，仅免 Token）
+            'clientauth/login',
+            'clientauth/register',
+            'clientauth/sms_code',
+            'clientauth/sms_login',
+            'clientauth/wechat_url',
+            'clientauth/wechat_login',
+            'clientauth/mini_login',
+            'clientauth/refresh',
+            // 微信服务器回调（微信侧无法携带我方 Token）
+            'wechatserver/serve',
         ],
         // 明文调试开关：开启后仅 ip_whitelist 内的来源可以发送明文报文联调
         'debug_plain'      => env('api.debug_plain', true),

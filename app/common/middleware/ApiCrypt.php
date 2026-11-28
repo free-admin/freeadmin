@@ -182,8 +182,8 @@ class ApiCrypt
             'msg'     => (string) ($content['msg'] ?? ''),
             'encrypt' => Encrypt::encrypt(is_array($content['data']) ? $content['data'] : ['data' => $content['data']]),
         ];
-        // 注意：json() 第三个参数是 header 数组，第四个才是 json_encode options
-        return json($body, $response->getCode(), [], JSON_UNESCAPED_UNICODE);
+        // 注意：json() 第 3 参为响应头数组；json_encode 标志由 Json 响应默认携带（JSON_UNESCAPED_UNICODE）
+        return json($body, $response->getCode());
     }
 
     /**

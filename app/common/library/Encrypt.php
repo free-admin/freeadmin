@@ -8,12 +8,12 @@ declare(strict_types=1);
 
 namespace app\common\library;
 
-use app\common\library\crypt\Aes;
+use app\common\library\crypt\AesCrypto;
 use RuntimeException;
 use think\facade\Config;
 
 /**
- * AES 加解密统一入口（底层实现类：app\common\library\crypt\Aes）
+ * AES 加解密统一入口（底层实现类：app\common\library\crypt\AesCrypto）
  * 算法：AES-256-CBC + PKCS7（openssl 默认填充）
  * 密文格式：base64(random_iv(16) + cipher_text)
  * 密钥来源：config('freeadmin.api.aes_key')，最终回落到 .env 的 SECURITY.AES_KEY
@@ -53,7 +53,7 @@ class Encrypt
      */
     public static function encrypt(string|array $data): string
     {
-        return (new Aes(self::key()))->encrypt($data);
+        return (new AesCrypto(self::key()))->encrypt($data);
     }
 
     /**
@@ -63,7 +63,7 @@ class Encrypt
      */
     public static function decrypt(string $cipherText): string
     {
-        return (new Aes(self::key()))->decrypt($cipherText);
+        return (new AesCrypto(self::key()))->decrypt($cipherText);
     }
 
     /**
@@ -73,7 +73,7 @@ class Encrypt
      */
     public static function decryptToArray(string $cipherText): array
     {
-        return (new Aes(self::key()))->decryptToArray($cipherText);
+        return (new AesCrypto(self::key()))->decryptToArray($cipherText);
     }
 
     /**
@@ -81,6 +81,6 @@ class Encrypt
      */
     public static function generateKey(): string
     {
-        return Aes::makeKey();
+        return AesCrypto::makeKey();
     }
 }

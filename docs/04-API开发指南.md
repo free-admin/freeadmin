@@ -291,6 +291,8 @@ curl.exe -X POST "http://127.0.0.1:8000/api/v1/auth/refresh" ^
 
 ## 三、内置接口清单
 
+### 3.1 管理端接口（令牌存 `fa_api_token`）
+
 | 方法 | 路径 | 免 Token | 免签名/加密 | RBAC 节点 | 说明 |
 | --- | --- | --- | --- | --- | --- |
 | POST | `/api/v1/auth/check` | 是 | 是 | - | 客户端凭证自检 |
@@ -304,6 +306,49 @@ curl.exe -X POST "http://127.0.0.1:8000/api/v1/auth/refresh" ^
 | POST | `/api/v1/doc/debug` | 是 | 是 | - | 接口在线调试（仅本机 + 调试模式） |
 
 内置接口定义在 `app/api/support/ApiRoutes::builtin()`，新增接口不需要改这里（见第五章自动发现）。
+
+### 3.2 客户端会员接口（令牌存 `fa_user_token`）
+
+> 面向 C 端用户（公众号 H5 / 小程序 / APP）；除在线文档外全部要求签名与加密（不在白名单内），
+> 登录成功返回会员 Token，后续请求携带 `Authorization: Bearer {token}`，由 `ApiAuth` 中间件与管理端令牌自动区分。
+
+| 方法 | 路径 | 需要会员 Token | 说明 |
+| --- | --- | --- | --- |
+| POST | `/api/v1/clientauth/login` | 否 | 账号密码登录（用户名或手机号 + 密码） |
+| POST | `/api/v1/clientauth/register` | 否 | 账号注册（用户名/密码，可选手机、昵称、邮箱） |
+| POST | `/api/v1/clientauth/sms_code` | 否 | 发送短信验证码（60 秒间隔，5 分钟有效） |
+| POST | `/api/v1/clientauth/sms_login` | 否 | 短信验证码登录（手机号未注册时自动建号） |
+| GET/POST | `/api/v1/clientauth/wechat_url` | 否 | 生成公众号网页授权地址（`redirect_uri` 必填） |
+| POST | `/api/v1/clientauth/wechat_login` | 否 | 公众号授权登录（回调 code 换 Token） |
+| POST | `/api/v1/clientauth/mini_login` | 否 | 小程序登录（`wx.login` 的 code，可选 `phone_code`） |
+| POST | `/api/v1/clientauth/refresh` | 否 | 刷新会员令牌（`refresh_token`） |
+| POST | `/api/v1/clientauth/logout` | 是 | 退出登录（当前令牌立即失效） |
+| GET/POST | `/api/v1/clientuser/info` | 是 | 当前用户信息与社交绑定列表 |
+| POST | `/api/v1/clientuser/update` | 是 | 修改昵称/头像/邮箱/性别 |
+| POST | `/api/v1/clientuser/bind_mobile` | 是 | 短信验证码绑定手机号 |
+| GET/POST | `/api/v1/wechatserver/serve` | 否 | 公众号服务器回调（验签 + 解密，需穿透签名/加密白名单） |
+
+**公众号授权流程**（两步）：
+
+```
+① GET/POST clientauth/wechat_url {redirect_uri, account_id?}
+   → 返回 {url, account}，前端跳转 url
+② 用户在微信内确认授权 → 回调 redirect_uri?code=CODE&state=...
+③ POST clientauth/wechat_login {code, account_id?}
+   → 返回 {token, user, is_new}，token.platform = mp
+```
+
+**小程序登录流程**：小程序端 `wx.login()` 取 `code` → `clientauth/mini_login`；
+若同时拿到 `getPhoneNumber` 的 `code`，作为 `phone_code` 传入即可自动绑定手机号。
+
+**多登录方式账号合并规则**（依次匹配，命中即绑定）：
+
+1. `account_id + openid` 已有社交绑定 → 直接登录；
+2. `unionid` 相同（同主体多应用）→ 合并到已有会员；
+3. 手机号已注册 → 合并到已有会员；
+4. 均未命中 → 新建会员（自动生成 `wx_` / `m_` 开头的唯一用户名）。
+
+> 会员令牌同样支持自动续期（响应头 `X-Renew-Token`）；后台禁用会员、重置密码或强制下线后，旧令牌立即失效。
 
 ---
 
