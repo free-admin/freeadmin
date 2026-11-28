@@ -13,6 +13,7 @@ use app\common\base\BaseAdminController;
 use app\common\exception\ApiException;
 use app\common\model\DictType;
 use app\common\service\GeneratedAppService;
+use app\common\service\InstallService;
 use app\common\service\TableSchemaService;
 use think\facade\Db;
 use think\Response;
@@ -24,14 +25,11 @@ use think\Response;
  */
 class Build extends BaseAdminController
 {
-    /** 系统自带表（展示时标注，避免误操作） */
-    protected const SYSTEM_TABLES = [
-        'admin', 'admin_pref', 'admin_role', 'role', 'role_node', 'auth_node', 'menu',
-        'config', 'config_group', 'dict_type', 'dict_item', 'log', 'login_log', 'trash',
-        'upload', 'api_token', 'api_log', 'dept', 'region', 'message', 'sms_log',
-        'mail_log', 'crontab', 'sensitive', 'backup',
-        'wechat_account', 'wechat_fans', 'user', 'user_social', 'user_token',
-    ];
+    /** 系统自带表（不展示也不允许生成，清单与安装校验保持一致） */
+    protected const SYSTEM_TABLES = InstallService::SYSTEM_TABLES;
+
+    /** 框架自带表（迁移记录等，同样不属于业务表） */
+    protected const FRAMEWORK_TABLES = ['migrations'];
 
     /**
      * 代码生成页
@@ -46,7 +44,7 @@ class Build extends BaseAdminController
     }
 
     /**
-     * 数据表清单（含控制器推导名与是否已生成）
+     * 数据表清单（仅业务表，含控制器推导名与是否已生成）
      * @return Response
      */
     #[AuthNode(title: '数据表清单', module: '系统管理')]
@@ -63,7 +61,11 @@ class Build extends BaseAdminController
             if ($prefix !== '' && !str_starts_with($name, $prefix)) {
                 continue;
             }
-            $short      = $prefix !== '' ? substr($name, strlen($prefix)) : $name;
+            $short = $prefix !== '' ? substr($name, strlen($prefix)) : $name;
+            // 系统表与框架表不展示：只能对业务表生成 CRUD，避免误覆盖系统代码
+            if (in_array($short, self::SYSTEM_TABLES, true) || in_array($short, self::FRAMEWORK_TABLES, true)) {
+                continue;
+            }
             $controller = $this->studly($short);
             $list[]     = [
                 'table'      => $name,
@@ -72,12 +74,11 @@ class Build extends BaseAdminController
                 'rows'       => (int) ($row['Rows'] ?? 0),
                 'controller' => $controller,
                 'generated'  => is_file($this->controllerFile($controller)) ? 1 : 0,
-                'system'     => in_array($short, self::SYSTEM_TABLES, true) ? 1 : 0,
             ];
         }
-        // 业务表在前，系统表在后，同组按表名排序
+        // 按表名排序
         usort($list, function (array $a, array $b): int {
-            return [$a['system'], $a['short']] <=> [$b['system'], $b['short']];
+            return strcmp($a['short'], $b['short']);
         });
 
         return $this->success([
@@ -107,6 +108,12 @@ class Build extends BaseAdminController
         $exists = Db::query('SHOW TABLES LIKE ' . Db::getPdo()->quote($table));
         if ($exists === []) {
             return $this->error('数据表不存在：' . $table);
+        }
+        // 系统表与框架表不允许生成（与列表展示口径一致）
+        $prefix = $this->tablePrefix();
+        $short  = ($prefix !== '' && str_starts_with($table, $prefix)) ? substr($table, strlen($prefix)) : $table;
+        if (in_array($short, self::SYSTEM_TABLES, true) || in_array($short, self::FRAMEWORK_TABLES, true)) {
+            return $this->error('系统表不支持生成 CRUD');
         }
 
         $app = strtolower(trim((string) ($data['app'] ?? 'admin'))) ?: 'admin';
@@ -184,10 +191,8 @@ class Build extends BaseAdminController
 
         // 保存字段配置，下次打开生成弹窗时自动回填
         if ($fieldConfig !== []) {
-            $prefix     = $this->tablePrefix();
-            $tableShort = ($prefix !== '' && str_starts_with($table, $prefix)) ? substr($table, strlen($prefix)) : $table;
-            $ctrl       = trim((string) ($data['controller'] ?? ''));
-            $ctrl       = $ctrl !== '' ? $ctrl : $this->studly($tableShort);
+            $ctrl = trim((string) ($data['controller'] ?? ''));
+            $ctrl = $ctrl !== '' ? $ctrl : $this->studly($short);
             $this->saveFieldConfig($app, $ctrl, $table, $fieldConfig);
         }
 

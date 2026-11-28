@@ -20,7 +20,6 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
     var appRows = [];
     var allRows = [];
     var appRendered = false;
-    var showSystem = false;
     var isSuper = Number(FA.config.isSuper) === 1;
 
     /* ============================ 应用管理 ============================ */
@@ -605,27 +604,14 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
     /* ============================ 数据表 CRUD ============================ */
 
     /**
-     * 过滤后的数据（默认隐藏系统表）
-     * @returns {Array}
-     */
-    function visibleRows() {
-        if (showSystem) {
-            return allRows;
-        }
-        return allRows.filter(function (row) {
-            return Number(row.system) !== 1;
-        });
-    }
-
-    /**
-     * 渲染表格（本地数据，一次性加载）
+     * 渲染表格（本地数据，一次性加载；后端已过滤系统表，仅含业务表）
      * @returns {void}
      */
     function renderTable() {
         FA.layui.table.render({
             elem: '#table',
-            id: 'buildTable' + (showSystem ? 'All' : 'Biz'),
-            data: visibleRows(),
+            id: 'buildTable',
+            data: allRows,
             page: {groups: 5, layout: ['count', 'prev', 'page', 'next', 'limit', 'skip'], limits: [10, 20, 50, 100]},
             limit: 20,
             size: 'sm',
@@ -633,8 +619,7 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
             text: {none: '没有可生成的数据表'},
             cols: [[
                 {field: 'short', title: '数据表', width: 200, templet: function (row) {
-                    return '<span style="font-weight:600;color:#2c3444">' + FA.util.escape(row.short) + '</span>'
-                        + (Number(row.system) === 1 ? ' <span class="layui-badge layui-bg-gray">系统</span>' : '');
+                    return '<span style="font-weight:600;color:#2c3444">' + FA.util.escape(row.short) + '</span>';
                 }},
                 {field: 'comment', title: '说明', minWidth: 200, templet: function (row) {
                     return row.comment ? FA.util.escape(row.comment) : '<span class="layui-word-aux">-</span>';
@@ -850,12 +835,6 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
         loadTables(function () {
             FA.modal.msg('表清单已刷新', {icon: 1});
         });
-    });
-
-    FA.$('#fa-build-toggle-system').on('click', function () {
-        showSystem = !showSystem;
-        FA.$(this).toggleClass('layui-btn-primary', !showSystem);
-        renderTable();
     });
 
     loadApps();
