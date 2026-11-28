@@ -104,8 +104,8 @@ class Build extends BaseAdminController
         if ($table === '' || preg_match('/^[a-z][a-z0-9_]*$/', $table) !== 1) {
             return $this->error('请选择合法的数据表');
         }
-        // 表必须真实存在于当前库（杜绝任意 SQL 注入与误传）
-        $exists = Db::query('SHOW TABLES LIKE ' . Db::getPdo()->quote($table));
+        // 表必须真实存在于当前库（表名已通过正则白名单，消灭注入风险）
+        $exists = Db::query("SHOW TABLES LIKE '" . $table . "'");
         if ($exists === []) {
             return $this->error('数据表不存在：' . $table);
         }
@@ -289,6 +289,7 @@ class Build extends BaseAdminController
     /**
      * 生成应用（调用 freeadmin:app 命令）
      * type=admin 后台应用（菜单/登录/角色）；type=front 前台应用（仅登录，无后台菜单）
+     * 可选：subject=1 绑定主体表（应用核心实体，按主体隔离数据）；auth=independent 独立权限体系
      * @return Response
      */
     #[AuthNode(title: '生成应用', module: '系统管理')]
@@ -298,7 +299,7 @@ class Build extends BaseAdminController
             return $this->error('请求方式错误');
         }
 
-        $data = $this->only(['name', 'title', 'type', 'menu']);
+        $data = $this->only(['name', 'title', 'type', 'menu', 'subject', 'subject_table', 'subject_pk', 'subject_title', 'auth']);
         $name = strtolower(trim((string) ($data['name'] ?? '')));
         if ($name === '' || preg_match('/^[a-z][a-z0-9_]*$/', $name) !== 1) {
             return $this->error('应用名必须以小写字母开头，仅允许小写字母、数字与下划线');
@@ -330,11 +331,57 @@ class Build extends BaseAdminController
         // 前台应用不参与后台菜单体系
         $menu = $type === 'admin' && isset($data['menu']) && (string) $data['menu'] === '1';
 
+        // 主体绑定与权限体系
+        $subject      = (string) ($data['subject'] ?? '0') === '1';
+        $subjectTable = trim((string) ($data['subject_table'] ?? ''));
+        $subjectPk    = trim((string) ($data['subject_pk'] ?? 'id')) ?: 'id';
+        $subjectTitle = mb_substr(trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', '', (string) ($data['subject_title'] ?? ''))), 0, 20) ?: '主体';
+        $auth         = strtolower(trim((string) ($data['auth'] ?? 'inherit'))) ?: 'inherit';
+        if (!in_array($auth, ['inherit', 'independent'], true)) {
+            return $this->error('请选择权限体系：继承总后台或独立权限');
+        }
+        if ($type === 'front' && ($subject || $auth === 'independent')) {
+            return $this->error('前台应用不支持绑定主体表或独立权限体系');
+        }
+        if ($subject) {
+            if ($subjectTable === '' || preg_match('/^[A-Za-z0-9_]+$/', $subjectTable) !== 1) {
+                return $this->error('请选择主体表');
+            }
+            $prefix = $this->tablePrefix();
+            if ($prefix !== '' && !str_starts_with($subjectTable, $prefix)) {
+                $subjectTable = $prefix . $subjectTable;
+            }
+            if (Db::query("SHOW TABLES LIKE '" . $subjectTable . "'") === []) {
+                return $this->error('主体表不存在：' . $subjectTable);
+            }
+            $short = $prefix !== '' && str_starts_with($subjectTable, $prefix) ? substr($subjectTable, strlen($prefix)) : $subjectTable;
+            if (in_array($short, self::SYSTEM_TABLES, true) || in_array($short, self::FRAMEWORK_TABLES, true)) {
+                return $this->error('系统表不能作为应用主体：' . $subjectTable);
+            }
+            if (preg_match('/^[A-Za-z0-9_]+$/', $subjectPk) !== 1) {
+                return $this->error('主体主键字段仅允许字母、数字与下划线');
+            }
+            $columns = [];
+            foreach ((array) Db::query('SHOW COLUMNS FROM `' . $subjectTable . '`') as $col) {
+                $columns[] = (string) ($col['Field'] ?? '');
+            }
+            if ($columns !== [] && !in_array($subjectPk, $columns, true)) {
+                return $this->error('主体表 ' . $subjectTable . ' 不存在字段：' . $subjectPk);
+            }
+        } else {
+            $subjectTable = '';
+        }
+
         $params = [
             '--name=' . $name,
             '--title=' . $title,
             '--type=' . $type,
             '--menu=' . ($menu ? '1' : '0'),
+            '--subject=' . ($subject ? '1' : '0'),
+            '--subject-table=' . $subjectTable,
+            '--subject-pk=' . $subjectPk,
+            '--subject-title=' . $subjectTitle,
+            '--auth=' . $auth,
         ];
 
         try {
@@ -351,14 +398,20 @@ class Build extends BaseAdminController
         }
 
         return $this->success([
-            'name'      => $name,
-            'title'     => $title,
-            'type'      => $type,
-            'type_text' => GeneratedAppService::TYPE_TITLES[$type] ?? $type,
-            'menu'      => $menu ? 1 : 0,
-            'login_url' => '/' . $name . '/login/index',
-            'home_url'  => '/' . $name . '/index/index',
-            'output'    => $plain,
+            'name'          => $name,
+            'title'         => $title,
+            'type'          => $type,
+            'type_text'     => GeneratedAppService::TYPE_TITLES[$type] ?? $type,
+            'menu'          => $menu ? 1 : 0,
+            'subject'       => $subject ? 1 : 0,
+            'subject_table' => $subjectTable,
+            'subject_pk'    => $subjectPk,
+            'subject_title' => $subjectTitle,
+            'auth'          => $auth,
+            'auth_text'     => $auth === 'independent' ? '独立权限体系' : '继承总后台',
+            'login_url'     => '/' . $name . '/login/index',
+            'home_url'      => '/' . $name . '/index/index',
+            'output'        => $plain,
         ], '应用创建成功');
     }
 

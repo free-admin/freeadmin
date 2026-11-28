@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace app\common\command;
 
+use app\common\service\AppProfile;
 use app\common\service\NodeService;
 use app\common\service\TableSchemaService;
 use think\console\Command;
@@ -62,6 +63,9 @@ class Crud extends Command
 
     /** 本次写入的文件列表 */
     protected array $written = [];
+
+    /** 主体绑定注入片段（懒加载，见 subjectInject()） */
+    protected array $subjectInject = [];
 
     protected function configure(): void
     {
@@ -785,7 +789,8 @@ class Crud extends Command
      */
     protected function controllerCode(): string
     {
-        $form = $this->formFields();
+        $form    = $this->formFields();
+        $subject = $this->subjectInject();
 
         $intTime  = [];
         $exportCols = [];
@@ -835,7 +840,127 @@ class Crud extends Command
             '__INLINE_METHOD__'  => $this->withInline ? $this->inlineMethodCode() : '',
             '__FORMAT_BLOCK__'   => $this->formatBlock(),
             '__IMPORT_FIELDS__'  => $this->quoteList(array_merge([$this->pk], $this->importFields())),
+            '__SUBJECT_USE__'         => $subject['use'],
+            '__SUBJECT_CONST__'       => $subject['const'],
+            '__SUBJECT_SCOPE__'       => $subject['scope'],
+            '__SUBJECT_FILL_ADD__'    => $subject['fill_add'],
+            '__SUBJECT_FILL_EDIT__'   => $subject['fill_edit'],
+            '__SUBJECT_GUARD_EDIT__'  => $subject['guard_edit'],
+            '__SUBJECT_GUARD_DEL__'   => $subject['guard_del'],
+            '__SUBJECT_METHODS__'     => $subject['methods'],
         ]);
+    }
+
+    /**
+     * 主体绑定注入片段（目标应用绑定主体表且业务表包含 subject_id 列时启用）
+     * 启用后生成的 CRUD 自动按主体过滤列表、填充保存值与校验记录归属（超管不受限）
+     * @return array<string,string>
+     */
+    protected function subjectInject(): array
+    {
+        if ($this->subjectInject !== []) {
+            return $this->subjectInject;
+        }
+        $profile = AppProfile::get($this->targetApp);
+        $enabled = !empty($profile['subject']['enabled']) && isset($this->fields['subject_id']);
+        if (!$enabled) {
+            return $this->subjectInject = [
+                'use'          => '',
+                'const'        => '',
+                'scope'        => "        return \$query;\n",
+                'fill_add'     => '',
+                'fill_edit'    => '',
+                'guard_edit'   => '',
+                'guard_del'    => '',
+                'guard_import' => '',
+                'fill_import'  => '',
+                'guard_inline' => '',
+                'scope_status' => '',
+                'methods'      => '',
+            ];
+        }
+
+        $methods = <<<'PHP'
+
+    /**
+     * 当前管理员主体 ID（0 表示平台级/未绑定）
+     * @return int
+     */
+    protected function subjectId(): int
+    {
+        return SubjectService::currentId('__APP__');
+    }
+
+    /**
+     * 是否不受主体限制（超管可跨主体管理）
+     * @return bool
+     */
+    protected function subjectFree(): bool
+    {
+        return (int) ($this->admin['is_super'] ?? 0) === 1;
+    }
+
+    /**
+     * 列表查询追加主体过滤
+     * @param BaseQuery $query
+     * @return BaseQuery
+     */
+    protected function applySubjectScope(BaseQuery $query): BaseQuery
+    {
+        if (!$this->subjectFree()) {
+            $query->where(self::SUBJECT_FIELD, $this->subjectId());
+        }
+        return $query;
+    }
+
+    /**
+     * 保存时填充主体 ID（普通管理员强制本主体，超管保留提交值）
+     * @param array      $data
+     * @param array|null $row
+     * @return array
+     */
+    protected function fillSubject(array $data, ?array $row = null): array
+    {
+        if ($this->subjectFree()) {
+            if (!array_key_exists(self::SUBJECT_FIELD, $data)) {
+                $data[self::SUBJECT_FIELD] = $row !== null ? (int) ($row[self::SUBJECT_FIELD] ?? 0) : 0;
+            }
+            return $data;
+        }
+        $data[self::SUBJECT_FIELD] = $this->subjectId();
+        return $data;
+    }
+
+    /**
+     * 校验记录归属当前主体（超管跳过）
+     * @param mixed $row
+     * @return void
+     */
+    protected function assertSubjectRow($row): void
+    {
+        if ($this->subjectFree()) {
+            return;
+        }
+        if ((int) ($row[self::SUBJECT_FIELD] ?? 0) !== $this->subjectId()) {
+            throw new ApiException(403, '无权操作其他主体的数据');
+        }
+    }
+PHP;
+
+        return $this->subjectInject = [
+            'use'          => "use app\\common\\exception\\ApiException;\nuse app\\common\\service\\SubjectService;\n",
+            'const'        => "\n    /** 主体绑定：数据按管理员所属主体隔离（超管不受限） */\n    protected const SUBJECT_FIELD = 'subject_id';\n\n",
+            'scope'        => "        return \$this->applySubjectScope(\$query);\n",
+            'fill_add'     => "        \$data = \$this->fillSubject(\$data);\n",
+            'fill_edit'    => "        \$data = \$this->fillSubject(\$data, \$row->toArray());\n",
+            'guard_edit'   => "        \$this->assertSubjectRow(\$row);\n",
+            'guard_del'    => "            \$this->assertSubjectRow(\$row);\n",
+            'guard_import' => "                if (!\$isNew) {\n                    \$this->assertSubjectRow(\$model);\n                }\n",
+            'fill_import'  => "                \$data = \$this->fillSubject(\$data);\n",
+            'guard_inline' => "        \$this->assertSubjectRow(\$row);\n",
+            'scope_status' => "        \$this->applySubjectScope(\$query);\n",
+            'methods'      => str_replace('__APP__', $this->targetApp, $methods) . "\n",
+        ];
     }
 
     /**
@@ -876,7 +1001,7 @@ use __VALIDATE_NS__;
 use think\App;
 use think\db\BaseQuery;
 use think\Response;
-
+__SUBJECT_USE__
 /**
  * __TITLE__控制器
  */
@@ -905,7 +1030,7 @@ class __CONTROLLER__ extends BaseAdminController
 
     /** 允许导入的字段（含主键，主键存在则更新） */
     protected const IMPORT_FIELDS = [__IMPORT_FIELDS__];
-
+__SUBJECT_CONST__
     /**
      * 构造函数
      * @param App  $app
@@ -945,7 +1070,7 @@ class __CONTROLLER__ extends BaseAdminController
             return $this->page('__VIEW__/add', ['page_title' => '新增__TITLE__']);
         }
         $data = $this->filterForm($this->only(self::FORM_FIELDS));
-        $this->validate(__VALIDATE__::class, $data, 'add');
+__SUBJECT_FILL_ADD__        $this->validate(__VALIDATE__::class, $data, 'add');
 
         $model = new __MODEL__();
         if (!$model->save($data)) {
@@ -967,12 +1092,12 @@ class __CONTROLLER__ extends BaseAdminController
         if ($row === null) {
             return $this->error('数据不存在');
         }
-        if (!$this->request->isPost()) {
+__SUBJECT_GUARD_EDIT__        if (!$this->request->isPost()) {
             return $this->page('__VIEW__/edit', ['page_title' => '编辑__TITLE__', 'row' => $row->toArray()]);
         }
 
         $data = $this->filterForm($this->only(self::FORM_FIELDS));
-        $this->validate(__VALIDATE__::class, array_merge($data, ['__PK__' => $id]), 'edit');
+__SUBJECT_FILL_EDIT__        $this->validate(__VALIDATE__::class, array_merge($data, ['__PK__' => $id]), 'edit');
 
         $row->save($data);
 
@@ -993,7 +1118,7 @@ class __CONTROLLER__ extends BaseAdminController
         $rows  = __MODEL__::whereIn('__PK__', $ids)->select();
         $count = 0;
         foreach ($rows as $row) {
-            TrashService::delete('__TABLE__', $row, $row['__PK__'], '__APP__');
+__SUBJECT_GUARD_DEL__            TrashService::delete('__TABLE__', $row, $row['__PK__'], '__APP__');
             $count++;
         }
 
@@ -1007,8 +1132,8 @@ __STATUS_METHOD____EXPORT_METHOD____IMPORT_METHOD____INLINE_METHOD__
      */
     protected function buildQuery(array $params): BaseQuery
     {
-        return $this->model->scopeSearch($this->model->db(), $params);
-    }
+        $query = $this->model->scopeSearch($this->model->db(), $params);
+__SUBJECT_SCOPE__    }
 
     /**
      * 排序参数（字段白名单，非法值使用默认排序）
@@ -1051,7 +1176,7 @@ __STATUS_METHOD____EXPORT_METHOD____IMPORT_METHOD____INLINE_METHOD__
 
         return $data;
     }
-}
+__SUBJECT_METHODS__}
 
 PHP;
     }
@@ -1079,7 +1204,7 @@ PHP;
             return $this->error('参数错误');
         }
         $query   = __MODEL__::whereIn('__PK__', $ids);
-        $updated = $query->update(['status' => $status__TIME_UPDATE__]);
+__SUBJECT_WHERE__        $updated = $query->update(['status' => $status__TIME_UPDATE__]);
 
         return $this->success(['count' => $updated], '状态已更新');
     }
@@ -1091,6 +1216,7 @@ PHP;
             '__MODEL__'      => $this->modelClass() . 'Model',
             '__PK__'         => $this->pk,
             '__TIME_UPDATE__' => $timeUpdate,
+            '__SUBJECT_WHERE__' => $this->subjectInject()['scope_status'],
         ]);
     }
 
@@ -1213,7 +1339,7 @@ PHP;
             }
 
             try {
-                $this->validate(
+__SUBJECT_GUARD_IMPORT____SUBJECT_FILL_IMPORT__                $this->validate(
                     __VALIDATE__::class,
                     $isNew ? $data : array_merge($data, ['__PK__' => $pkVal]),
                     $isNew ? 'add' : 'edit'
@@ -1242,6 +1368,8 @@ PHP;
             '__VALIDATE__' => $this->validateClass(),
             '__VIEW__'     => $this->controllerLower,
             '__PK__'       => $this->pk,
+            '__SUBJECT_GUARD_IMPORT__' => $this->subjectInject()['guard_import'],
+            '__SUBJECT_FILL_IMPORT__'  => $this->subjectInject()['fill_import'],
         ]);
     }
 
@@ -1271,7 +1399,7 @@ PHP;
         if ($row === null) {
             return $this->error('数据不存在');
         }
-
+__SUBJECT_GUARD_INLINE__
         $row->save($this->filterForm([$field => is_array($value) ? $value : trim((string) $value)]));
 
         return $this->success([$field => $row[$field] ?? null], '已保存');
@@ -1283,6 +1411,7 @@ PHP;
             '__MODULE__'   => $this->module,
             '__MODEL__'    => $this->modelClass() . 'Model',
             '__PK__'       => $this->pk,
+            '__SUBJECT_GUARD_INLINE__' => $this->subjectInject()['guard_inline'],
         ]);
     }
 

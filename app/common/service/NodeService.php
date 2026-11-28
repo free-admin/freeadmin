@@ -96,12 +96,16 @@ class NodeService
 
     /**
      * 管理员拥有的节点 ID（角色并集，缓存 5 分钟）
+     * 独立权限应用：改查应用自己的角色与节点表
      * @param int    $adminId
      * @param string $app 只统计指定应用的启用角色；空表示全部应用（总后台/API）
      * @return array<int>
      */
     public static function adminNodeIds(int $adminId, string $app = ''): array
     {
+        if ($app !== '' && AppProfile::independent($app)) {
+            return AppAuthService::nodeIds($app, $adminId);
+        }
         $key    = 'fa_node_' . $adminId . ($app !== '' ? '_' . $app : '');
         $expire = (int) Config::get('freeadmin.permission.cache_expire', 300);
         $ids    = Cache::get($key);

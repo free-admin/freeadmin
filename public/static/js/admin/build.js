@@ -102,6 +102,47 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
     }
 
     /**
+     * 主体表下拉选项（取自数据表清单，排除内置应用与系统表）
+     * @returns {string}
+     */
+    function subjectOptions() {
+        if (!allRows.length) {
+            return '<option value="">暂无可选数据表，请先创建业务表</option>';
+        }
+        var html = '';
+        allRows.forEach(function (row) {
+            html += '<option value="' + FA.util.escape(row.table) + '">'
+                + FA.util.escape(row.short)
+                + (row.comment ? '（' + FA.util.escape(row.comment) + '）' : '')
+                + '</option>';
+        });
+        return html;
+    }
+
+    /**
+     * 应用类型联动：前台应用不生成菜单、不绑定主体、不独立权限
+     * @param {object} layero 弹层元素
+     * @param {boolean} isFront 是否前台应用
+     * @returns {void}
+     */
+    function applyAppType(layero, isFront) {
+        var $ = FA.$;
+        $(layero).find('#fa-app-menu-item').toggle(!isFront);
+        $(layero).find('#fa-app-auth-item').toggle(!isFront);
+        $(layero).find('#fa-app-subject-item').toggle(!isFront);
+        $(layero).find('#fa-app-type-tip').text(isFront
+            ? '前台应用：生成登录界面与单页首页，不生成左侧菜单、主体绑定与独立权限'
+            : '后台应用：生成左侧菜单、登录界面、权限节点与默认角色');
+        if (isFront) {
+            $(layero).find('#fa-app-subject-fields').hide();
+            $(layero).find('#fa-app-form input[name="subject"]').prop('checked', false);
+            $(layero).find('#fa-app-form input[name="auth"][value="inherit"]').prop('checked', true);
+            FA.layui.form.render('checkbox', 'fa-app-form');
+            FA.layui.form.render('radio', 'fa-app-form');
+        }
+    }
+
+    /**
      * 生成应用弹窗
      * @returns {number} layer index
      */
@@ -125,8 +166,29 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
         html += '<div class="layui-form-item" id="fa-app-menu-item"><label class="layui-form-label">默认菜单</label><div class="layui-input-block">'
             + '<input type="checkbox" name="menu" value="1" lay-skin="primary" title="生成后自动创建左侧菜单" checked></div></div>';
 
+        html += '<div class="layui-form-item" id="fa-app-auth-item"><label class="layui-form-label">权限体系</label><div class="layui-input-block">'
+            + '<input type="radio" name="auth" value="inherit" title="继承总后台" lay-filter="fa-app-auth" checked>'
+            + '<input type="radio" name="auth" value="independent" title="独立权限" lay-filter="fa-app-auth">'
+            + '<div class="fa-tip-inline" id="fa-app-auth-tip">继承：与总后台共用管理员、角色、部门表</div>'
+            + '</div></div>';
+
+        html += '<div class="layui-form-item" id="fa-app-subject-item"><label class="layui-form-label">绑定主体表</label><div class="layui-input-block">'
+            + '<input type="checkbox" name="subject" value="1" lay-skin="switch" lay-text="绑定|不绑定" lay-filter="fa-app-subject">'
+            + '<div class="fa-tip-inline">主体是应用的核心实体（如机构/企业/门店），绑定后管理员与业务数据按主体隔离</div>'
+            + '</div></div>';
+
+        html += '<div id="fa-app-subject-fields" style="display:none">'
+            + '<div class="layui-form-item"><label class="layui-form-label">主体表</label><div class="layui-input-block">'
+            + '<select name="subject_table">' + subjectOptions() + '</select>'
+            + '<div class="fa-tip-inline">选择一张业务表作为应用主体（仅列出业务表）</div></div></div>'
+            + '<div class="layui-form-item"><label class="layui-form-label">主体名称</label><div class="layui-input-block">'
+            + '<input type="text" name="subject_title" class="layui-input" value="主体" placeholder="如 机构 / 企业 / 门店"></div></div>'
+            + '<div class="layui-form-item"><label class="layui-form-label">主键字段</label><div class="layui-input-block">'
+            + '<input type="text" name="subject_pk" class="layui-input" value="id" placeholder="主体表主键字段，默认 id"></div></div>'
+            + '</div>';
+
         html += '<div class="layui-form-item"><div class="layui-input-block" style="margin-left:110px">'
-            + '<span class="layui-word-aux">生成应用骨架、登录界面、视图、布局与权限节点，不会修改数据库表</span>'
+            + '<span class="layui-word-aux">独立权限会新建以应用名标记的管理员/部门/角色表；菜单与权限节点仍由总后台统一管理</span>'
             + '</div></div>';
 
         html += '</form>';
@@ -135,27 +197,43 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
             type: 1,
             title: '生成应用',
             content: html,
-            area: ['640px', '500px'],
+            area: ['680px', 'auto'],
+            maxHeight: 680,
             shadeClose: false,
             btn: ['开始生成', '取消'],
             success: function (layero) {
                 FA.layui.form.render(null, 'fa-app-form');
                 $(layero).find('#fa-app-form input[name="name"]').trigger('focus');
-                // 类型切换：前台应用不生成后台菜单，隐藏菜单选项并更新说明
+                // 类型切换：前台应用不生成菜单、不绑定主体、不独立权限
                 FA.layui.form.on('radio(fa-app-type)', function (data) {
-                    var isFront = data.value === 'front';
-                    $(layero).find('#fa-app-menu-item').toggle(!isFront);
-                    $(layero).find('#fa-app-type-tip').text(isFront
-                        ? '前台应用：生成登录界面与单页首页，不生成左侧菜单与默认角色'
-                        : '后台应用：生成左侧菜单、登录界面、权限节点与默认角色');
+                    applyAppType(layero, data.value === 'front');
+                });
+                // 权限体系切换：独立权限新建应用专属权限表
+                FA.layui.form.on('radio(fa-app-auth)', function (data) {
+                    $(layero).find('#fa-app-auth-tip').text(data.value === 'independent'
+                        ? '独立：新建本应用专属管理员/部门/角色表，在应用内维护；菜单与权限节点仍由总后台统一管理'
+                        : '继承：与总后台共用管理员、角色、部门表');
+                });
+                // 主体绑定开关：展开主体表/主体名称/主键字段
+                FA.layui.form.on('switch(fa-app-subject)', function (data) {
+                    $(layero).find('#fa-app-subject-fields').toggle(data.elem.checked);
                 });
             },
             yes: function (layerIndex) {
                 var data = FA.form.values('#fa-app-form');
                 data.type = data.type === 'front' ? 'front' : 'admin';
                 data.menu = (data.type === 'admin' && data.menu === '1') ? '1' : '0';
+                data.auth = (data.type === 'admin' && data.auth === 'independent') ? 'independent' : 'inherit';
+                data.subject = (data.type === 'admin' && data.subject === '1') ? '1' : '0';
+                data.subject_table = data.subject === '1' ? (data.subject_table || '') : '';
+                data.subject_pk = data.subject === '1' ? (data.subject_pk || 'id') : 'id';
+                data.subject_title = data.subject === '1' ? (data.subject_title || '主体') : '主体';
                 if (!data.name) {
                     FA.modal.msg('请输入应用名', {icon: 2});
+                    return;
+                }
+                if (data.subject === '1' && !data.subject_table) {
+                    FA.modal.msg('请选择主体表', {icon: 2});
                     return;
                 }
                 FA.request.post(base + '/appGenerate', data, function (resData, res) {
@@ -179,17 +257,25 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
     function showAppResult(msg, data) {
         var name = data.name || '';
         var isFront = data.type === 'front';
-        var tip = isFront
-            ? '访问地址：/' + FA.util.escape(name) + '/index/index；登录地址：/' + FA.util.escape(name) + '/login/index；'
-                + '前台应用不生成后台左侧菜单与默认角色'
-            : '访问地址：/' + FA.util.escape(name) + '/index/index；登录地址：/' + FA.util.escape(name) + '/login/index；'
-                + '已创建本应用左侧菜单（刷新后台可见）与默认管理员角色';
+        var lines = [];
+        lines.push('访问地址：/' + FA.util.escape(name) + '/index/index');
+        lines.push('登录地址：/' + FA.util.escape(name) + '/login/index'
+            + (data.auth === 'independent' ? '（使用应用独立管理员账号，初始密码见上方输出）' : '（使用总后台管理员账号）'));
+        if (!isFront) {
+            lines.push('已创建本应用左侧菜单（刷新后台可见）与默认角色');
+        }
+        if (Number(data.subject) === 1) {
+            lines.push('已绑定主体表 ' + FA.util.escape(data.subject_table || '') + '，业务数据按 subject_id 自动隔离');
+        }
+        if (data.auth === 'independent') {
+            lines.push('独立权限：已创建 ' + FA.util.escape(name) + '_admin / _dept / _role 等表，管理员、部门、角色在应用内维护');
+        }
         var html = '<div style="padding:16px 20px">'
             + '<div class="layui-word-aux" style="margin-bottom:10px">' + FA.util.escape(msg)
             + '（' + FA.util.escape(data.type_text || '') + '）</div>'
             + '<pre class="fa-build-output">' + FA.util.escape(data.output || '') + '</pre>'
             + '<div class="fa-tip-inline" style="margin-top:12px">'
-            + tip + '；删除该应用可在上方应用列表点击「删除」'
+            + lines.join('<br>') + '<br>删除该应用可在上方应用列表点击「删除」'
             + '</div></div>';
         FA.layui.layer.open({
             type: 1,

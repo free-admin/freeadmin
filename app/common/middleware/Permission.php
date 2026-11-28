@@ -10,6 +10,8 @@ namespace app\common\middleware;
 
 use app\common\exception\ApiException;
 use app\common\library\Node;
+use app\common\service\AppAuthService;
+use app\common\service\AppProfile;
 use app\common\service\NodeService;
 use Closure;
 use think\facade\Config;
@@ -57,6 +59,38 @@ class Permission
         }
 
         $adminId = (int) $admin['id'];
+        $app     = explode('/', strtolower($sign))[0] ?: 'admin';
+
+        // 独立权限应用：会话必须属于本应用，节点权限查应用自己的角色表
+        if (AppProfile::independent($app)) {
+            if ((string) ($admin['app'] ?? '') !== $app) {
+                throw new ApiException(401, '请先登录本应用');
+            }
+            if ((int) ($admin['is_super'] ?? 0) === 1) {
+                return $next($request);
+            }
+            if (!NodeService::exists($sign)) {
+                if (Config::get('freeadmin.permission.log_unknown_node', true)) {
+                    Log::info('[freeadmin] 未注册节点放行：' . $sign);
+                }
+                return $next($request);
+            }
+            $cacheKey = 'fa_appauth_' . $app . '_' . $adminId . '_' . md5($sign);
+            $expire   = (int) Config::get('freeadmin.permission.cache_expire', 300);
+            $cached   = cache($cacheKey);
+            if ($cached !== null) {
+                if ((int) $cached === 1) {
+                    return $next($request);
+                }
+                throw new ApiException(403, '无操作权限，请联系管理员分配节点：' . $sign);
+            }
+            $allow = AppAuthService::hasNode($app, $adminId, $sign);
+            cache($cacheKey, $allow ? 1 : 0, $expire);
+            if (!$allow) {
+                throw new ApiException(403, '无操作权限，请联系管理员分配节点：' . $sign);
+            }
+            return $next($request);
+        }
 
         // 3) 超级管理员放行
         if ((int) ($admin['is_super'] ?? 0) === 1) {

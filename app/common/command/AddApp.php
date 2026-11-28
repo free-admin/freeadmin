@@ -9,15 +9,21 @@ declare(strict_types=1);
 namespace app\common\command;
 
 use app\common\model\AuthNode;
+use app\common\model\Menu;
 use app\common\model\Role;
 use app\common\model\RoleNode;
+use app\common\service\AppAuthScaffold;
+use app\common\service\AppProfile;
 use app\common\service\GeneratedAppService;
+use app\common\service\InstallService;
 use app\common\service\MenuService;
 use app\common\service\NodeService;
+use app\common\service\SubjectService;
 use think\console\Command;
 use think\console\Input;
 use think\console\input\Option;
 use think\console\Output;
+use think\facade\Db;
 
 /**
  * 新建业务应用命令
@@ -26,6 +32,9 @@ use think\console\Output;
  * type=front 前台应用：生成登录界面，不创建后台菜单与默认角色
  * 生成 app/{name} 目录结构（controller/model/validate/view）、应用级中间件与应用配置，
  * 输出默认 Index/Login 控制器，并自动写入权限节点。
+ * 可选能力：
+ * 1) --subject=1 绑定主体表（应用核心实体，如机构/企业），管理员与业务数据按主体隔离
+ * 2) --auth=independent 独立权限体系（应用自建管理员/部门/角色表，菜单与节点仍由总后台管理）
  */
 class AddApp extends Command
 {
@@ -35,6 +44,12 @@ class AddApp extends Command
     /** 已创建的文件，异常时回滚 */
     protected array $created = [];
 
+    /** 本次新建的数据表，异常时回滚（MySQL DDL 隐式提交，只能手工 DROP） */
+    protected array $createdTables = [];
+
+    /** 初始管理员（独立权限体系，仅在命令输出中展示一次，不写入生成标记） */
+    protected array $initialAdmin = [];
+
     protected function configure(): void
     {
         $this->setName('freeadmin:app')
@@ -42,6 +57,11 @@ class AddApp extends Command
             ->addOption('title', null, Option::VALUE_OPTIONAL, '应用中文名（布局标题与菜单使用）', '业务应用')
             ->addOption('type', null, Option::VALUE_OPTIONAL, '应用类型：admin=后台应用（菜单/登录/角色） front=前台应用（仅登录）', 'admin')
             ->addOption('menu', null, Option::VALUE_OPTIONAL, '后台应用是否自动创建左侧菜单（1=创建，0=不创建）', '1')
+            ->addOption('subject', null, Option::VALUE_OPTIONAL, '是否绑定主体表（1=绑定，管理员与业务数据按主体隔离）', '0')
+            ->addOption('subject-table', null, Option::VALUE_OPTIONAL, '主体表名（如 fa_org，省略库前缀时自动补全）', '')
+            ->addOption('subject-pk', null, Option::VALUE_OPTIONAL, '主体表主键字段', 'id')
+            ->addOption('subject-title', null, Option::VALUE_OPTIONAL, '主体名称（如 机构/企业/门店）', '主体')
+            ->addOption('auth', null, Option::VALUE_OPTIONAL, '权限体系：inherit=与总后台同表 independent=独立权限表', 'inherit')
             ->addOption('force', null, Option::VALUE_OPTIONAL, '目录已存在时是否继续补齐文件（1=继续补齐，0=中止）', '0')
             ->setDescription('创建一个新的业务应用骨架');
     }
@@ -68,6 +88,29 @@ class AddApp extends Command
             return 1;
         }
 
+        // 主体绑定与权限体系（前台应用仅支持默认：不绑定主体 + 继承总后台权限）
+        $subject      = (string) $input->getOption('subject') === '1';
+        $subjectPk    = trim((string) $input->getOption('subject-pk')) ?: 'id';
+        $subjectTitle = trim((string) $input->getOption('subject-title')) ?: '主体';
+        $subjectTable = $subject ? $this->normalizeTable((string) $input->getOption('subject-table')) : '';
+        $auth         = strtolower(trim((string) $input->getOption('auth'))) ?: 'inherit';
+        if (!in_array($auth, ['inherit', 'independent'], true)) {
+            $output->writeln('<error>--auth 仅支持 inherit（与总后台同表）或 independent（独立权限表）</error>');
+            return 1;
+        }
+        if ($type === 'front' && ($subject || $auth === 'independent')) {
+            $output->writeln('<error>前台应用不支持绑定主体表或独立权限体系</error>');
+            return 1;
+        }
+        if ($subject) {
+            $error = $this->validateSubject($subjectTable, $subjectPk);
+            if ($error !== '') {
+                $output->writeln('<error>' . $error . '</error>');
+                return 1;
+            }
+        }
+        $profile = $this->profile($name, $title, $subject, $subjectTable, $subjectPk, $subjectTitle, $auth);
+
         $appDir = root_path('app') . $name;
         if (is_dir($appDir) && !$force) {
             $output->writeln('<error>应用目录已存在：app/' . $name . '（如需补齐文件请加 --force=1）</error>');
@@ -77,9 +120,12 @@ class AddApp extends Command
         try {
             $this->makeDirectory($appDir);
             $this->makeFile($appDir . DIRECTORY_SEPARATOR . 'middleware.php', $this->middlewareTemplate($type));
-            $this->makeFile($appDir . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'app.php', $this->configTemplate($name, $title));
+            $this->makeFile($appDir . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'app.php', $this->configTemplate($name, $title, $profile));
             $this->makeFile($appDir . DIRECTORY_SEPARATOR . 'controller' . DIRECTORY_SEPARATOR . 'Index.php', $this->indexTemplate($name, $title, $type));
-            $this->makeFile($appDir . DIRECTORY_SEPARATOR . 'controller' . DIRECTORY_SEPARATOR . 'Login.php', $this->loginTemplate($name, $title));
+            $this->makeFile(
+                $appDir . DIRECTORY_SEPARATOR . 'controller' . DIRECTORY_SEPARATOR . 'Login.php',
+                $this->loginTemplate($name, $title, $profile['independent'])
+            );
             if ($type === 'admin') {
                 // 后台应用：框架页 + iframe 欢迎页 + 后台布局（复用 admin 布局）
                 $this->makeFile($appDir . DIRECTORY_SEPARATOR . 'view' . DIRECTORY_SEPARATOR . 'index' . DIRECTORY_SEPARATOR . 'index.html', $this->frameTemplate($name, $title));
@@ -91,10 +137,26 @@ class AddApp extends Command
             }
             $this->makeFile($appDir . DIRECTORY_SEPARATOR . 'view' . DIRECTORY_SEPARATOR . 'login' . DIRECTORY_SEPARATOR . 'index.html', $this->loginViewTemplate($name, $title));
             $this->makePageShell($appDir, $title);
+            // 应用内权限管理页面（独立权限：管理员/部门/角色；继承+主体：主体绑定）
+            foreach (AppAuthScaffold::files($name, $title, $profile) as $relative => $content) {
+                $this->makeFile($appDir . DIRECTORY_SEPARATOR . str_replace('/', DIRECTORY_SEPARATOR, (string) $relative), $content);
+            }
+            // 独立权限表 / 主体映射表（已存在时跳过，新建的表记入回滚列表）
+            if ($profile['independent']) {
+                $tables = AppAuthScaffold::tables($profile, $title);
+            } elseif ($profile['subject']['enabled']) {
+                $tables = AppAuthScaffold::bindTable($profile, $title);
+            } else {
+                $tables = [];
+            }
+            foreach ($tables as $table => $ddl) {
+                $this->makeTable((string) $table, (string) $ddl);
+            }
             // 生成标记：后台应用管理据此识别「可删除的生成应用」与前后台类型
-            $this->makeFile($appDir . DIRECTORY_SEPARATOR . GeneratedAppService::MARKER, $this->markerTemplate($name, $title, $type, $menu));
+            $this->makeFile($appDir . DIRECTORY_SEPARATOR . GeneratedAppService::MARKER, $this->markerTemplate($profile, $type, $menu));
         } catch (\Throwable $e) {
             $this->rollback();
+            $this->rollbackTables();
             $output->writeln('<error>创建失败，已回滚本次新建文件：' . $e->getMessage() . '</error>');
             return 1;
         }
@@ -108,24 +170,50 @@ class AddApp extends Command
         NodeService::register($name, 'Login', 'captcha', $title . '图形验证码', $name, 0);
         NodeService::register($name, 'Login', 'dologin', $title . '账号登录', $name, 0);
         NodeService::register($name, 'Login', 'logout', $title . '退出登录', $name, 0);
+        // 扫描应用内生成的权限管理控制器（注解节点）；菜单创建依赖节点已注册
+        NodeService::scan($name);
         if ($type === 'admin') {
             if ($menu) {
-                MenuService::ensureAppMenu($name, $title);
+                $parentId = MenuService::ensureAppMenu($name, $title);
+                $this->makeAppMenus($name, $profile, $parentId);
             }
-            // 应用默认角色：归属本应用并绑定本应用全部节点
-            $this->makeDefaultRole($name, $title);
+            // 应用默认角色：独立权限写独立角色表，继承权限写总后台角色表
+            if ($profile['independent']) {
+                $this->makeIndependentRole($profile, $title);
+                $this->initialAdmin = $this->makeInitialAdmin($profile, $title);
+            } else {
+                $this->makeDefaultRole($name, $title);
+            }
         }
         NodeService::clearCache();
+        AppProfile::flush();
 
         $output->writeln('<info>应用创建成功：app/' . $name . '（' . ($type === 'admin' ? '后台应用' : '前台应用') . '）</info>');
         foreach ($this->created as $file) {
             $output->writeln('  + ' . str_replace(root_path(), '', $file));
         }
+        if ($profile['subject']['enabled']) {
+            $output->writeln('<comment>主体绑定：</comment>' . $subjectTitle . '（表 ' . $subjectTable . '，主键 ' . $subjectPk . '）');
+            $output->writeln('  业务模块自动追加 subject_id 过滤与填充，普通管理员仅能查看与操作本主体数据（超管不受限）');
+        }
+        if ($profile['independent']) {
+            $output->writeln('<comment>权限体系：</comment>独立（' . $profile['auth']['admin_table'] . ' / ' . $profile['auth']['dept_table'] . ' / ' . $profile['auth']['role_table'] . '）');
+            $output->writeln('  菜单与权限节点仍由总后台统一管理，应用内仅维护管理员/部门/角色');
+            if ($this->initialAdmin !== []) {
+                $output->writeln('<comment>初始管理员：</comment>' . $this->initialAdmin['username'] . ' / ' . $this->initialAdmin['password'] . '（请登录后立即修改密码）');
+            }
+        } else {
+            $output->writeln('<comment>权限体系：</comment>继承总后台（共用管理员/角色/部门表）' . ($profile['subject']['enabled'] ? '；请到应用内【主体绑定】为总后台管理员分配主体' : ''));
+        }
         $output->writeln('<comment>下一步：</comment>');
-        $output->writeln('  1) 登录地址：/' . $name . '/login/index（使用后台管理员账号登录）');
+        $output->writeln('  1) 登录地址：/' . $name . '/login/index' . ($profile['independent'] ? '（使用本应用独立管理员账号登录）' : '（使用后台管理员账号登录）'));
         if ($type === 'admin') {
             $output->writeln('  2) 首页地址：/' . $name . '/index/index' . ($menu ? '；左侧菜单已创建，刷新后台页面即可看到「' . $title . '」' : '；未创建菜单，可在【菜单管理】中新增'));
-            $output->writeln('  3) 已在【角色管理】创建默认角色「' . $title . '管理员」（应用：' . $name . '），可分配给管理员');
+            if ($profile['independent']) {
+                $output->writeln('  3) 已创建应用默认角色「' . $title . '管理员」，可在应用内【角色管理】中分配权限');
+            } else {
+                $output->writeln('  3) 已在【角色管理】创建默认角色「' . $title . '管理员」（应用：' . $name . '），可分配给管理员');
+            }
         } else {
             $output->writeln('  2) 首页地址：/' . $name . '/index/index（前台应用不生成后台左侧菜单）');
         }
@@ -138,25 +226,287 @@ class AddApp extends Command
 
     /**
      * 生成标记内容（后台应用管理读取）
-     * @param string $name
-     * @param string $title
+     * @param array  $profile
      * @param string $type
      * @param bool   $menu
      * @return string
      */
-    protected function markerTemplate(string $name, string $title, string $type = 'admin', bool $menu = true): string
+    protected function markerTemplate(array $profile, string $type = 'admin', bool $menu = true): string
     {
         $data = [
-            'name'       => $name,
-            'title'      => $title,
+            'name'       => $profile['name'],
+            'title'      => $profile['title'],
             'type'       => $type,
             'menu'       => $menu ? 1 : 0,
+            'subject'    => [
+                'enabled' => $profile['subject']['enabled'] ? 1 : 0,
+                'table'   => (string) $profile['subject']['table'],
+                'pk'      => (string) $profile['subject']['pk'],
+                'title'   => (string) $profile['subject']['title'],
+            ],
+            'auth'       => $profile['auth'],
             'generator'  => 'freeadmin:app',
             'version'    => (string) config('freeadmin.version', '1.0.0'),
             'created_at' => date('Y-m-d H:i:s'),
             'updated_at' => date('Y-m-d H:i:s'),
         ];
         return (string) json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) . PHP_EOL;
+    }
+
+    /**
+     * 构造应用配置档案（与 AppProfile::normalize 输出保持一致）
+     * @param string $name
+     * @param string $title
+     * @param bool   $subject
+     * @param string $subjectTable
+     * @param string $subjectPk
+     * @param string $subjectTitle
+     * @param string $auth
+     * @return array
+     */
+    protected function profile(string $name, string $title, bool $subject, string $subjectTable, string $subjectPk, string $subjectTitle, string $auth): array
+    {
+        $prefix = $this->tablePrefix();
+
+        return [
+            'name'        => $name,
+            'title'       => $title,
+            'independent' => $auth === 'independent',
+            'subject'     => [
+                'enabled' => $subject && $subjectTable !== '',
+                'table'   => $subject ? $subjectTable : '',
+                'pk'      => $subjectPk,
+                'title'   => $subjectTitle,
+            ],
+            'auth'        => [
+                'mode'                => $auth,
+                'admin_table'         => $prefix . $name . '_admin',
+                'dept_table'          => $prefix . $name . '_dept',
+                'role_table'          => $prefix . $name . '_role',
+                'admin_role_table'    => $prefix . $name . '_admin_role',
+                'role_node_table'     => $prefix . $name . '_role_node',
+                'admin_subject_table' => $prefix . $name . '_admin_subject',
+            ],
+        ];
+    }
+
+    /**
+     * 校验主体表配置
+     * @param string $table 完整表名（已补全库前缀）
+     * @param string $pk    主键字段
+     * @return string 错误信息，空字符串表示通过
+     */
+    protected function validateSubject(string $table, string $pk): string
+    {
+        if ($table === '' || preg_match('/^[A-Za-z0-9_]+$/', $table) !== 1) {
+            return '--subject=1 时必须通过 --subject-table 指定主体表（仅允许字母、数字与下划线）';
+        }
+        if (preg_match('/^[A-Za-z0-9_]+$/', $pk) !== 1) {
+            return '--subject-pk 仅允许字母、数字与下划线';
+        }
+        if (!SubjectService::tableExists($table)) {
+            return '主体表不存在：' . $table;
+        }
+        $prefix = $this->tablePrefix();
+        $bare   = $prefix !== '' && str_starts_with($table, $prefix) ? substr($table, strlen($prefix)) : $table;
+        if (in_array($bare, array_merge(InstallService::SYSTEM_TABLES, ['migrations']), true)) {
+            return '主体表不能使用系统表：' . $table;
+        }
+        $columns = $this->tableColumns($table);
+        if ($columns !== [] && !in_array($pk, $columns, true)) {
+            return '主体表 ' . $table . ' 不存在字段：' . $pk;
+        }
+        return '';
+    }
+
+    /**
+     * 表名归一化：未带库前缀时自动补全
+     * @param string $table
+     * @return string
+     */
+    protected function normalizeTable(string $table): string
+    {
+        $table = trim($table);
+        if ($table === '') {
+            return '';
+        }
+        $prefix = $this->tablePrefix();
+        if ($prefix !== '' && !str_starts_with($table, $prefix)) {
+            $table = $prefix . $table;
+        }
+        return $table;
+    }
+
+    /**
+     * 数据库表前缀
+     * @return string
+     */
+    protected function tablePrefix(): string
+    {
+        $prefix = (string) config('database.connections.' . config('database.default', 'mysql') . '.prefix', 'fa_');
+        return $prefix === '' ? 'fa_' : $prefix;
+    }
+
+    /**
+     * 数据表字段列表
+     * @param string $table
+     * @return array<int,string>
+     */
+    protected function tableColumns(string $table): array
+    {
+        try {
+            $rows = Db::query('SHOW COLUMNS FROM `' . preg_replace('/[^A-Za-z0-9_]/', '', $table) . '`');
+        } catch (\Throwable $e) {
+            return [];
+        }
+        $columns = [];
+        foreach ((array) $rows as $row) {
+            $columns[] = (string) ($row['Field'] ?? '');
+        }
+        return $columns;
+    }
+
+    /**
+     * 建表（已存在时跳过；新建的表记入回滚列表）
+     * @param string $table
+     * @param string $ddl
+     * @return void
+     */
+    protected function makeTable(string $table, string $ddl): void
+    {
+        if ($table === '' || SubjectService::tableExists($table)) {
+            return;
+        }
+        Db::execute($ddl);
+        $this->createdTables[] = $table;
+    }
+
+    /**
+     * 回滚本次新建的数据表（DROP，吞掉异常避免掩盖原始错误）
+     * @return void
+     */
+    protected function rollbackTables(): void
+    {
+        foreach (array_reverse($this->createdTables) as $table) {
+            try {
+                Db::execute('DROP TABLE IF EXISTS `' . preg_replace('/[^A-Za-z0-9_]/', '', (string) $table) . '`');
+            } catch (\Throwable $e) {
+                continue;
+            }
+        }
+        $this->createdTables = [];
+    }
+
+    /**
+     * 创建应用内权限管理子菜单（挂在应用顶级菜单下）
+     * 节点必须先由 NodeService::scan() 注册，否则菜单 URL 校验不通过
+     * @param string $name
+     * @param array  $profile
+     * @param int    $parentId
+     * @return void
+     */
+    protected function makeAppMenus(string $name, array $profile, int $parentId): void
+    {
+        $sort = 10;
+        foreach (AppAuthScaffold::menus($name, $profile) as $item) {
+            $url = (string) ($item['url'] ?? '');
+            if ($url === '') {
+                continue;
+            }
+            if (Menu::where('node_sign', '=', $url)->find() === null) {
+                MenuService::save([
+                    'pid'       => $parentId,
+                    'app'       => $name,
+                    'type'      => 1,
+                    'title'     => (string) ($item['title'] ?? $url),
+                    'icon'      => (string) ($item['icon'] ?? 'layui-icon-app'),
+                    'url'       => $url,
+                    'node_sign' => $url,
+                    'sort'      => $sort,
+                    'status'    => 1,
+                    'target'    => 0,
+                ]);
+            }
+            $sort += 10;
+        }
+    }
+
+    /**
+     * 独立权限：创建应用默认角色（独立角色表）并绑定本应用全部节点
+     * @param array  $profile
+     * @param string $title
+     * @return void
+     */
+    protected function makeIndependentRole(array $profile, string $title): void
+    {
+        $roleTable     = (string) $profile['auth']['role_table'];
+        $roleNodeTable = (string) $profile['auth']['role_node_table'];
+        $roleName      = $title . '管理员';
+        if ($roleTable === '' || $roleNodeTable === '' || !SubjectService::tableExists($roleTable)) {
+            return;
+        }
+        if (Db::table($roleTable)->where('name', $roleName)->where('subject_id', 0)->find() !== null) {
+            return;
+        }
+        $now    = time();
+        $roleId = (int) Db::table($roleTable)->insertGetId([
+            'subject_id'  => 0,
+            'pid'         => 0,
+            'name'        => $roleName,
+            'remark'      => '生成应用时自动创建，默认拥有本应用全部节点',
+            'sort'        => 0,
+            'status'      => 1,
+            'create_time' => $now,
+            'update_time' => $now,
+        ]);
+        $nodeIds = AuthNode::where('app', '=', $profile['name'])->where('status', '=', 1)->column('id');
+        $rows = [];
+        foreach ($nodeIds as $nodeId) {
+            $rows[] = ['role_id' => $roleId, 'node_id' => (int) $nodeId];
+        }
+        if ($rows !== []) {
+            Db::table($roleNodeTable)->insertAll($rows);
+        }
+    }
+
+    /**
+     * 独立权限：创建初始管理员（admin / 随机密码，仅命令输出可见）
+     * @param array  $profile
+     * @param string $title
+     * @return array{username:string,password:string} 空数组表示未创建（表缺失或已存在 admin）
+     */
+    protected function makeInitialAdmin(array $profile, string $title): array
+    {
+        $table = (string) $profile['auth']['admin_table'];
+        if ($table === '' || !SubjectService::tableExists($table)) {
+            return [];
+        }
+        if (Db::table($table)->where('username', 'admin')->find() !== null) {
+            return [];
+        }
+        $password = substr(str_shuffle('ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'), 0, 12);
+        $now      = time();
+        Db::table($table)->insert([
+            'subject_id'      => 0,
+            'dept_id'         => 0,
+            'username'        => 'admin',
+            'password'        => password_hash($password, PASSWORD_DEFAULT),
+            'nickname'        => $title . '超管',
+            'avatar'          => '',
+            'mobile'          => '',
+            'email'           => '',
+            'is_super'        => 1,
+            'status'          => 1,
+            'login_fail'      => 0,
+            'lock_until'      => 0,
+            'login_token'     => '',
+            'last_login_time' => 0,
+            'last_login_ip'   => '',
+            'remark'          => '生成应用时自动创建，请及时修改密码',
+            'create_time'     => $now,
+            'update_time'     => $now,
+        ]);
+        return ['username' => 'admin', 'password' => $password];
     }
 
     /**
@@ -361,11 +711,50 @@ PHP;
 
     /**
      * 应用级配置模板
+     * @param string $name
      * @param string $title
+     * @param array  $profile
      * @return string
      */
-    protected function configTemplate(string $name, string $title): string
+    protected function configTemplate(string $name, string $title, array $profile): string
     {
+        $subject = $profile['subject'];
+        $auth    = $profile['auth'];
+
+        $body  = "    // 应用标识\n";
+        $body .= "    'app_code'  => " . var_export($name, true) . ",\n";
+        $body .= "    // 应用标题（布局标题与页面标题使用）\n";
+        $body .= "    'app_title' => " . var_export($title, true) . ",\n";
+        $body .= "    // 主体绑定：应用核心实体（机构/企业等），管理员与业务数据按主体隔离\n";
+        $body .= "    'subject'   => [\n";
+        $body .= "        'enabled' => " . ($subject['enabled'] ? 1 : 0) . ",\n";
+        $body .= "        'table'   => " . var_export((string) $subject['table'], true) . ",\n";
+        $body .= "        'pk'      => " . var_export((string) $subject['pk'], true) . ",\n";
+        $body .= "        'title'   => " . var_export((string) $subject['title'], true) . ",\n";
+        $body .= "    ],\n";
+        if ($auth['mode'] === 'independent') {
+            $body .= "    // 权限体系：independent=应用独立一套权限表（管理员/部门/角色），菜单与权限节点仍由总后台统一管理\n";
+            $body .= "    'auth'      => [\n";
+            $body .= "        'mode'                => 'independent',\n";
+            $body .= "        'admin_table'         => " . var_export((string) $auth['admin_table'], true) . ",\n";
+            $body .= "        'dept_table'          => " . var_export((string) $auth['dept_table'], true) . ",\n";
+            $body .= "        'role_table'          => " . var_export((string) $auth['role_table'], true) . ",\n";
+            $body .= "        'admin_role_table'    => " . var_export((string) $auth['admin_role_table'], true) . ",\n";
+            $body .= "        'role_node_table'     => " . var_export((string) $auth['role_node_table'], true) . ",\n";
+            $body .= "    ],\n";
+        } elseif ($subject['enabled']) {
+            $body .= "    // 权限体系：inherit=与总后台共用权限表，仅增加管理员主体映射表\n";
+            $body .= "    'auth'      => [\n";
+            $body .= "        'mode'                => 'inherit',\n";
+            $body .= "        'admin_subject_table' => " . var_export((string) $auth['admin_subject_table'], true) . ",\n";
+            $body .= "    ],\n";
+        } else {
+            $body .= "    // 权限体系：inherit=与总后台共用权限表\n";
+            $body .= "    'auth'      => [\n";
+            $body .= "        'mode' => 'inherit',\n";
+            $body .= "    ],\n";
+        }
+
         $php = <<<'PHP'
 <?php
 // +----------------------------------------------------------------------
@@ -375,14 +764,10 @@ PHP;
 declare(strict_types=1);
 
 return [
-    // 应用标识
-    'app_code'  => '__NAME__',
-    // 应用标题（布局标题与页面标题使用）
-    'app_title' => '__TITLE__',
-];
+__BODY__];
 
 PHP;
-        return str_replace(['__NAME__', '__TITLE__'], [$name, $title], $php);
+        return str_replace('__BODY__', $body, $php);
     }
 
     /**
@@ -521,12 +906,13 @@ HTML;
 
     /**
      * 应用登录控制器（后台/前台应用共用）
-     * 与总后台共用管理员账号体系，登录成功后回到本应用首页
+     * 继承权限：与总后台共用管理员账号体系；独立权限：校验应用独立管理员表
      * @param string $name
      * @param string $title
+     * @param bool   $independent
      * @return string
      */
-    protected function loginTemplate(string $name, string $title): string
+    protected function loginTemplate(string $name, string $title, bool $independent = false): string
     {
         $php = <<<'PHP'
 <?php
@@ -541,13 +927,13 @@ namespace app\__NAME__\controller;
 use app\common\attribute\AuthNode;
 use app\common\base\BaseAdminController;
 use app\common\library\Captcha;
-use app\common\service\AdminService;
+use app\common\service\__AUTH_SERVICE__;
 use think\facade\Session;
 use think\Response;
 
 /**
  * 应用独立登录入口
- * 与总后台共用管理员账号体系（验证码、失败锁定、IP 白名单策略一致）
+ * __LOGIN_DESC__
  */
 class Login extends BaseAdminController
 {
@@ -559,7 +945,7 @@ class Login extends BaseAdminController
     public function index(): Response
     {
         // 已登录直接进入本应用首页，避免重复登录
-        if (!empty($this->admin)) {
+        if (__LOGIN_CHECK__) {
             return redirect('/__NAME__/index/index');
         }
 
@@ -602,7 +988,7 @@ class Login extends BaseAdminController
             return $this->error('请输入账号与密码');
         }
 
-        $admin = AdminService::login($username, $password, (string) ($data['captcha'] ?? ''));
+        $admin = __AUTH_SERVICE__::login(__LOGIN_ARG_PREFIX__$username, $password, (string) ($data['captcha'] ?? ''));
 
         return $this->success([
             'nickname' => $admin['nickname'],
@@ -617,7 +1003,7 @@ class Login extends BaseAdminController
     #[AuthNode(title: '__TITLE__退出登录', module: '__NAME__', app: '__NAME__')]
     public function logout(): Response
     {
-        AdminService::logout();
+        __AUTH_SERVICE__::logout();
 
         if ($this->request->isAjax()) {
             return $this->success(['url' => '/__NAME__/login/index'], '已退出登录');
@@ -627,7 +1013,19 @@ class Login extends BaseAdminController
 }
 
 PHP;
-        return str_replace(['__NAME__', '__TITLE__'], [$name, $title], $php);
+        $replace = [
+            '__AUTH_SERVICE__'     => $independent ? 'AppAuthService' : 'AdminService',
+            '__LOGIN_ARG_PREFIX__' => $independent ? "'__NAME__', " : '',
+            '__LOGIN_DESC__'       => $independent
+                ? '使用本应用独立管理员账号登录（与总后台账号隔离，验证码、失败锁定策略一致）'
+                : '与总后台共用管理员账号体系（验证码、失败锁定、IP 白名单策略一致）',
+            '__LOGIN_CHECK__'      => $independent
+                ? "!empty(\$this->admin) && (string) (\$this->admin['app'] ?? '') === '__NAME__'"
+                : '!empty($this->admin)',
+            '__NAME__'             => $name,
+            '__TITLE__'            => $title,
+        ];
+        return str_replace(array_keys($replace), array_values($replace), $php);
     }
 
     /**

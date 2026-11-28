@@ -10,6 +10,8 @@ namespace app\common\middleware;
 
 use app\common\library\Node;
 use app\common\service\AdminService;
+use app\common\service\AppAuthService;
+use app\common\service\AppProfile;
 use Closure;
 use think\facade\Config;
 use think\facade\Session;
@@ -49,6 +51,11 @@ class AdminAuth
         // 1) 免登录白名单
         if (in_array($sign, $this->noNeedLogin, true) || $this->isLoginEntry($sign)) {
             return $next($request);
+        }
+
+        // 独立权限应用：登录态必须来自本应用自己的管理员表
+        if (AppProfile::independent($app)) {
+            return $this->handleIndependent($request, $next, $app);
         }
 
         $admin = Session::get('admin');
@@ -97,6 +104,39 @@ class AdminAuth
 
         // 5) 账号状态与登录令牌复核（禁用/强制下线/异地登录后立即失效）
         $reason = AdminService::verifySession((int) $admin['id'], (string) Session::get('login_token', ''));
+        if ($reason !== '') {
+            Session::delete('admin');
+            Session::delete('login_token');
+            return $this->unauthorized($request, $reason, 401, $app);
+        }
+
+        return $next($request);
+    }
+
+    /**
+     * 独立权限应用的登录校验
+     * 会话必须属于当前应用（session.admin.app），并用独立管理员表复核状态与令牌
+     * @param \think\Request $request
+     * @param Closure        $next
+     * @param string         $app
+     * @return Response
+     */
+    protected function handleIndependent($request, Closure $next, string $app): Response
+    {
+        $admin = Session::get('admin');
+        if (empty($admin['id']) || (string) ($admin['app'] ?? '') !== $app) {
+            return $this->unauthorized($request, '登录状态已失效，请重新登录', 401, $app);
+        }
+
+        // 空闲超时检测
+        $expire = (int) Config::get('freeadmin.admin.session_expire', 7200);
+        if ($expire > 0 && !empty($admin['login_time']) && (time() - (int) $admin['login_time']) > $expire) {
+            Session::delete('admin');
+            return $this->unauthorized($request, '登录已超时，请重新登录', 401, $app);
+        }
+
+        // 账号状态与登录令牌复核（独立管理员表）
+        $reason = AppAuthService::verifySession($app, (int) $admin['id'], (string) Session::get('login_token', ''));
         if ($reason !== '') {
             Session::delete('admin');
             Session::delete('login_token');
