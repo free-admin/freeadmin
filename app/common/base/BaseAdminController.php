@@ -75,8 +75,10 @@ abstract class BaseAdminController
     protected function render(string $template, array $vars = [], ?string $layout = null): Response
     {
         // 1) 公共变量：登录态、应用名、节点权限集合、当前布局
+        // 菜单/权限范围：总后台显示全部应用，业务应用只显示自身
         $layoutService = new LayoutService($this->app);
         $pref          = $layoutService->current();
+        $menuApp       = $this->menuApp();
 
         $vars = array_merge([
             'app_name'    => $this->appName,
@@ -93,9 +95,9 @@ abstract class BaseAdminController
             'site_name'   => fa_config('site_name', 'FreeAdmin'),
             'site_logo'   => fa_config('site_logo', ''),
             'page_title'  => '后台首页',
-            'menus'       => $layoutService->menus(),
-            'top_menus'   => $layoutService->topMenus(),
-            'auth_nodes'  => $layoutService->authNodeJson(),
+            'menus'       => $layoutService->menus($menuApp),
+            'top_menus'   => $layoutService->topMenus($menuApp),
+            'auth_nodes'  => $layoutService->authNodeJson($menuApp),
             'version'     => (string) config('freeadmin.version'),
             'csrf_token'  => Session::get('__token__', ''),
             // 演示模式标记（.env [APP] DEMO_MODE）：前端据此拦截写请求并在顶栏显示徽标
@@ -197,11 +199,20 @@ abstract class BaseAdminController
             'page_title'  => '',
             'page_action' => (string) $this->request->action(),
             // 独立页面同样需要权限节点，供 FA.auth 控制按钮显隐
-            'auth_nodes'  => $layoutService->authNodeJson(),
+            'auth_nodes'  => $layoutService->authNodeJson($this->menuApp()),
             'pref'        => $layoutService->current(),
             // 演示模式标记（.env [APP] DEMO_MODE）
             'demo'        => (int) (bool) config('freeadmin.demo.enable', false),
         ];
+    }
+
+    /**
+     * 菜单/权限展示的应用范围：总后台显示全部应用，业务应用只显示自身
+     * @return string
+     */
+    protected function menuApp(): string
+    {
+        return $this->appName === 'admin' ? '' : $this->appName;
     }
 
     /**

@@ -16,7 +16,7 @@ use think\Validate;
 class RoleValidate extends Validate
 {
     protected $rule = [
-        'name'    => 'require|length:1,50|unique:role',
+        'name'    => 'require|length:1,50',
         'pid'     => 'integer|egt:0',
         'remark'  => 'max:255',
         'sort'    => 'integer|between:0,9999',
@@ -26,7 +26,6 @@ class RoleValidate extends Validate
     protected $message = [
         'name.require'  => '请输入角色名称',
         'name.length'   => '角色名称长度为 1-50 个字符',
-        'name.unique'   => '角色名称已存在，请更换',
         'pid.integer'   => '上级角色取值不合法',
         'pid.egt'       => '上级角色取值不合法',
         'remark.max'    => '备注长度不能超过 255 个字符',
@@ -54,11 +53,11 @@ class RoleValidate extends Validate
 
     /**
      * 编辑场景
+     * 角色名称同应用唯一由控制器校验（按 app 分组，不能用表级 unique）
      * @return static
      */
     public function sceneEdit(): static
     {
-        return $this->only(['id', 'name', 'pid', 'remark', 'sort', 'status'])
-            ->append('name', 'unique:role');
+        return $this->only(['id', 'name', 'pid', 'remark', 'sort', 'status']);
     }
 }

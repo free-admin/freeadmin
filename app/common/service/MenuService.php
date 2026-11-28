@@ -48,7 +48,8 @@ class MenuService
         if ($rows === []) {
             return [];
         }
-        $nodes = $isSuper ? [] : NodeService::adminNodeIds($adminId);
+        // 非超管：按应用维度的角色节点并集过滤（总后台 $app 为空时取全部并集）
+        $nodes = $isSuper ? [] : NodeService::adminNodeIds($adminId, $app);
 
         $list = [];
         foreach ($rows as $row) {

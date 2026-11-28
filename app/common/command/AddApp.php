@@ -8,6 +8,9 @@ declare(strict_types=1);
 
 namespace app\common\command;
 
+use app\common\model\AuthNode;
+use app\common\model\Role;
+use app\common\model\RoleNode;
 use app\common\service\GeneratedAppService;
 use app\common\service\MenuService;
 use app\common\service\NodeService;
@@ -18,14 +21,16 @@ use think\console\Output;
 
 /**
  * 新建业务应用命令
- * 用法：php think freeadmin:app --name=shop --title=商城
+ * 用法：php think freeadmin:app --name=shop --title=商城 --type=admin
+ * type=admin 后台应用：生成左侧菜单、登录界面、权限节点与默认角色
+ * type=front 前台应用：生成登录界面，不创建后台菜单与默认角色
  * 生成 app/{name} 目录结构（controller/model/validate/view）、应用级中间件与应用配置，
- * 输出默认 Index 控制器，并自动写入权限节点。
+ * 输出默认 Index/Login 控制器，并自动写入权限节点。
  */
 class AddApp extends Command
 {
-    /** 保留应用名，禁止占用（含系统内置应用） */
-    protected const RESERVED = ['admin', 'api', 'install', 'common', 'index'];
+    /** 保留应用名，禁止占用（仅包含实际存在的系统内置应用） */
+    protected const RESERVED = ['admin', 'api', 'install', 'common'];
 
     /** 已创建的文件，异常时回滚 */
     protected array $created = [];
@@ -35,7 +40,8 @@ class AddApp extends Command
         $this->setName('freeadmin:app')
             ->addOption('name', null, Option::VALUE_REQUIRED, '应用目录名（小写字母数字下划线）')
             ->addOption('title', null, Option::VALUE_OPTIONAL, '应用中文名（布局标题与菜单使用）', '业务应用')
-            ->addOption('menu', null, Option::VALUE_OPTIONAL, '是否自动创建默认菜单（1=创建，0=不创建）', '1')
+            ->addOption('type', null, Option::VALUE_OPTIONAL, '应用类型：admin=后台应用（菜单/登录/角色） front=前台应用（仅登录）', 'admin')
+            ->addOption('menu', null, Option::VALUE_OPTIONAL, '后台应用是否自动创建左侧菜单（1=创建，0=不创建）', '1')
             ->addOption('force', null, Option::VALUE_OPTIONAL, '目录已存在时是否继续补齐文件（1=继续补齐，0=中止）', '0')
             ->setDescription('创建一个新的业务应用骨架');
     }
@@ -45,7 +51,13 @@ class AddApp extends Command
         $name  = strtolower(trim((string) $input->getOption('name')));
         $title = trim((string) $input->getOption('title')) ?: '业务应用';
         $force = (string) $input->getOption('force') === '1';
-        $menu  = (string) $input->getOption('menu') === '1';
+        $type  = strtolower(trim((string) $input->getOption('type')));
+        if (!in_array($type, GeneratedAppService::TYPES, true)) {
+            $output->writeln('<error>--type 仅支持 admin（后台应用）或 front（前台应用）</error>');
+            return 1;
+        }
+        // 前台应用不参与后台菜单体系
+        $menu = $type === 'admin' && (string) $input->getOption('menu') === '1';
 
         if ($name === '' || !preg_match('/^[a-z][a-z0-9_]*$/', $name)) {
             $output->writeln('<error>--name 必须以小写字母开头，仅允许小写字母、数字与下划线</error>');
@@ -64,15 +76,23 @@ class AddApp extends Command
 
         try {
             $this->makeDirectory($appDir);
-            $this->makeFile($appDir . DIRECTORY_SEPARATOR . 'middleware.php', $this->middlewareTemplate());
+            $this->makeFile($appDir . DIRECTORY_SEPARATOR . 'middleware.php', $this->middlewareTemplate($type));
             $this->makeFile($appDir . DIRECTORY_SEPARATOR . 'config' . DIRECTORY_SEPARATOR . 'app.php', $this->configTemplate($name, $title));
-            $this->makeFile($appDir . DIRECTORY_SEPARATOR . 'controller' . DIRECTORY_SEPARATOR . 'Index.php', $this->indexTemplate($name, $title));
-            $this->makeFile($appDir . DIRECTORY_SEPARATOR . 'view' . DIRECTORY_SEPARATOR . 'index' . DIRECTORY_SEPARATOR . 'index.html', $this->frameTemplate($name, $title));
-            $this->makeFile($appDir . DIRECTORY_SEPARATOR . 'view' . DIRECTORY_SEPARATOR . 'index' . DIRECTORY_SEPARATOR . 'welcome.html', $this->welcomeTemplate($title));
+            $this->makeFile($appDir . DIRECTORY_SEPARATOR . 'controller' . DIRECTORY_SEPARATOR . 'Index.php', $this->indexTemplate($name, $title, $type));
+            $this->makeFile($appDir . DIRECTORY_SEPARATOR . 'controller' . DIRECTORY_SEPARATOR . 'Login.php', $this->loginTemplate($name, $title));
+            if ($type === 'admin') {
+                // 后台应用：框架页 + iframe 欢迎页 + 后台布局（复用 admin 布局）
+                $this->makeFile($appDir . DIRECTORY_SEPARATOR . 'view' . DIRECTORY_SEPARATOR . 'index' . DIRECTORY_SEPARATOR . 'index.html', $this->frameTemplate($name, $title));
+                $this->makeFile($appDir . DIRECTORY_SEPARATOR . 'view' . DIRECTORY_SEPARATOR . 'index' . DIRECTORY_SEPARATOR . 'welcome.html', $this->welcomeTemplate($title));
+                $this->makeLayout($appDir);
+            } else {
+                // 前台应用：单页展示，不生成后台布局与菜单
+                $this->makeFile($appDir . DIRECTORY_SEPARATOR . 'view' . DIRECTORY_SEPARATOR . 'index' . DIRECTORY_SEPARATOR . 'index.html', $this->frontIndexTemplate($title));
+            }
+            $this->makeFile($appDir . DIRECTORY_SEPARATOR . 'view' . DIRECTORY_SEPARATOR . 'login' . DIRECTORY_SEPARATOR . 'index.html', $this->loginViewTemplate($name, $title));
             $this->makePageShell($appDir, $title);
-            $this->makeLayout($appDir);
-            // 生成标记：后台应用管理据此识别「可删除的生成应用」
-            $this->makeFile($appDir . DIRECTORY_SEPARATOR . GeneratedAppService::MARKER, $this->markerTemplate($name, $title));
+            // 生成标记：后台应用管理据此识别「可删除的生成应用」与前后台类型
+            $this->makeFile($appDir . DIRECTORY_SEPARATOR . GeneratedAppService::MARKER, $this->markerTemplate($name, $title, $type, $menu));
         } catch (\Throwable $e) {
             $this->rollback();
             $output->writeln('<error>创建失败，已回滚本次新建文件：' . $e->getMessage() . '</error>');
@@ -80,26 +100,38 @@ class AddApp extends Command
         }
 
         // 自动注册默认节点（多应用模式下无需手工修改 config/app.php）
-        NodeService::register($name, 'Index', 'index', $title . '首页', $name, 1);
-        NodeService::register($name, 'Index', 'welcome', $title . '欢迎页', $name, 0);
-        if ($menu) {
-            MenuService::ensureAppMenu($name, $title);
+        NodeService::register($name, 'Index', 'index', $title . '首页', $name, $type === 'admin' ? 1 : 0);
+        if ($type === 'admin') {
+            NodeService::register($name, 'Index', 'welcome', $title . '欢迎页', $name, 0);
+        }
+        NodeService::register($name, 'Login', 'index', $title . '登录页', $name, 0);
+        NodeService::register($name, 'Login', 'captcha', $title . '图形验证码', $name, 0);
+        NodeService::register($name, 'Login', 'dologin', $title . '账号登录', $name, 0);
+        NodeService::register($name, 'Login', 'logout', $title . '退出登录', $name, 0);
+        if ($type === 'admin') {
+            if ($menu) {
+                MenuService::ensureAppMenu($name, $title);
+            }
+            // 应用默认角色：归属本应用并绑定本应用全部节点
+            $this->makeDefaultRole($name, $title);
         }
         NodeService::clearCache();
 
-        $output->writeln('<info>应用创建成功：app/' . $name . '</info>');
+        $output->writeln('<info>应用创建成功：app/' . $name . '（' . ($type === 'admin' ? '后台应用' : '前台应用') . '）</info>');
         foreach ($this->created as $file) {
             $output->writeln('  + ' . str_replace(root_path(), '', $file));
         }
         $output->writeln('<comment>下一步：</comment>');
-        $output->writeln('  1) 访问 /' . $name . '/index/index 查看默认页面');
-        if ($menu) {
-            $output->writeln('  2) 已创建默认菜单，刷新后台页面即可在左侧菜单看到「' . $title . '」');
+        $output->writeln('  1) 登录地址：/' . $name . '/login/index（使用后台管理员账号登录）');
+        if ($type === 'admin') {
+            $output->writeln('  2) 首页地址：/' . $name . '/index/index' . ($menu ? '；左侧菜单已创建，刷新后台页面即可看到「' . $title . '」' : '；未创建菜单，可在【菜单管理】中新增'));
+            $output->writeln('  3) 已在【角色管理】创建默认角色「' . $title . '管理员」（应用：' . $name . '），可分配给管理员');
         } else {
-            $output->writeln('  2) 在【菜单管理】中新增菜单并绑定节点：' . $name . '/index/index');
+            $output->writeln('  2) 首页地址：/' . $name . '/index/index（前台应用不生成后台左侧菜单）');
         }
-        $output->writeln('  3) 使用 php think freeadmin:build --app=' . $name . ' --table=fa_xxx --controller=Xxx 生成业务模块');
-        $output->writeln('  4) 可在【代码生成 - 应用管理】中一键删除本应用（不删除数据表与业务数据）');
+        $step = $type === 'admin' ? 4 : 3;
+        $output->writeln('  ' . $step . ') 使用 php think freeadmin:build --app=' . $name . ' --table=fa_xxx --controller=Xxx 生成业务模块');
+        $output->writeln('  ' . ($step + 1) . ') 可在【代码生成 - 应用管理】中一键删除本应用（不删除数据表与业务数据）');
 
         return 0;
     }
@@ -108,19 +140,57 @@ class AddApp extends Command
      * 生成标记内容（后台应用管理读取）
      * @param string $name
      * @param string $title
+     * @param string $type
+     * @param bool   $menu
      * @return string
      */
-    protected function markerTemplate(string $name, string $title): string
+    protected function markerTemplate(string $name, string $title, string $type = 'admin', bool $menu = true): string
     {
         $data = [
             'name'       => $name,
             'title'      => $title,
+            'type'       => $type,
+            'menu'       => $menu ? 1 : 0,
             'generator'  => 'freeadmin:app',
             'version'    => (string) config('freeadmin.version', '1.0.0'),
             'created_at' => date('Y-m-d H:i:s'),
             'updated_at' => date('Y-m-d H:i:s'),
         ];
         return (string) json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) . PHP_EOL;
+    }
+
+    /**
+     * 创建应用默认角色并绑定本应用全部节点
+     * @param string $name
+     * @param string $title
+     * @return void
+     */
+    protected function makeDefaultRole(string $name, string $title): void
+    {
+        $roleName = $title . '管理员';
+        $exists   = Role::where('app', '=', $name)->where('name', '=', $roleName)->find();
+        if ($exists !== null) {
+            return;
+        }
+        $role = Role::create([
+            'pid'        => 0,
+            'app'        => $name,
+            'name'       => $roleName,
+            'remark'     => '生成应用时自动创建，默认拥有本应用全部节点',
+            'sort'       => 0,
+            'status'     => 1,
+            'data_scope' => 0,
+            'dept_ids'   => '',
+        ]);
+        $nodeIds = AuthNode::where('app', '=', $name)->where('status', '=', 1)->column('id');
+        if ($nodeIds === []) {
+            return;
+        }
+        $rows = [];
+        foreach ($nodeIds as $nodeId) {
+            $rows[] = ['role_id' => (int) $role['id'], 'node_id' => (int) $nodeId];
+        }
+        (new RoleNode())->saveAll($rows);
     }
 
     /**
@@ -261,11 +331,16 @@ HTML;
     }
 
     /**
-     * 应用中间件模板（与后台同一套鉴权与日志链路）
+     * 应用中间件模板
+     * 后台应用：登录校验 → 权限节点校验 → 表单令牌 → 操作日志
+     * 前台应用：登录校验 → 表单令牌 → 操作日志（不参与 RBAC 节点鉴权）
+     * @param string $type
+     * @return string
      */
-    protected function middlewareTemplate(): string
+    protected function middlewareTemplate(string $type = 'admin'): string
     {
-        return <<<'PHP'
+        $permission = $type === 'admin' ? "    \\app\\common\\middleware\\Permission::class,\n" : '';
+        $php = <<<'PHP'
 <?php
 // +----------------------------------------------------------------------
 // | 业务应用中间件（由 php think freeadmin:app 生成）
@@ -276,12 +351,12 @@ declare(strict_types=1);
 
 return [
     \app\common\middleware\AdminAuth::class,
-    \app\common\middleware\Permission::class,
-    \app\common\middleware\FormToken::class,
+__PERMISSION__    \app\common\middleware\FormToken::class,
     \app\common\middleware\OperationLog::class,
 ];
 
 PHP;
+        return str_replace('__PERMISSION__', $permission, $php);
     }
 
     /**
@@ -312,12 +387,29 @@ PHP;
 
     /**
      * 默认控制器模板
+     * 后台应用：框架页 + 欢迎页（iframe 嵌套）
+     * 前台应用：单页（page 外壳，不套后台布局与菜单）
+     * @param string $name
      * @param string $title
+     * @param string $type
      * @return string
      */
-    protected function indexTemplate(string $name, string $title): string
+    protected function indexTemplate(string $name, string $title, string $type = 'admin'): string
     {
-        $php = <<<'PHP'
+        return str_replace(
+            ['__NAME__', '__TITLE__'],
+            [$name, $title],
+            $type === 'front' ? $this->frontIndexControllerTemplate() : $this->adminIndexControllerTemplate()
+        );
+    }
+
+    /**
+     * 后台应用首页控制器（框架页 + iframe 欢迎页）
+     * @return string
+     */
+    protected function adminIndexControllerTemplate(): string
+    {
+        return <<<'PHP'
 <?php
 // +----------------------------------------------------------------------
 // | __TITLE__ 首页控制器（由 php think freeadmin:app 生成）
@@ -363,7 +455,381 @@ class Index extends BaseAdminController
 }
 
 PHP;
+    }
+
+    /**
+     * 前台应用首页控制器（单页展示）
+     * @return string
+     */
+    protected function frontIndexControllerTemplate(): string
+    {
+        return <<<'PHP'
+<?php
+// +----------------------------------------------------------------------
+// | __TITLE__ 首页控制器（由 php think freeadmin:app 生成）
+// +----------------------------------------------------------------------
+
+declare(strict_types=1);
+
+namespace app\__NAME__\controller;
+
+use app\common\attribute\AuthNode;
+use app\common\base\BaseAdminController;
+
+/**
+ * 前台应用首页
+ * 前台应用不参与后台 RBAC 权限与左侧菜单，仅保留登录校验
+ */
+class Index extends BaseAdminController
+{
+    /**
+     * 首页（单页）
+     * @return \think\Response
+     */
+    #[AuthNode(title: '__TITLE__首页', module: '__NAME__', app: '__NAME__')]
+    public function index()
+    {
+        return $this->page('index/index', [
+            'app_title'  => '__TITLE__',
+            'page_title' => '__TITLE__',
+        ]);
+    }
+}
+
+PHP;
+    }
+
+    /**
+     * 前台应用首页视图片段
+     * @param string $title
+     * @return string
+     */
+    protected function frontIndexTemplate(string $title): string
+    {
+        $html = <<<'HTML'
+<div class="layui-card">
+    <div class="layui-card-header">__TITLE__</div>
+    <div class="layui-card-body">
+        <p>前台应用「__TITLE__」骨架已生成。</p>
+        <p>当前登录账号：{$admin.username}</p>
+        <p>前台应用不参与后台 RBAC 权限与左侧菜单，可使用 <code>php think freeadmin:build</code> 生成业务模块并在本应用内自由组织页面。</p>
+    </div>
+</div>
+HTML;
+        return str_replace('__TITLE__', $title, $html);
+    }
+
+    /**
+     * 应用登录控制器（后台/前台应用共用）
+     * 与总后台共用管理员账号体系，登录成功后回到本应用首页
+     * @param string $name
+     * @param string $title
+     * @return string
+     */
+    protected function loginTemplate(string $name, string $title): string
+    {
+        $php = <<<'PHP'
+<?php
+// +----------------------------------------------------------------------
+// | __TITLE__ 登录控制器（由 php think freeadmin:app 生成）
+// +----------------------------------------------------------------------
+
+declare(strict_types=1);
+
+namespace app\__NAME__\controller;
+
+use app\common\attribute\AuthNode;
+use app\common\base\BaseAdminController;
+use app\common\library\Captcha;
+use app\common\service\AdminService;
+use think\facade\Session;
+use think\Response;
+
+/**
+ * 应用独立登录入口
+ * 与总后台共用管理员账号体系（验证码、失败锁定、IP 白名单策略一致）
+ */
+class Login extends BaseAdminController
+{
+    /**
+     * 登录页
+     * @return Response
+     */
+    #[AuthNode(title: '__TITLE__登录页', module: '__NAME__', app: '__NAME__')]
+    public function index(): Response
+    {
+        // 已登录直接进入本应用首页，避免重复登录
+        if (!empty($this->admin)) {
+            return redirect('/__NAME__/index/index');
+        }
+
+        return Response::create($this->viewPath . 'login/index.html', 'view')->assign([
+            'app_name'     => '__NAME__',
+            'app_title'    => '__TITLE__',
+            'site_name'    => (string) fa_config('site_name', 'FreeAdmin'),
+            'version'      => (string) config('freeadmin.version'),
+            'need_captcha' => (int) fa_config('login_captcha', 1) === 1,
+            'csrf_token'   => (string) Session::get('__token__', ''),
+        ]);
+    }
+
+    /**
+     * 图形验证码（返回 base64，前端直接赋给 img.src）
+     * @return Response
+     */
+    #[AuthNode(title: '__TITLE__图形验证码', module: '__NAME__', app: '__NAME__')]
+    public function captcha(): Response
+    {
+        if ((int) fa_config('login_captcha', 1) !== 1) {
+            return $this->success(['need_captcha' => 0, 'image' => '']);
+        }
+        $data = Captcha::create(4);
+
+        return $this->success(['need_captcha' => 1, 'image' => $data['image']]);
+    }
+
+    /**
+     * 执行登录
+     * @return Response
+     */
+    #[AuthNode(title: '__TITLE__账号登录', module: '__NAME__', app: '__NAME__')]
+    public function dologin(): Response
+    {
+        $data     = $this->only(['username', 'password', 'captcha']);
+        $username = (string) ($data['username'] ?? '');
+        $password = (string) ($data['password'] ?? '');
+        if ($username === '' || $password === '') {
+            return $this->error('请输入账号与密码');
+        }
+
+        $admin = AdminService::login($username, $password, (string) ($data['captcha'] ?? ''));
+
+        return $this->success([
+            'nickname' => $admin['nickname'],
+            'url'      => '/__NAME__/index/index',
+        ], '登录成功');
+    }
+
+    /**
+     * 退出登录
+     * @return Response
+     */
+    #[AuthNode(title: '__TITLE__退出登录', module: '__NAME__', app: '__NAME__')]
+    public function logout(): Response
+    {
+        AdminService::logout();
+
+        if ($this->request->isAjax()) {
+            return $this->success(['url' => '/__NAME__/login/index'], '已退出登录');
+        }
+        return redirect('/__NAME__/login/index');
+    }
+}
+
+PHP;
         return str_replace(['__NAME__', '__TITLE__'], [$name, $title], $php);
+    }
+
+    /**
+     * 应用登录视图（自包含样式与交互，不依赖后台布局）
+     * @param string $name
+     * @param string $title
+     * @return string
+     */
+    protected function loginViewTemplate(string $name, string $title): string
+    {
+        $html = <<<'HTML'
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="fa-csrf-token" content="{$csrf_token}">
+    <title>登录 - {$app_title|htmlentities}</title>
+    <link rel="stylesheet" href="/static/layui/css/layui.css">
+    <style>
+        html, body { height: 100%; }
+        body {
+            margin: 0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(135deg, #eef3ff 0%, #f7f9fd 55%, #eaf1ff 100%);
+            font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+            color: #1a2233;
+        }
+        .fa-login-card {
+            width: 384px;
+            max-width: calc(100vw - 32px);
+            padding: 34px 32px 24px;
+            border-radius: 14px;
+            background: #fff;
+            box-shadow: 0 18px 46px -20px rgba(31, 61, 128, .35);
+        }
+        .fa-login-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 22px; }
+        .fa-login-badge {
+            display: inline-flex;
+            width: 38px;
+            height: 38px;
+            align-items: center;
+            justify-content: center;
+            border-radius: 10px;
+            background: linear-gradient(135deg, #4c86ff, #2f6bff);
+            color: #fff;
+            font-size: 20px;
+        }
+        .fa-login-name b { display: block; font-size: 16px; }
+        .fa-login-name i { display: block; font-style: normal; font-size: 12px; color: #8a94a6; }
+        .fa-login-card h1 { margin: 0 0 6px; font-size: 22px; }
+        .fa-login-sub { margin: 0 0 22px; font-size: 13px; color: #8a94a6; }
+        .fa-login-field { margin-bottom: 16px; }
+        .fa-login-field .layui-input { height: 44px; border-color: #e3e8f0; border-radius: 8px; }
+        .fa-login-field .layui-input:focus { border-color: #2f6bff; box-shadow: 0 0 0 3px rgba(47, 107, 255, .12); }
+        .fa-login-captcha { display: flex; gap: 10px; }
+        .fa-login-captcha .layui-input { flex: 1 1 auto; }
+        .fa-login-captcha img {
+            flex: 0 0 108px;
+            width: 108px;
+            height: 44px;
+            border: 1px solid #e3e8f0;
+            border-radius: 8px;
+            cursor: pointer;
+            background: #f7f9fd;
+            object-fit: fill;
+        }
+        .fa-login-tip { min-height: 20px; margin-bottom: 8px; font-size: 13px; color: #d92d20; }
+        .fa-login-submit {
+            width: 100%;
+            height: 44px;
+            border: 0;
+            border-radius: 8px;
+            background: linear-gradient(135deg, #4c86ff, #2f6bff);
+            color: #fff;
+            font-size: 15px;
+            letter-spacing: .2em;
+            text-indent: .2em;
+            cursor: pointer;
+        }
+        .fa-login-submit:disabled { background: #b9c6e8; cursor: not-allowed; }
+        .fa-login-foot { margin-top: 18px; text-align: center; font-size: 12px; color: #aeb5bf; }
+    </style>
+</head>
+<body>
+<main class="fa-login-card">
+    <div class="fa-login-brand">
+        <span class="fa-login-badge"><i class="layui-icon layui-icon-app"></i></span>
+        <span class="fa-login-name">
+            <b>{$app_title|htmlentities}</b>
+            <i>{$site_name|htmlentities}</i>
+        </span>
+    </div>
+    <h1>账号登录</h1>
+    <p class="fa-login-sub">使用管理员账号登录本应用</p>
+    <form id="login-form" method="post" autocomplete="off" novalidate>
+        <div class="fa-login-field">
+            <input type="text" name="username" class="layui-input" placeholder="请输入账号"
+                   autocomplete="username" spellcheck="false" required>
+        </div>
+        <div class="fa-login-field">
+            <input type="password" name="password" class="layui-input" placeholder="请输入密码"
+                   autocomplete="current-password" required>
+        </div>
+        {if condition="$need_captcha"}
+        <div class="fa-login-field fa-login-captcha">
+            <input type="text" name="captcha" class="layui-input" placeholder="请输入验证码"
+                   maxlength="6" autocomplete="off" required>
+            <img id="captcha-img" alt="点击刷新验证码" title="点击刷新验证码" src="">
+        </div>
+        {/if}
+        <input type="hidden" name="__token__" value="{$csrf_token}">
+        <div class="fa-login-tip" id="login-tip" role="status" aria-live="polite"></div>
+        <button type="submit" class="fa-login-submit" id="login-submit">登 录</button>
+    </form>
+    <footer class="fa-login-foot">v{$version|htmlentities}</footer>
+</main>
+<script>
+(function () {
+    'use strict';
+
+    var BASE = '/__NAME__';
+    var form = document.getElementById('login-form');
+    var btn = document.getElementById('login-submit');
+    var tip = document.getElementById('login-tip');
+    var capImg = document.getElementById('captcha-img');
+
+    function show(msg) {
+        if (tip) {
+            tip.textContent = msg || '';
+        } else if (msg) {
+            window.alert(msg);
+        }
+    }
+
+    function refreshCaptcha() {
+        if (!capImg) { return; }
+        fetch(BASE + '/login/captcha', {
+            credentials: 'same-origin',
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        }).then(function (r) { return r.json(); }).then(function (res) {
+            if (res && res.code === 0 && res.data && res.data.image) {
+                capImg.src = res.data.image;
+            }
+        }).catch(function () { show('验证码加载失败，请刷新页面重试'); });
+    }
+
+    if (capImg) {
+        capImg.addEventListener('click', refreshCaptcha);
+        refreshCaptcha();
+    }
+
+    function restore() {
+        btn.disabled = false;
+        btn.textContent = '登 录';
+    }
+
+    form.addEventListener('submit', function (e) {
+        e.preventDefault();
+        show('');
+
+        if (!form.username.value.trim()) { show('请输入账号'); form.username.focus(); return; }
+        if (!form.password.value) { show('请输入密码'); form.password.focus(); return; }
+        if (capImg && form.captcha && !form.captcha.value.trim()) {
+            show('请输入验证码'); form.captcha.focus(); return;
+        }
+
+        btn.disabled = true;
+        btn.textContent = '登录中…';
+
+        fetch(BASE + '/login/dologin', {
+            method: 'POST',
+            credentials: 'same-origin',
+            headers: {
+                'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8',
+                'X-Requested-With': 'XMLHttpRequest'
+            },
+            body: new URLSearchParams(new FormData(form)).toString()
+        }).then(function (r) {
+            return r.json();
+        }).then(function (res) {
+            if (res && res.code === 0) {
+                location.href = (res.data && res.data.url) || (BASE + '/index/index');
+                return;
+            }
+            show((res && res.msg) || '登录失败，请重试');
+            if (capImg) { refreshCaptcha(); }
+            if (form.captcha) { form.captcha.value = ''; }
+            restore();
+        }).catch(function () {
+            show('网络异常，请稍后重试');
+            restore();
+        });
+    });
+})();
+</script>
+</body>
+</html>
+HTML;
+        return str_replace(['__NAME__', '__TITLE__'], [$name, $title], $html);
     }
 
     /**

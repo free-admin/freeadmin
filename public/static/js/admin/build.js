@@ -50,14 +50,17 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
                 {field: 'title', title: '应用名称', width: 150, templet: function (row) {
                     return FA.util.escape(row.title || row.name);
                 }},
-                {field: 'builtin', title: '类型', width: 110, align: 'center', templet: function (row) {
-                    if (Number(row.builtin) === 1) {
-                        return '<span class="layui-badge layui-bg-gray">系统内置</span>';
+                {field: 'type', title: '类型', width: 110, align: 'center', templet: function (row) {
+                    var cls = 'layui-bg-gray';
+                    if (row.type === 'admin') {
+                        cls = 'layui-bg-blue';
+                    } else if (row.type === 'front') {
+                        cls = 'layui-bg-green';
+                    } else if (row.type === 'manual') {
+                        cls = 'layui-bg-orange';
                     }
-                    if (Number(row.generated) === 1) {
-                        return '<span class="layui-badge layui-bg-blue">生成应用</span>';
-                    }
-                    return '<span class="layui-badge layui-bg-orange">手工应用</span>';
+                    return '<span class="layui-badge ' + cls + '">'
+                        + FA.util.escape(row.type_text || '') + '</span>';
                 }},
                 {field: 'controllers', title: '控制器', width: 80, align: 'center'},
                 {field: 'modules', title: 'CRUD 模块', width: 95, align: 'center'},
@@ -106,6 +109,12 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
         var $ = FA.$;
         var html = '<form class="layui-form fa-modal-form" id="fa-app-form" lay-filter="fa-app-form" style="padding:20px 24px 4px" onsubmit="return false;">';
 
+        html += '<div class="layui-form-item"><label class="layui-form-label">应用类型</label><div class="layui-input-block">'
+            + '<input type="radio" name="type" value="admin" title="后台应用" lay-filter="fa-app-type" checked>'
+            + '<input type="radio" name="type" value="front" title="前台应用" lay-filter="fa-app-type">'
+            + '<div class="fa-tip-inline" id="fa-app-type-tip">后台应用：生成左侧菜单、登录界面、权限节点与默认角色</div>'
+            + '</div></div>';
+
         html += '<div class="layui-form-item"><label class="layui-form-label">应用名</label><div class="layui-input-block">'
             + '<input type="text" name="name" class="layui-input" placeholder="小写字母开头，如 shop" autocomplete="off">'
             + '<div class="fa-tip-inline">对应目录 app/{应用名}，仅允许小写字母、数字与下划线</div></div></div>';
@@ -113,11 +122,11 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
         html += '<div class="layui-form-item"><label class="layui-form-label">应用名称</label><div class="layui-input-block">'
             + '<input type="text" name="title" class="layui-input" placeholder="如 商城" autocomplete="off"></div></div>';
 
-        html += '<div class="layui-form-item"><label class="layui-form-label">默认菜单</label><div class="layui-input-block">'
+        html += '<div class="layui-form-item" id="fa-app-menu-item"><label class="layui-form-label">默认菜单</label><div class="layui-input-block">'
             + '<input type="checkbox" name="menu" value="1" lay-skin="primary" title="生成后自动创建左侧菜单" checked></div></div>';
 
         html += '<div class="layui-form-item"><div class="layui-input-block" style="margin-left:110px">'
-            + '<span class="layui-word-aux">生成应用骨架、默认控制器、视图、布局与权限节点，不会修改数据库表</span>'
+            + '<span class="layui-word-aux">生成应用骨架、登录界面、视图、布局与权限节点，不会修改数据库表</span>'
             + '</div></div>';
 
         html += '</form>';
@@ -126,16 +135,25 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
             type: 1,
             title: '生成应用',
             content: html,
-            area: ['620px', '420px'],
+            area: ['640px', '500px'],
             shadeClose: false,
             btn: ['开始生成', '取消'],
             success: function (layero) {
                 FA.layui.form.render(null, 'fa-app-form');
                 $(layero).find('#fa-app-form input[name="name"]').trigger('focus');
+                // 类型切换：前台应用不生成后台菜单，隐藏菜单选项并更新说明
+                FA.layui.form.on('radio(fa-app-type)', function (data) {
+                    var isFront = data.value === 'front';
+                    $(layero).find('#fa-app-menu-item').toggle(!isFront);
+                    $(layero).find('#fa-app-type-tip').text(isFront
+                        ? '前台应用：生成登录界面与单页首页，不生成左侧菜单与默认角色'
+                        : '后台应用：生成左侧菜单、登录界面、权限节点与默认角色');
+                });
             },
             yes: function (layerIndex) {
                 var data = FA.form.values('#fa-app-form');
-                data.menu = data.menu === '1' ? '1' : '0';
+                data.type = data.type === 'front' ? 'front' : 'admin';
+                data.menu = (data.type === 'admin' && data.menu === '1') ? '1' : '0';
                 if (!data.name) {
                     FA.modal.msg('请输入应用名', {icon: 2});
                     return;
@@ -160,12 +178,18 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
      */
     function showAppResult(msg, data) {
         var name = data.name || '';
+        var isFront = data.type === 'front';
+        var tip = isFront
+            ? '访问地址：/' + FA.util.escape(name) + '/index/index；登录地址：/' + FA.util.escape(name) + '/login/index；'
+                + '前台应用不生成后台左侧菜单与默认角色'
+            : '访问地址：/' + FA.util.escape(name) + '/index/index；登录地址：/' + FA.util.escape(name) + '/login/index；'
+                + '已创建本应用左侧菜单（刷新后台可见）与默认管理员角色';
         var html = '<div style="padding:16px 20px">'
-            + '<div class="layui-word-aux" style="margin-bottom:10px">' + FA.util.escape(msg) + '</div>'
+            + '<div class="layui-word-aux" style="margin-bottom:10px">' + FA.util.escape(msg)
+            + '（' + FA.util.escape(data.type_text || '') + '）</div>'
             + '<pre class="fa-build-output">' + FA.util.escape(data.output || '') + '</pre>'
             + '<div class="fa-tip-inline" style="margin-top:12px">'
-            + '访问地址：/' + FA.util.escape(name) + '/index/index；刷新后台页面即可在左侧菜单看到新应用；'
-            + '删除该应用可在上方应用列表点击「删除」'
+            + tip + '；删除该应用可在上方应用列表点击「删除」'
             + '</div></div>';
         FA.layui.layer.open({
             type: 1,

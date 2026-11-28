@@ -12,6 +12,7 @@ use app\common\attribute\AuthNode as AuthNodeAttr;
 use app\common\library\Node;
 use app\common\model\Admin as AdminModel;
 use app\common\model\AuthNode;
+use app\common\model\Role;
 use app\common\model\RoleNode;
 use think\facade\Cache;
 use think\facade\Config;
@@ -73,7 +74,7 @@ class NodeService
     /**
      * 管理员是否拥有节点权限
      * 规则：超级管理员拥有全部节点；节点 status=0（已禁用）视为放行；
-     *      节点存在且状态正常时按角色并集判定
+     *      节点存在且状态正常时按「节点所属应用」的角色并集判定（角色按应用隔离）
      * @param int    $adminId
      * @param string $sign
      * @return bool
@@ -89,24 +90,25 @@ class NodeService
             // 未注册或已禁用的节点不做拦截（禁用的节点等同公开）
             return true;
         }
-        $ids = self::adminNodeIds($adminId);
+        $ids = self::adminNodeIds($adminId, (string) $node['app']);
         return in_array((int) $node['id'], $ids, true);
     }
 
     /**
-     * 管理员拥有的全部节点 ID（角色并集，缓存 5 分钟）
-     * @param int $adminId
+     * 管理员拥有的节点 ID（角色并集，缓存 5 分钟）
+     * @param int    $adminId
+     * @param string $app 只统计指定应用的启用角色；空表示全部应用（总后台/API）
      * @return array<int>
      */
-    public static function adminNodeIds(int $adminId): array
+    public static function adminNodeIds(int $adminId, string $app = ''): array
     {
-        $key    = 'fa_node_' . $adminId;
+        $key    = 'fa_node_' . $adminId . ($app !== '' ? '_' . $app : '');
         $expire = (int) Config::get('freeadmin.permission.cache_expire', 300);
         $ids    = Cache::get($key);
         if (is_array($ids)) {
             return $ids;
         }
-        $roleIds = RoleService::adminRoleIds($adminId);
+        $roleIds = RoleService::adminRoleIds($adminId, $app);
         $ids     = $roleIds === [] ? [] : RoleNode::whereIn('role_id', $roleIds)->column('node_id');
         $ids     = array_values(array_unique(array_map('intval', $ids)));
         Cache::set($key, $ids, $expire);
@@ -126,7 +128,7 @@ class NodeService
             $query->where('app', '=', $app);
         }
         $rows  = $query->field('id,sign,title')->select()->toArray();
-        $ids   = self::adminNodeIds($adminId);
+        $ids   = self::adminNodeIds($adminId, $app);
         $list  = [];
         foreach ($rows as $row) {
             if (in_array((int) $row['id'], $ids, true)) {
@@ -145,6 +147,12 @@ class NodeService
     {
         if ($adminId > 0) {
             Cache::delete('fa_node_' . $adminId);
+            // 各应用维度缓存：角色归属应用去重后逐个清理
+            foreach (array_unique(Role::column('app')) as $roleApp) {
+                if ((string) $roleApp !== '') {
+                    Cache::delete('fa_node_' . $adminId . '_' . $roleApp);
+                }
+            }
             // 同时清除该管理员的节点判定缓存
             foreach (AuthNode::column('sign') as $sign) {
                 Cache::delete('fa_auth_' . $adminId . '_' . md5((string) $sign));

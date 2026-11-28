@@ -9,6 +9,12 @@
         <input type="hidden" id="fa-scope-value" value="{$row.data_scope}">
         <input type="hidden" id="fa-dept-ids" value="{$dept_ids_json|raw}">
         <div class="layui-form-item">
+            <label class="layui-form-label">所属应用</label>
+            <div class="layui-input-block">
+                <div class="layui-form-mid">{$app_title|htmlentities}</div>
+            </div>
+        </div>
+        <div class="layui-form-item">
             <label class="layui-form-label">上级角色</label>
             <div class="layui-input-block">
                 <select name="pid">

@@ -6,6 +6,13 @@
 <div class="fa-block">
     <form class="layui-form" id="fa-form" lay-filter="fa-form">
         <div class="layui-form-item">
+            <label class="layui-form-label">所属应用</label>
+            <div class="layui-input-block">
+                <input type="hidden" name="app" value="{$app|htmlentities}">
+                <div class="layui-form-mid">{$app_title|htmlentities}</div>
+            </div>
+        </div>
+        <div class="layui-form-item">
             <label class="layui-form-label">上级角色</label>
             <div class="layui-input-block">
                 <select name="pid">

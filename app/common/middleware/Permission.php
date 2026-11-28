@@ -46,6 +46,11 @@ class Permission
             return $next($request);
         }
 
+        // 各应用独立登录入口（{app}/login/{action}）无需登录态与节点校验
+        if (Node::isLoginEntry($sign)) {
+            return $next($request);
+        }
+
         // 2) 无登录态（正常情况下已被 AdminAuth 拦截，此处兜底）
         if (empty($admin['id'])) {
             throw new ApiException(401, '请先登录');

@@ -178,11 +178,12 @@ class LayoutService
 
     /**
      * 顶部一级菜单（side_top / top / mixed 布局使用）
+     * @param string $app 指定应用，空为全部
      * @return array
      */
-    public function topMenus(): array
+    public function topMenus(string $app = ''): array
     {
-        $menus = $this->menus();
+        $menus = $this->menus($app);
         $top   = [];
         foreach ($menus as $menu) {
             // 控制台（后台首页）只作为标签栏首位的固定标签，不进入顶部一级菜单
@@ -205,9 +206,10 @@ class LayoutService
     /**
      * 当前管理员可用节点 JSON（前端 FA.auth 按钮显隐依据）
      * 超管输出 ["*"]，前端识别通配
+     * @param string $app 指定应用，空为全部应用
      * @return string
      */
-    public function authNodeJson(): string
+    public function authNodeJson(string $app = ''): string
     {
         $admin = fa_admin();
         if (empty($admin['id'])) {
@@ -216,7 +218,7 @@ class LayoutService
         if ((int) ($admin['is_super'] ?? 0) === 1) {
             return json_encode(['*'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         }
-        $signs = array_column(NodeService::adminNodeList((int) $admin['id']), 'sign');
+        $signs = array_column(NodeService::adminNodeList((int) $admin['id'], $app), 'sign');
         return json_encode(array_values(array_unique($signs)), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 

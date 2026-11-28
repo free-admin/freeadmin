@@ -158,6 +158,20 @@ class Node
     }
 
     /**
+     * 是否应用登录入口（{app}/login/{action}）
+     * 各应用拥有独立登录入口，登录相关动作无需登录态与权限节点校验
+     * @param string $sign
+     * @return bool
+     */
+    public static function isLoginEntry(string $sign): bool
+    {
+        $parts = explode('/', strtolower(trim($sign, '/')));
+        return count($parts) === 3
+            && $parts[1] === 'login'
+            && in_array($parts[2], ['index', 'captcha', 'dologin', 'logout'], true);
+    }
+
+    /**
      * 判断 sign 是否在白名单中（支持通配 *）
      * @param string $sign
      * @param array  $allow

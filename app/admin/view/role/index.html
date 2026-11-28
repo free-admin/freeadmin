@@ -7,6 +7,16 @@
     <form class="layui-form fa-search-form" id="search-form" lay-filter="search-form">
         <div class="layui-form-item">
             <div class="layui-inline">
+                <label class="layui-form-label">所属应用</label>
+                <div class="layui-input-inline" style="width:180px">
+                    <select name="app" lay-filter="fa-app-filter">
+                        {volist name="apps" id="vo"}
+                        <option value="{$vo.name|htmlentities}" {if condition="$vo.name == 'admin'"}selected{/if}>{$vo.title|htmlentities}</option>
+                        {/volist}
+                    </select>
+                </div>
+            </div>
+            <div class="layui-inline">
                 <label class="layui-form-label">角色名称</label>
                 <div class="layui-input-inline" style="width:160px">
                     <input type="text" name="name" class="layui-input" placeholder="请输入角色名称" autocomplete="off">

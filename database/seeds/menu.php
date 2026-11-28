@@ -474,7 +474,7 @@ return [
                 'type'      => 1,
                 'title'     => '接口文档',
                 'icon'      => 'layui-icon-template-1',
-                'url'       => 'api/doc/index',
+                'url'       => 'api/v1/doc/index',
                 'node_sign' => 'api/doc/index',
                 'sort'      => 10,
                 'status'    => 1,

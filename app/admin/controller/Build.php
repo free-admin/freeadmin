@@ -263,6 +263,7 @@ class Build extends BaseAdminController
 
     /**
      * 生成应用（调用 freeadmin:app 命令）
+     * type=admin 后台应用（菜单/登录/角色）；type=front 前台应用（仅登录，无后台菜单）
      * @return Response
      */
     #[AuthNode(title: '生成应用', module: '系统管理')]
@@ -272,7 +273,7 @@ class Build extends BaseAdminController
             return $this->error('请求方式错误');
         }
 
-        $data = $this->only(['name', 'title', 'menu']);
+        $data = $this->only(['name', 'title', 'type', 'menu']);
         $name = strtolower(trim((string) ($data['name'] ?? '')));
         if ($name === '' || preg_match('/^[a-z][a-z0-9_]*$/', $name) !== 1) {
             return $this->error('应用名必须以小写字母开头，仅允许小写字母、数字与下划线');
@@ -287,6 +288,12 @@ class Build extends BaseAdminController
             return $this->error('应用目录已存在：app/' . $name);
         }
 
+        // 应用类型：后台应用生成菜单/登录/角色，前台应用仅生成登录入口
+        $type = strtolower(trim((string) ($data['type'] ?? 'admin')));
+        if (!in_array($type, GeneratedAppService::TYPES, true)) {
+            return $this->error('请选择应用类型：后台应用或前台应用');
+        }
+
         // 名称只保留可见字符，避免命令行参数与页面输出异常
         $title = trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', '', (string) ($data['title'] ?? '')));
         if ($title === '') {
@@ -295,11 +302,13 @@ class Build extends BaseAdminController
         if (mb_strlen($title) > 30) {
             return $this->error('应用名称不能超过 30 个字符');
         }
-        $menu = isset($data['menu']) && (string) $data['menu'] === '1';
+        // 前台应用不参与后台菜单体系
+        $menu = $type === 'admin' && isset($data['menu']) && (string) $data['menu'] === '1';
 
         $params = [
             '--name=' . $name,
             '--title=' . $title,
+            '--type=' . $type,
             '--menu=' . ($menu ? '1' : '0'),
         ];
 
@@ -317,9 +326,14 @@ class Build extends BaseAdminController
         }
 
         return $this->success([
-            'name'   => $name,
-            'title'  => $title,
-            'output' => $plain,
+            'name'      => $name,
+            'title'     => $title,
+            'type'      => $type,
+            'type_text' => GeneratedAppService::TYPE_TITLES[$type] ?? $type,
+            'menu'      => $menu ? 1 : 0,
+            'login_url' => '/' . $name . '/login/index',
+            'home_url'  => '/' . $name . '/index/index',
+            'output'    => $plain,
         ], '应用创建成功');
     }
 

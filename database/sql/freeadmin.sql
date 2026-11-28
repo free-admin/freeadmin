@@ -87,6 +87,7 @@ CREATE TABLE IF NOT EXISTS `fa_admin` (
 CREATE TABLE IF NOT EXISTS `fa_role` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
   `pid` int(11) unsigned DEFAULT '0' COMMENT '上级角色（支持角色分组层级）',
+  `app` varchar(50) DEFAULT 'admin' COMMENT '所属应用（角色按应用隔离，默认总后台）',
   `name` varchar(50) DEFAULT NULL COMMENT '角色名称',
   `remark` varchar(255) DEFAULT '' COMMENT '备注',
   `sort` int(11) unsigned DEFAULT '0' COMMENT '排序',
@@ -98,12 +99,13 @@ CREATE TABLE IF NOT EXISTS `fa_role` (
   `dept_ids` varchar(1000) DEFAULT '' COMMENT '自定义部门ID，逗号分隔',
   PRIMARY KEY (`id`),
   KEY `idx_role_pid` (`pid`),
+  KEY `idx_role_app` (`app`),
   KEY `idx_role_delete_time` (`delete_time`)
 ) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COMMENT='角色表';
 
-INSERT IGNORE INTO `fa_role` (`id`, `pid`, `name`, `remark`, `sort`, `status`, `create_time`, `update_time`, `delete_time`, `data_scope`, `dept_ids`) VALUES (1, 0, '系统运维', '负责管理员、角色、菜单、节点等系统模块维护', 10, 1, 1795678998, 1795678998, NULL, 0, '');
-INSERT IGNORE INTO `fa_role` (`id`, `pid`, `name`, `remark`, `sort`, `status`, `create_time`, `update_time`, `delete_time`, `data_scope`, `dept_ids`) VALUES (2, 0, '内容编辑', '仅可维护业务内容数据', 20, 1, 1795678998, 1795678998, NULL, 0, '');
-INSERT IGNORE INTO `fa_role` (`id`, `pid`, `name`, `remark`, `sort`, `status`, `create_time`, `update_time`, `delete_time`, `data_scope`, `dept_ids`) VALUES (3, 0, '只读审计', '仅可查看操作日志与接口日志', 30, 1, 1795678998, 1795678998, NULL, 0, '');
+INSERT IGNORE INTO `fa_role` (`id`, `pid`, `app`, `name`, `remark`, `sort`, `status`, `create_time`, `update_time`, `delete_time`, `data_scope`, `dept_ids`) VALUES (1, 0, 'admin', '系统运维', '负责管理员、角色、菜单、节点等系统模块维护', 10, 1, 1795678998, 1795678998, NULL, 0, '');
+INSERT IGNORE INTO `fa_role` (`id`, `pid`, `app`, `name`, `remark`, `sort`, `status`, `create_time`, `update_time`, `delete_time`, `data_scope`, `dept_ids`) VALUES (2, 0, 'admin', '内容编辑', '仅可维护业务内容数据', 20, 1, 1795678998, 1795678998, NULL, 0, '');
+INSERT IGNORE INTO `fa_role` (`id`, `pid`, `app`, `name`, `remark`, `sort`, `status`, `create_time`, `update_time`, `delete_time`, `data_scope`, `dept_ids`) VALUES (3, 0, 'admin', '只读审计', '仅可查看操作日志与接口日志', 30, 1, 1795678998, 1795678998, NULL, 0, '');
 -- -------------------------------------------------- fa_admin_role
 CREATE TABLE IF NOT EXISTS `fa_admin_role` (
   `id` int(11) unsigned NOT NULL AUTO_INCREMENT,
@@ -257,7 +259,7 @@ INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`
 INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (89, 80, 'admin', 1, '邮件记录', 'layui-icon-email', 'admin/mail/log', 'admin/mail/log', 40, 1, 0, 1795678999, 1795678999);
 INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (90, 89, 'admin', 2, '测试发送', '', '', 'admin/mail/send_test', 1, 1, 0, 1795678999, 1795678999);
 INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (91, 0, 'admin', 0, '接口服务', 'layui-icon-transfer', '', '', 40, 1, 0, 1795678999, 1795678999);
-INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (92, 91, 'api', 1, '接口文档', 'layui-icon-template-1', 'api/doc/index', 'api/doc/index', 10, 1, 1, 1795678999, 1795678999);
+INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (92, 91, 'api', 1, '接口文档', 'layui-icon-template-1', 'api/v1/doc/index', 'api/doc/index', 10, 1, 1, 1795678999, 1795678999);
 INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (93, 0, 'admin', 0, '个人中心', 'layui-icon-my', '', '', 90, 1, 0, 1795678999, 1795678999);
 INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (94, 93, 'admin', 1, '基本资料', 'layui-icon-username', 'admin/profile/index', 'admin/profile/index', 10, 1, 0, 1795678999, 1795678999);
 INSERT IGNORE INTO `fa_menu` (`id`, `pid`, `app`, `type`, `title`, `icon`, `url`, `node_sign`, `sort`, `status`, `target`, `create_time`, `update_time`) VALUES (95, 93, 'admin', 1, '布局设置', 'layui-icon-screen-full', 'admin/layout/index', 'admin/layout/index', 20, 1, 0, 1795678999, 1795678999);

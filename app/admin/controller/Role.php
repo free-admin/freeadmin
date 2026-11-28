@@ -16,6 +16,7 @@ use app\common\model\AdminRole;
 use app\common\model\Role as RoleModel;
 use app\common\service\DataScopeService;
 use app\common\service\DeptService;
+use app\common\service\GeneratedAppService;
 use app\common\service\NodeService;
 use app\common\service\RoleService;
 use think\App;
@@ -31,10 +32,10 @@ class Role extends BaseAdminController
     protected RoleModel $model;
 
     /** 列表可搜索参数 */
-    protected const FILTER_FIELDS = ['name', 'status'];
+    protected const FILTER_FIELDS = ['name', 'status', 'app'];
 
     /** 表单可提交字段 */
-    protected const FORM_FIELDS = ['pid', 'name', 'remark', 'sort', 'status', 'data_scope', 'dept_ids'];
+    protected const FORM_FIELDS = ['pid', 'app', 'name', 'remark', 'sort', 'status', 'data_scope', 'dept_ids'];
 
     /**
      * 构造函数
@@ -48,22 +49,33 @@ class Role extends BaseAdminController
 
     /**
      * 角色列表
+     * 总后台列表默认为总后台应用（admin），可选择其他后台应用查看/操作
      * @return Response
      */
     #[AuthNode(title: '角色列表', module: '权限管理', menu: true)]
     public function index(): Response
     {
         if (!$this->request->isAjax()) {
-            return $this->page('role/index', ['page_title' => '角色管理']);
+            return $this->page('role/index', [
+                'page_title' => '角色管理',
+                'apps'       => $this->appOptions(),
+            ]);
         }
         [$page, $limit] = $this->pageParam();
         $params = $this->only(self::FILTER_FIELDS);
-        $count  = $this->buildQuery($params)->count();
-        $list   = $this->buildQuery($params)->order('sort desc,id asc')->page($page, $limit)->select()->toArray();
+        if (!isset($params['app']) || $params['app'] === '') {
+            $params['app'] = 'admin';
+        }
+        $params['app'] = $this->normalizeApp((string) $params['app']);
 
-        $names = RoleModel::column('name', 'id');
+        $count = $this->buildQuery($params)->count();
+        $list  = $this->buildQuery($params)->order('sort desc,id asc')->page($page, $limit)->select()->toArray();
+
+        $names     = RoleModel::column('name', 'id');
+        $appTitles = array_column($this->appOptions(), 'title', 'name');
         foreach ($list as &$row) {
             $row['pid_name']    = (int) $row['pid'] > 0 ? (string) ($names[$row['pid']] ?? '') : '';
+            $row['app_title']   = (string) ($appTitles[$row['app']] ?? $row['app']);
             $row['node_count']  = count(RoleService::roleNodeIds((int) $row['id']));
             $row['admin_count'] = AdminRole::where('role_id', '=', (int) $row['id'])->count();
             $row['data_scope_text'] = DataScopeService::label((int) ($row['data_scope'] ?? 0));
@@ -82,14 +94,21 @@ class Role extends BaseAdminController
     public function add(): Response
     {
         if (!$this->request->isPost()) {
+            $app = $this->normalizeApp((string) $this->request->param('app', 'admin'));
             return $this->page('role/add', [
                 'page_title' => '新增角色',
-                'parents'    => Tree::tree2select(RoleService::tree(), 'name'),
+                'app'        => $app,
+                'app_title'  => $this->appTitle($app),
+                'parents'    => Tree::tree2select(RoleService::tree(0, $app), 'name'),
                 'depts'      => Tree::tree2select(DeptService::tree(), 'name'),
             ]);
         }
-        $data = $this->formData();
+        $data        = $this->formData();
+        $data['app'] = $this->normalizeApp((string) ($data['app'] ?? 'admin'));
         $this->validate(RoleValidate::class, $data, 'add');
+        if (RoleModel::where('app', '=', $data['app'])->where('name', '=', $data['name'])->count() > 0) {
+            return $this->error('该应用下角色名称已存在');
+        }
 
         $model = new RoleModel();
         $model->save($data);
@@ -99,7 +118,7 @@ class Role extends BaseAdminController
     }
 
     /**
-     * 编辑角色
+     * 编辑角色（归属应用创建后不可修改）
      * @return Response
      */
     #[AuthNode(title: '编辑角色', module: '权限管理')]
@@ -111,19 +130,26 @@ class Role extends BaseAdminController
             return $this->error('角色不存在');
         }
         if (!$this->request->isPost()) {
+            $app = $this->normalizeApp((string) $row['app']);
             return $this->page('role/edit', [
-                'page_title'   => '编辑角色',
-                'row'          => $row->toArray(),
-                'parents'      => Tree::tree2select(RoleService::tree($id), 'name'),
-                'depts'        => Tree::tree2select(DeptService::tree(), 'name'),
+                'page_title'    => '编辑角色',
+                'row'           => $row->toArray(),
+                'app'           => $app,
+                'app_title'     => $this->appTitle($app),
+                'parents'       => Tree::tree2select(RoleService::tree($id, $app), 'name'),
+                'depts'         => Tree::tree2select(DeptService::tree(), 'name'),
                 'dept_ids_json' => $this->jsonForView(array_map('intval', array_filter(explode(',', (string) $row['dept_ids'])))),
             ]);
         }
 
         $data = $this->formData();
+        unset($data['app']);
         $this->validate(RoleValidate::class, array_merge($data, ['id' => $id]), 'edit');
         if ((int) ($data['pid'] ?? 0) === $id) {
             return $this->error('上级角色不能选择自己');
+        }
+        if (RoleModel::where('app', '=', (string) $row['app'])->where('name', '=', $data['name'])->where('id', '<>', $id)->count() > 0) {
+            return $this->error('该应用下角色名称已存在');
         }
 
         $row->save($data);
@@ -174,7 +200,7 @@ class Role extends BaseAdminController
     }
 
     /**
-     * 权限分配页 / 提交
+     * 权限分配页 / 提交（节点固定为角色所属应用）
      * @return Response
      */
     #[AuthNode(title: '权限分配', module: '权限管理')]
@@ -187,7 +213,7 @@ class Role extends BaseAdminController
         }
 
         if (!$this->request->isPost()) {
-            $app     = trim((string) $this->request->param('app', ''));
+            $app     = $this->normalizeApp((string) $row['app']);
             $nodes   = NodeService::nodeTree($app);
             $checked = RoleService::roleNodeIds($id);
 
@@ -195,9 +221,9 @@ class Role extends BaseAdminController
                 'page_title'  => '权限分配 - ' . $row['name'],
                 'row'         => $row->toArray(),
                 'app'         => $app,
+                'app_title'   => $this->appTitle($app),
                 'nodes'       => $nodes,
                 'checked'     => $checked,
-                'apps'        => NodeService::scanApps(),
                 'nodes_json'  => $this->jsonForView($nodes),
                 'checked_json' => $this->jsonForView($checked),
             ]);
@@ -213,13 +239,14 @@ class Role extends BaseAdminController
     }
 
     /**
-     * 角色树（下拉数据）
+     * 角色树（下拉数据，可按应用过滤）
      * @return Response
      */
     #[AuthNode(title: '角色树', module: '权限管理')]
     public function tree(): Response
     {
-        return $this->success(Tree::toLayuiTree(RoleService::tree(), 'name'));
+        $app = trim((string) $this->request->param('app', ''));
+        return $this->success(Tree::toLayuiTree(RoleService::tree(0, $app), 'name'));
     }
 
     /**
@@ -249,6 +276,9 @@ class Role extends BaseAdminController
     protected function buildQuery(array $params): BaseQuery
     {
         $query = $this->model->db();
+        if (!empty($params['app'])) {
+            $query->where('app', '=', $params['app']);
+        }
         if (!empty($params['name'])) {
             $query->where('name', 'like', '%' . $params['name'] . '%');
         }
@@ -256,5 +286,62 @@ class Role extends BaseAdminController
             $query->where('status', '=', (int) $params['status']);
         }
         return $query;
+    }
+
+    /**
+     * 可选角色归属应用（总后台 + 非前台业务应用）
+     * 前台应用不生成后台角色，因此不在此列
+     * @return array<int,array{name:string,title:string}>
+     */
+    protected function appOptions(): array
+    {
+        $options = [['name' => 'admin', 'title' => '总后台（admin）']];
+        foreach (GeneratedAppService::all() as $app) {
+            if ($app['name'] === 'admin' || $app['type'] === 'front') {
+                continue;
+            }
+            $options[] = [
+                'name'  => (string) $app['name'],
+                'title' => $app['title'] . '（' . $app['name'] . '）',
+            ];
+        }
+        return $options;
+    }
+
+    /**
+     * 应用名归一：仅允许已存在的非前台应用，否则回退总后台
+     * @param string $app
+     * @return string
+     */
+    protected function normalizeApp(string $app): string
+    {
+        $app = strtolower(trim($app));
+        if ($app === '' || $app === 'admin') {
+            return 'admin';
+        }
+        foreach (GeneratedAppService::all() as $item) {
+            if ($item['name'] === $app && $item['type'] !== 'front') {
+                return $app;
+            }
+        }
+        return 'admin';
+    }
+
+    /**
+     * 应用显示名称
+     * @param string $app
+     * @return string
+     */
+    protected function appTitle(string $app): string
+    {
+        if ($app === 'admin') {
+            return '总后台（admin）';
+        }
+        foreach (GeneratedAppService::all() as $item) {
+            if ($item['name'] === $app) {
+                return $item['title'] . '（' . $app . '）';
+            }
+        }
+        return $app;
     }
 }

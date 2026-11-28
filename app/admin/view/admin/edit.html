@@ -59,7 +59,7 @@
             <label class="layui-form-label">角色</label>
             <div class="layui-input-block">
                 {volist name="roles" id="role"}
-                <input type="checkbox" name="role_ids[]" value="{$role.id}" title="{$role.name|htmlentities}">
+                <input type="checkbox" name="role_ids[]" value="{$role.id}" title="{$role.title|htmlentities}">
                 {/volist}
                 {empty name="roles"}<div class="layui-form-mid layui-word-aux">暂无可用角色，请先在角色管理中创建</div>{/empty}
             </div>

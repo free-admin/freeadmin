@@ -9,8 +9,10 @@ declare(strict_types=1);
 namespace app\common\service;
 
 use app\common\exception\ApiException;
+use app\common\model\AdminRole;
 use app\common\model\AuthNode;
 use app\common\model\Menu;
+use app\common\model\Role;
 use app\common\model\RoleNode;
 use think\facade\Cache;
 use think\facade\Db;
@@ -27,8 +29,8 @@ class GeneratedAppService
     /** 生成标记文件名 */
     public const MARKER = '.freeadmin-app.json';
 
-    /** 系统内置应用（禁止删除） */
-    public const BUILTIN = ['admin', 'api', 'install', 'common', 'index'];
+    /** 系统内置应用（禁止删除，仅包含实际存在的应用目录） */
+    public const BUILTIN = ['admin', 'api', 'install', 'common'];
 
     /** 内置应用默认名称 */
     protected const BUILTIN_TITLES = [
@@ -36,7 +38,17 @@ class GeneratedAppService
         'api'     => 'API 接口',
         'install' => '安装向导',
         'common'  => '公共层',
-        'index'   => '入口应用',
+    ];
+
+    /** 生成应用类型：admin=后台应用（含菜单/登录/角色） front=前台应用（含登录，无后台菜单） */
+    public const TYPES = ['admin', 'front'];
+
+    /** 类型文案 */
+    public const TYPE_TITLES = [
+        'system' => '系统内置',
+        'admin'  => '后台应用',
+        'front'  => '前台应用',
+        'manual' => '手工应用',
     ];
 
     /**
@@ -88,6 +100,16 @@ class GeneratedAppService
             $title = $name;
         }
 
+        // 应用类型：内置/后台/前台/手工（旧版生成应用无 type 标记时默认后台）
+        if ($builtin) {
+            $type = 'system';
+        } elseif ($generated) {
+            $metaType = strtolower(trim((string) ($meta['type'] ?? '')));
+            $type     = in_array($metaType, self::TYPES, true) ? $metaType : 'admin';
+        } else {
+            $type = 'manual';
+        }
+
         // 控制器数量与 CRUD 生成模块数量
         $controllers = 0;
         $modules     = 0;
@@ -106,11 +128,14 @@ class GeneratedAppService
             'builtin'     => $builtin ? 1 : 0,
             'generated'   => $generated ? 1 : 0,
             'deletable'   => $generated ? 1 : 0,
+            'type'        => $type,
+            'type_text'   => self::TYPE_TITLES[$type] ?? $type,
             'controllers' => $controllers,
             'modules'     => $modules,
             'api_files'   => count($api['controllers']) + count($api['validates']),
             'nodes'       => (int) AuthNode::where('app', '=', $name)->count(),
             'menus'       => (int) Menu::where('app', '=', $name)->count(),
+            'roles'       => (int) Role::where('app', '=', $name)->count(),
             'version'     => (string) ($meta['version'] ?? ''),
             'created_at'  => $created,
         ];
@@ -247,6 +272,15 @@ class GeneratedAppService
                 $menuIds = self::menuIds($name);
                 if ($menuIds !== []) {
                     $stat['menus'] = (int) Menu::whereIn('id', $menuIds)->delete();
+                }
+
+                // 应用归属角色（含管理员绑定与权限关联，物理删除）
+                $roleIds = Role::where('app', '=', $name)->column('id');
+                if ($roleIds !== []) {
+                    $roleIds = array_values(array_unique(array_map('intval', $roleIds)));
+                    $stat['roles'] += (int) AdminRole::whereIn('role_id', $roleIds)->delete();
+                    $stat['roles'] += (int) RoleNode::whereIn('role_id', $roleIds)->delete();
+                    Role::destroy($roleIds, true);
                 }
             });
         } catch (\Throwable $e) {
