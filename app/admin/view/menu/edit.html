@@ -21,7 +21,7 @@
             <div class="layui-input-block">
                 <select name="app" lay-verify="required">
                     {volist name="apps" id="vo"}
-                    <option value="{$vo|htmlentities}" {if condition="$vo == $row.app"}selected{/if}>{$vo|htmlentities}</option>
+                    <option value="{$vo.name|htmlentities}" {if condition="$vo.name == $row.app"}selected{/if}>{$vo.title|htmlentities}</option>
                     {/volist}
                 </select>
             </div>

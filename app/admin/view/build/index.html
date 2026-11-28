@@ -40,7 +40,7 @@
     <ol class="fa-build-steps">
         <li>在「应用管理」生成应用：选择「后台应用」会生成左侧菜单、独立登录界面、权限节点与默认角色（角色归属本应用）；选择「前台应用」只生成登录界面与单页首页，不创建后台菜单与角色。</li>
         <li>在数据库/迁移中建好业务表（建议字段带注释，<code class="layui-code">status:1=启用,0=禁用</code> 会自动识别为下拉选项，生成前可再调整控件）。</li>
-        <li>在「数据表 CRUD」点击对应表右侧「生成 CRUD」：先按需勾选导出、批量、API 等能力，再在下方字段配置区逐字段设置控件类型（下拉/单选/多选/日期/日期时间/编辑器等）、选项或字典、搜索方式、必填、唯一与排序；表单与列表都不勾选即忽略该字段，配置会记住并自动回填。</li>
+        <li>在「数据表 CRUD」点击对应表右侧「生成 CRUD」：先按需勾选导出、批量、API 等能力，再在下方字段配置区逐字段设置控件类型（下拉/单选/多选/日期/日期时间/编辑器等）、选项或数据字典（选择类控件可直接从下拉框选择数据字典，也可选「自定义选项」手填 1=启用,0=禁用）、搜索方式、必填、唯一与排序；表单与列表都不勾选即忽略该字段，配置会记住并自动回填。</li>
         <li>生成的应用可在应用列表中一键删除：只清理代码、静态脚本、菜单与权限节点，数据库表与业务数据保留。</li>
         <li>命令行同样可用：<code class="layui-code">php think freeadmin:app --name=shop --title=商城 --type=admin</code>（或 <code class="layui-code">--type=front</code> 生成前台应用）、<code class="layui-code">php think freeadmin:build --table=fa_demo --title=演示</code>；字段配置 JSON 可通过 <code class="layui-code">--fields</code> 传入。</li>
     </ol>
@@ -81,6 +81,8 @@
     .fa-field-table .layui-input { height: 30px; line-height: 30px; font-size: 12px; }
     .fa-field-table select { width: 100%; height: 30px; padding: 0 4px; border: 1px solid #e6e8eb; border-radius: 3px; background: #fff; color: #5b6880; font-size: 12px; outline: none; }
     .fa-field-table select:disabled { background: #f7f8fa; color: #b6bdc9; }
+    .fa-field-optcell .fa-field-dict { margin-bottom: 4px; }
+    .fa-field-optcell .fa-field-options { margin-top: 1px; }
     .fa-field-name { display: block; color: #2c3444; font-weight: 600; font-size: 12.5px; line-height: 18px; word-break: break-all; }
     .fa-field-type { display: block; color: #9aa3b2; font-size: 11.5px; line-height: 16px; word-break: break-all; }
     .fa-field-checkcell, .fa-field-switchcell, .fa-field-sortcell { text-align: center; }

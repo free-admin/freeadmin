@@ -13,6 +13,7 @@ use app\common\base\BaseAdminController;
 use app\common\library\excel\Excel;
 use app\common\model\ApiLog;
 use app\common\model\Log as LogModel;
+use app\common\service\GeneratedAppService;
 use app\common\service\LogService;
 use think\Response;
 
@@ -32,7 +33,7 @@ class Log extends BaseAdminController
         if (!$this->request->isAjax()) {
             return $this->page('log/index', [
                 'page_title' => '操作日志',
-                'apps'       => \app\common\service\NodeService::scanApps(),
+                'apps'       => GeneratedAppService::logApps(),
             ]);
         }
         [$list, $count] = $this->logQuery();

@@ -11,6 +11,7 @@ namespace app\admin\controller;
 use app\common\attribute\AuthNode;
 use app\common\base\BaseAdminController;
 use app\common\exception\ApiException;
+use app\common\model\DictType;
 use app\common\service\GeneratedAppService;
 use app\common\service\TableSchemaService;
 use think\facade\Db;
@@ -258,7 +259,26 @@ class Build extends BaseAdminController
             'table'  => $table,
             'pk'     => $pk,
             'fields' => $fields,
+            'dicts'  => $this->dictList(),
         ]);
+    }
+
+    /**
+     * 可用数据字典（启用状态的字典类型）
+     * @return array<int,array{code:string,name:string}>
+     */
+    protected function dictList(): array
+    {
+        $list = [];
+        $rows = DictType::where('status', 1)->order('id asc')->field('name,code')->select();
+        foreach ($rows as $row) {
+            $code = trim((string) $row['code']);
+            if ($code === '') {
+                continue;
+            }
+            $list[] = ['code' => $code, 'name' => (string) $row['name']];
+        }
+        return $list;
     }
 
     /**

@@ -289,27 +289,17 @@ class Role extends BaseAdminController
     }
 
     /**
-     * 可选角色归属应用（总后台 + 非前台业务应用）
-     * 前台应用不生成后台角色，因此不在此列
+     * 可选角色归属应用（总后台 + 支持后台菜单体系的应用）
+     * 排除 api/install/common（无菜单与角色）与前台应用（无菜单与角色）
      * @return array<int,array{name:string,title:string}>
      */
     protected function appOptions(): array
     {
-        $options = [['name' => 'admin', 'title' => '总后台（admin）']];
-        foreach (GeneratedAppService::all() as $app) {
-            if ($app['name'] === 'admin' || $app['type'] === 'front') {
-                continue;
-            }
-            $options[] = [
-                'name'  => (string) $app['name'],
-                'title' => $app['title'] . '（' . $app['name'] . '）',
-            ];
-        }
-        return $options;
+        return GeneratedAppService::adminApps();
     }
 
     /**
-     * 应用名归一：仅允许已存在的非前台应用，否则回退总后台
+     * 应用名归一：仅允许后台体系应用，否则回退总后台
      * @param string $app
      * @return string
      */
@@ -319,8 +309,8 @@ class Role extends BaseAdminController
         if ($app === '' || $app === 'admin') {
             return 'admin';
         }
-        foreach (GeneratedAppService::all() as $item) {
-            if ($item['name'] === $app && $item['type'] !== 'front') {
+        foreach ($this->appOptions() as $item) {
+            if ($item['name'] === $app) {
                 return $app;
             }
         }
@@ -334,12 +324,9 @@ class Role extends BaseAdminController
      */
     protected function appTitle(string $app): string
     {
-        if ($app === 'admin') {
-            return '总后台（admin）';
-        }
-        foreach (GeneratedAppService::all() as $item) {
+        foreach ($this->appOptions() as $item) {
             if ($item['name'] === $app) {
-                return $item['title'] . '（' . $app . '）';
+                return $item['title'];
             }
         }
         return $app;

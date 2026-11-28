@@ -245,6 +245,9 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
 
     /* ============================ 字段配置 ============================ */
 
+    /** 可用数据字典（由 fields 接口返回） */
+    var dicts = [];
+
     /** 支持的控件类型 */
     var COMPONENTS = [
         {value: 'text', label: '单行文本'},
@@ -326,6 +329,30 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
     }
 
     /**
+     * 选项/字典下拉：自定义选项 + 数据字典
+     * @param {string} dictValue 当前值：custom 或 dict:code
+     * @returns {string}
+     */
+    function dictOptions(dictValue) {
+        var html = '<option value="custom"' + (dictValue === 'custom' ? ' selected' : '') + '>自定义选项</option>';
+        var found = false;
+        dicts.forEach(function (item) {
+            var value = 'dict:' + item.code;
+            if (value === dictValue) {
+                found = true;
+            }
+            html += '<option value="' + FA.util.escape(value) + '"' + (value === dictValue ? ' selected' : '') + '>'
+                + '字典 · ' + FA.util.escape(item.name) + '（' + FA.util.escape(item.code) + '）</option>';
+        });
+        // 已保存但字典已被删除/禁用的，保留下拉值避免回填丢失
+        if (dictValue !== 'custom' && !found) {
+            html += '<option value="' + FA.util.escape(dictValue) + '" selected>已失效字典（'
+                + FA.util.escape(dictValue.replace('dict:', '')) + '）</option>';
+        }
+        return html;
+    }
+
+    /**
      * 单行字段配置
      * @param {object} field
      * @returns {string}
@@ -342,6 +369,8 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
             }).join(',');
         }
         var useOptions = needOptions(component);
+        var isDict = optionText.indexOf('dict:') === 0;
+        var customText = isDict ? '' : optionText;
 
         return '<tr data-field="' + FA.util.escape(field.name) + '"' + (ignored ? ' class="fa-field-ignored"' : '') + '>'
             + '<td class="fa-field-checkcell"><input type="checkbox" class="fa-field-check"></td>'
@@ -349,8 +378,10 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
             + '<span class="fa-field-type">' + FA.util.escape(field.type || '') + '</span></td>'
             + '<td><input type="text" class="layui-input fa-field-title" value="' + FA.util.escape(field.title || field.comment || field.name) + '"></td>'
             + '<td><select class="fa-field-component">' + componentOptions(component) + '</select></td>'
-            + '<td><input type="text" class="layui-input fa-field-options" value="' + FA.util.escape(optionText) + '"'
-            + (useOptions ? '' : ' disabled') + ' placeholder="' + (useOptions ? '1=启用,0=禁用 或 dict:status' : '仅下拉 / 单选 / 多选需要填写') + '"></td>'
+            + '<td class="fa-field-optcell">'
+            + '<select class="fa-field-dict">' + dictOptions(isDict ? optionText : 'custom') + '</select>'
+            + '<input type="text" class="layui-input fa-field-options" value="' + FA.util.escape(customText) + '"'
+            + (useOptions && !isDict ? '' : ' disabled style="display:none"') + ' placeholder="1=启用,0=禁用"></td>'
             + '<td class="fa-field-switchcell"><input type="checkbox" class="fa-field-form"' + (Number(field.form) === 1 ? ' checked' : '') + '></td>'
             + '<td class="fa-field-switchcell"><input type="checkbox" class="fa-field-list"' + (Number(field.list) === 1 ? ' checked' : '') + '></td>'
             + '<td><select class="fa-field-search">' + searchOptions(field.search || 'none') + '</select></td>'
@@ -390,10 +421,18 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
      */
     function updateFieldRow($tr) {
         var component = $tr.find('.fa-field-component').val();
-        var $options = $tr.find('.fa-field-options');
         var useOptions = needOptions(component);
-        $options.prop('disabled', !useOptions);
-        $options.attr('placeholder', useOptions ? '1=启用,0=禁用 或 dict:status' : '仅下拉 / 单选 / 多选需要填写');
+        var $dict = $tr.find('.fa-field-dict');
+        var $options = $tr.find('.fa-field-options');
+        var dictValue = String($dict.val() || 'custom');
+        var isDict = dictValue.indexOf('dict:') === 0;
+        $dict.prop('disabled', !useOptions);
+        if (!useOptions || isDict) {
+            // 非选择控件或已选字典时，自定义选项输入框禁用并隐藏
+            $options.prop('disabled', true).hide();
+        } else {
+            $options.prop('disabled', false).show();
+        }
         var ignored = !$tr.find('.fa-field-form').prop('checked') && !$tr.find('.fa-field-list').prop('checked');
         $tr.toggleClass('fa-field-ignored', ignored);
     }
@@ -409,6 +448,7 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
         var app = $('#fa-build-form select[name="app"]').val() || 'admin';
         $('#fa-field-rows').html('<tr><td colspan="11" class="fa-field-loading">正在读取字段…</td></tr>');
         FA.request.get(base + '/fields', {table: row.table, app: app, controller: controller || ''}, function (data) {
+            dicts = data.dicts || [];
             renderFieldRows(data.fields || []);
             $('#fa-field-status').text('共 ' + (data.fields || []).length + ' 个字段；行顺序即表单与列表顺序');
         }, {
@@ -470,11 +510,14 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
         var list = [];
         $('#fa-field-rows tr[data-field]').each(function (index) {
             var $tr = $(this);
+            var dictValue = String($tr.find('.fa-field-dict').val() || 'custom');
             list.push({
                 name: String($tr.data('field')),
                 title: String($tr.find('.fa-field-title').val() || '').trim(),
                 component: $tr.find('.fa-field-component').val(),
-                option_text: String($tr.find('.fa-field-options').val() || '').trim(),
+                option_text: dictValue.indexOf('dict:') === 0
+                    ? dictValue
+                    : String($tr.find('.fa-field-options').val() || '').trim(),
                 form: $tr.find('.fa-field-form').prop('checked') ? 1 : 0,
                 list: $tr.find('.fa-field-list').prop('checked') ? 1 : 0,
                 search: $tr.find('.fa-field-search').val(),
@@ -495,7 +538,7 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
         for (var i = 0; i < fields.length; i++) {
             var field = fields[i];
             if (needOptions(field.component) && field.option_text === '') {
-                return '字段「' + field.name + '」使用选择控件，请填写选项或字典';
+                return '字段「' + field.name + '」使用选择控件，请选择数据字典或填写自定义选项';
             }
             if (field.option_text !== '' && field.option_text.indexOf('dict:') !== 0
                 && field.option_text.indexOf('=') < 0 && field.option_text.indexOf(':') < 0
@@ -515,14 +558,20 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
         $('#fa-field-check-all').off('change').on('change', function () {
             $('#fa-field-rows .fa-field-check').prop('checked', this.checked);
         });
-        $('#fa-field-rows').off('change').on('change', '.fa-field-component', function () {
-            var $tr = $(this).closest('tr');
-            $tr.find('.fa-field-search').val(defaultSearch($(this).val()));
-            updateFieldRow($tr);
-        });
-        $('#fa-field-rows').off('change').on('change', '.fa-field-form, .fa-field-list', function () {
-            updateFieldRow($(this).closest('tr'));
-        });
+        // 注意：这里必须在同一个 off 之后链式绑定，
+        // 否则第二次 off('change') 会把前一个委托监听一并移除，导致控件切换后选项框永不启用
+        $('#fa-field-rows').off('change')
+            .on('change', '.fa-field-component', function () {
+                var $tr = $(this).closest('tr');
+                $tr.find('.fa-field-search').val(defaultSearch($(this).val()));
+                updateFieldRow($tr);
+            })
+            .on('change', '.fa-field-dict', function () {
+                updateFieldRow($(this).closest('tr'));
+            })
+            .on('change', '.fa-field-form, .fa-field-list', function () {
+                updateFieldRow($(this).closest('tr'));
+            });
         $('#fa-field-rows').off('click').on('click', '.fa-field-move', function () {
             var $tr = $(this).closest('tr');
             if ($(this).data('dir') === 'up') {

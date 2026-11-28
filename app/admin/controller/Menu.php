@@ -13,6 +13,7 @@ use app\common\attribute\AuthNode;
 use app\common\base\BaseAdminController;
 use app\common\library\Tree;
 use app\common\model\Menu as MenuModel;
+use app\common\service\GeneratedAppService;
 use app\common\service\MenuService;
 use app\common\service\NodeService;
 use think\App;
@@ -50,7 +51,7 @@ class Menu extends BaseAdminController
         if (!$this->request->isAjax()) {
             return $this->page('menu/index', [
                 'page_title' => '菜单管理',
-                'apps'       => NodeService::scanApps(),
+                'apps'       => GeneratedAppService::adminApps(),
             ]);
         }
         $where  = [];
@@ -83,7 +84,7 @@ class Menu extends BaseAdminController
             return $this->page('menu/add', [
                 'page_title' => '新增菜单',
                 'parents'    => $this->parentOptions(),
-                'apps'       => NodeService::scanApps(),
+                'apps'       => GeneratedAppService::adminApps(),
                 'nodes'      => $this->nodeOptions(),
             ]);
         }
@@ -111,7 +112,7 @@ class Menu extends BaseAdminController
                 'page_title' => '编辑菜单',
                 'row'        => $row->toArray(),
                 'parents'    => $this->parentOptions($id),
-                'apps'       => NodeService::scanApps(),
+                'apps'       => GeneratedAppService::adminApps(),
                 'nodes'      => $this->nodeOptions(),
             ]);
         }
@@ -184,13 +185,17 @@ class Menu extends BaseAdminController
     }
 
     /**
-     * 可用权限节点下拉数据
+     * 可用权限节点下拉数据（仅后台体系应用的节点）
      * @return array
      */
     protected function nodeOptions(): array
     {
-        $out = [];
+        $apps = array_column(GeneratedAppService::adminApps(), 'name');
+        $out  = [];
         foreach (NodeService::nodeList() as $row) {
+            if (!in_array((string) $row['app'], $apps, true)) {
+                continue;
+            }
             $out[] = [
                 'sign'  => (string) $row['sign'],
                 'title' => $row['app'] . ' / ' . $row['title'],

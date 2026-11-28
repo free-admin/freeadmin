@@ -13,6 +13,7 @@ use app\common\attribute\AuthNode;
 use app\common\base\BaseAdminController;
 use app\common\model\AuthNode as AuthNodeModel;
 use app\common\model\RoleNode;
+use app\common\service\GeneratedAppService;
 use app\common\service\NodeService;
 use app\common\service\TrashService;
 use think\Response;
@@ -33,7 +34,7 @@ class Node extends BaseAdminController
         if (!$this->request->isAjax()) {
             return $this->page('node/index', [
                 'page_title' => '权限节点',
-                'apps'       => NodeService::scanApps(),
+                'apps'       => GeneratedAppService::adminApps(),
             ]);
         }
         [$page, $limit] = $this->pageParam();

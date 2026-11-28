@@ -76,6 +76,48 @@ class GeneratedAppService
     }
 
     /**
+     * 参与后台菜单/权限/角色体系的应用（总后台 + 生成后台应用 + 手工应用）
+     * 排除：api/install/common（无后台菜单与角色）与前台应用（无菜单与角色）
+     * @return array<int,array{name:string,title:string,type:string}>
+     */
+    public static function adminApps(): array
+    {
+        $options = [['name' => 'admin', 'title' => '总后台（admin）', 'type' => 'admin']];
+        foreach (self::all() as $app) {
+            if ($app['name'] === 'admin' || !in_array($app['type'], ['admin', 'manual'], true)) {
+                continue;
+            }
+            $options[] = [
+                'name'  => (string) $app['name'],
+                'title' => $app['title'] . '（' . $app['name'] . '）',
+                'type'  => (string) $app['type'],
+            ];
+        }
+        return $options;
+    }
+
+    /**
+     * 会产生操作日志的应用（总后台 + 生成应用 + 手工应用）
+     * 排除 api/install/common（接口/安装应用不经过后台操作日志中间件）
+     * @return array<int,array{name:string,title:string,type:string}>
+     */
+    public static function logApps(): array
+    {
+        $options = [['name' => 'admin', 'title' => '总后台（admin）', 'type' => 'admin']];
+        foreach (self::all() as $app) {
+            if ($app['name'] === 'admin' || !in_array($app['type'], ['admin', 'front', 'manual'], true)) {
+                continue;
+            }
+            $options[] = [
+                'name'  => (string) $app['name'],
+                'title' => $app['title'] . '（' . $app['name'] . '）',
+                'type'  => (string) $app['type'],
+            ];
+        }
+        return $options;
+    }
+
+    /**
      * 单个应用信息
      * @param string $name
      * @return array
