@@ -43,11 +43,12 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
             size: 'sm',
             even: true,
             text: {none: '暂无应用'},
+            // 名称类列不设固定宽，由 layui 把容器剩余宽度分给两列；数值列保持紧凑固定宽
             cols: [[
-                {field: 'name', title: '应用名', width: 130, templet: function (row) {
+                {field: 'name', title: '应用名', minWidth: 130, templet: function (row) {
                     return '<span style="font-weight:600;color:#2c3444">' + FA.util.escape(row.name) + '</span>';
                 }},
-                {field: 'title', title: '应用名称', width: 150, templet: function (row) {
+                {field: 'title', title: '应用名称', minWidth: 150, templet: function (row) {
                     return FA.util.escape(row.title || row.name);
                 }},
                 {field: 'type', title: '类型', width: 110, align: 'center', templet: function (row) {
@@ -63,9 +64,9 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
                         + FA.util.escape(row.type_text || '') + '</span>';
                 }},
                 {field: 'controllers', title: '控制器', width: 80, align: 'center'},
-                {field: 'modules', title: 'CRUD 模块', width: 95, align: 'center'},
-                {field: 'api_files', title: 'API 文件', width: 85, align: 'center'},
-                {field: 'nodes', title: '权限节点', width: 85, align: 'center'},
+                {field: 'modules', title: 'CRUD 模块', width: 110, align: 'center'},
+                {field: 'api_files', title: 'API 文件', width: 100, align: 'center'},
+                {field: 'nodes', title: '权限节点', width: 100, align: 'center'},
                 {field: 'menus', title: '菜单', width: 70, align: 'center'},
                 {field: 'created_at', title: '创建时间', width: 160, templet: function (row) {
                     return row.created_at ? FA.util.escape(row.created_at) : '<span class="layui-word-aux">-</span>';
