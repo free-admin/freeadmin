@@ -465,7 +465,7 @@ return [
     [
         'group_code' => 'storage',
         'code'       => 'oss_bucket',
-        'title'      => 'Bucket',
+        'title'      => 'OSS Bucket',
         'type'       => 'text',
         'value'      => '',
         'options'    => '',
@@ -495,7 +495,7 @@ return [
     [
         'group_code' => 'storage',
         'code'       => 'oss_domain',
-        'title'      => '访问域名',
+        'title'      => 'OSS 访问域名',
         'type'       => 'text',
         'value'      => '',
         'options'    => '',

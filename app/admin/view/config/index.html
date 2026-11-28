@@ -27,7 +27,7 @@
                 <input type="hidden" name="group" value="{$group|htmlentities}">
                 <input type="hidden" name="__token__" value="{$csrf_token}">
                 {volist name="items" id="item"}
-                <div class="layui-form-item">
+                <div class="layui-form-item"{if condition="$item.show_when"} data-show-when="{$item.show_when|htmlentities}"{/if}>
                     <label class="layui-form-label">{$item.title|htmlentities}</label>
                     <div class="layui-input-block">
                         {if condition="$item.type == 'textarea'"}

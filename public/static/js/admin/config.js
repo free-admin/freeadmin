@@ -60,8 +60,40 @@ define(['FA', 'fa.table', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
 
     /* ---------------------------- 分组配置页 ---------------------------- */
 
+    /**
+     * 驱动条件显示：带 data-show-when（控制字段:值1,值2）的配置项
+     * 只展示当前选中驱动对应的厂商参数，切换驱动即时刷新
+     * @returns {void}
+     */
+    function bindDriverVisibility() {
+        var $ = FA.$;
+        var form = $('#fa-form');
+        var items = form.find('[data-show-when]');
+        if (!items.length) {
+            return;
+        }
+        /**
+         * 按当前控制字段值刷新显隐
+         * @returns {void}
+         */
+        function refresh() {
+            items.each(function () {
+                var el = $(this);
+                var rule = String(el.attr('data-show-when') || '').split(':');
+                var ctrl = rule.length === 2 ? form.find('[name="' + rule[0] + '"]') : $();
+                var show = !ctrl.length || rule[1].split(',').indexOf(String(ctrl.val())) !== -1;
+                el.toggle(show);
+            });
+        }
+        refresh();
+        FA.layui.form.on('select', function () {
+            refresh();
+        });
+    }
+
     function renderConfigIndex() {
         var $ = FA.$;
+        bindDriverVisibility();
         FA.form.submit({url: base + '/save', close: false, reload: true});
         $('#fa-clear-cache').on('click', function () {
             var sign = FA.config.app + '/index/clear';

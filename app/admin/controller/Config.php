@@ -32,6 +32,49 @@ class Config extends BaseAdminController
     protected const FORM_FIELDS = ['group_id', 'code', 'title', 'type', 'value', 'options', 'tip', 'sort'];
 
     /**
+     * 配置项按驱动条件显示：code => [控制字段, 显示值...]
+     * 页面只展示当前选中驱动对应的参数，避免所有厂商配置平铺
+     */
+    protected const SHOW_WHEN = [
+        // 短信：选择哪个厂商才显示对应参数（签名由四家共用）
+        'sms_sign'               => ['sms_driver', ['aliyun', 'tencent', 'huawei', 'nowapi']],
+        'sms_aliyun_key'         => ['sms_driver', ['aliyun']],
+        'sms_aliyun_secret'      => ['sms_driver', ['aliyun']],
+        'sms_aliyun_region'      => ['sms_driver', ['aliyun']],
+        'sms_tencent_app_id'     => ['sms_driver', ['tencent']],
+        'sms_tencent_secret_id'  => ['sms_driver', ['tencent']],
+        'sms_tencent_secret_key' => ['sms_driver', ['tencent']],
+        'sms_tencent_region'     => ['sms_driver', ['tencent']],
+        'sms_huawei_app_key'     => ['sms_driver', ['huawei']],
+        'sms_huawei_app_secret'  => ['sms_driver', ['huawei']],
+        'sms_huawei_channel'     => ['sms_driver', ['huawei']],
+        'sms_huawei_endpoint'    => ['sms_driver', ['huawei']],
+        'sms_jd_access_key'      => ['sms_driver', ['jd']],
+        'sms_jd_secret_key'      => ['sms_driver', ['jd']],
+        'sms_jd_sign_id'         => ['sms_driver', ['jd']],
+        'sms_jd_region'          => ['sms_driver', ['jd']],
+        'sms_nowapi_appkey'      => ['sms_driver', ['nowapi']],
+        'sms_nowapi_sign'        => ['sms_driver', ['nowapi']],
+        // 存储：选择哪个厂商才显示对应参数，对象前缀/HTTPS 为云端共用
+        'oss_endpoint'           => ['storage_driver', ['oss']],
+        'oss_bucket'             => ['storage_driver', ['oss']],
+        'oss_access_key'         => ['storage_driver', ['oss']],
+        'oss_secret'             => ['storage_driver', ['oss']],
+        'oss_domain'             => ['storage_driver', ['oss']],
+        'cos_bucket'             => ['storage_driver', ['cos']],
+        'cos_region'             => ['storage_driver', ['cos']],
+        'cos_secret_id'          => ['storage_driver', ['cos']],
+        'cos_secret_key'         => ['storage_driver', ['cos']],
+        'cos_domain'             => ['storage_driver', ['cos']],
+        'qiniu_bucket'           => ['storage_driver', ['qiniu']],
+        'qiniu_access_key'       => ['storage_driver', ['qiniu']],
+        'qiniu_secret_key'       => ['storage_driver', ['qiniu']],
+        'qiniu_domain'           => ['storage_driver', ['qiniu']],
+        'oss_prefix'             => ['storage_driver', ['oss', 'cos', 'qiniu']],
+        'oss_ssl'                => ['storage_driver', ['oss', 'cos', 'qiniu']],
+    ];
+
+    /**
      * 构造函数
      * @param App $app
      */
@@ -74,6 +117,9 @@ class Config extends BaseAdminController
                 $item['options_arr'] = is_array($raw) ? $raw : fa_json_decode((string) $raw);
                 $item['options']     = is_array($raw) ? (string) json_encode($raw, JSON_UNESCAPED_UNICODE) : (string) $raw;
                 $item['value_raw']   = (string) ($item['value'] ?? '');
+                // 驱动条件显示：选择对应驱动时才展示该厂商参数
+                $rule              = self::SHOW_WHEN[(string) $item['code']] ?? null;
+                $item['show_when'] = $rule === null ? '' : $rule[0] . ':' . implode(',', $rule[1]);
             }
             unset($item);
             break;
