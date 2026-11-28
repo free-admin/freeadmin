@@ -10,20 +10,28 @@ namespace app\common\service;
 
 use app\common\model\SmsLog;
 use app\common\service\notify\AliyunSmsDriver;
+use app\common\service\notify\HuaweiSmsDriver;
+use app\common\service\notify\JdSmsDriver;
 use app\common\service\notify\LogSmsDriver;
+use app\common\service\notify\NowapiSmsDriver;
 use app\common\service\notify\SmsDriverInterface;
+use app\common\service\notify\TencentSmsDriver;
 
 /**
  * 短信服务
- * 配置来源：系统配置 → 短信设置（sms_driver/sms_sign/sms_aliyun_*）
+ * 配置来源：系统配置 → 短信设置（sms_driver/sms_sign/sms_{厂商}_*）
  * 每次发送均写入 fa_sms_log，业务代码只需调用 send()
  */
 class SmsService
 {
     /** 可用驱动 */
     public const DRIVERS = [
-        'log'    => '日志（调试）',
-        'aliyun' => '阿里云短信',
+        'log'     => '日志（调试）',
+        'aliyun'  => '阿里云短信',
+        'tencent' => '腾讯云短信',
+        'huawei'  => '华为云短信',
+        'jd'      => '京东云短信',
+        'nowapi'  => 'NowAPI 短信',
     ];
 
     /**
@@ -51,7 +59,7 @@ class SmsService
      * 发送短信并记录日志
      * @param string $mobile  接收手机号
      * @param string $content 短信内容（日志驱动直出；模板驱动可留空）
-     * @param string $scene   业务场景，阿里云驱动下即模板 CODE
+     * @param string $scene   业务场景，模板驱动下即模板 ID/CODE
      * @param array  $params  模板参数
      * @param int    $adminId 操作人
      * @return array{status:int,result:string,id:int}
@@ -85,16 +93,39 @@ class SmsService
      */
     protected static function driver(string $name): SmsDriverInterface
     {
-        if ($name === 'aliyun') {
-            return new AliyunSmsDriver(
+        return match ($name) {
+            'aliyun' => new AliyunSmsDriver(
                 (string) ConfigService::get('sms_aliyun_key', ''),
                 ConfigService::getSecret('sms_aliyun_secret'),
                 (string) ConfigService::get('sms_sign', ''),
                 (string) ConfigService::get('sms_aliyun_region', 'cn-hangzhou')
-            );
-        }
-
-        return new LogSmsDriver();
+            ),
+            'tencent' => new TencentSmsDriver(
+                (string) ConfigService::get('sms_tencent_secret_id', ''),
+                ConfigService::getSecret('sms_tencent_secret_key'),
+                (string) ConfigService::get('sms_tencent_app_id', ''),
+                (string) ConfigService::get('sms_sign', ''),
+                (string) ConfigService::get('sms_tencent_region', 'ap-guangzhou')
+            ),
+            'huawei' => new HuaweiSmsDriver(
+                (string) ConfigService::get('sms_huawei_app_key', ''),
+                ConfigService::getSecret('sms_huawei_app_secret'),
+                (string) ConfigService::get('sms_huawei_channel', ''),
+                (string) ConfigService::get('sms_sign', ''),
+                (string) ConfigService::get('sms_huawei_endpoint', 'https://smsapi.cn-north-4.myhuaweicloud.com')
+            ),
+            'jd' => new JdSmsDriver(
+                (string) ConfigService::get('sms_jd_access_key', ''),
+                ConfigService::getSecret('sms_jd_secret_key'),
+                (string) ConfigService::get('sms_jd_sign_id', ''),
+                (string) ConfigService::get('sms_jd_region', 'cn-north-1')
+            ),
+            'nowapi' => new NowapiSmsDriver(
+                (string) ConfigService::get('sms_nowapi_appkey', ''),
+                ConfigService::getSecret('sms_nowapi_sign')
+            ),
+            default => new LogSmsDriver(),
+        };
     }
 
     /**

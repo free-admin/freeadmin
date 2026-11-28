@@ -1,7 +1,7 @@
 <?php
 // 作者：赵建闯    邮箱：ansuxinkf@163.com
 // +----------------------------------------------------------------------
-// | FreeAdmin 文件上传服务（本地存储，三重校验）
+// | FreeAdmin 文件上传服务（多驱动存储，三重校验）
 // +----------------------------------------------------------------------
 
 declare(strict_types=1);
@@ -16,8 +16,8 @@ use think\file\UploadedFile;
 /**
  * 上传服务
  * 校验顺序：1) 后缀白名单/黑名单 2) 文件大小 3) MIME（fileinfo）4) 图片二次校验 getimagesize
- * 落盘：按「系统设置 - 存储设置」的驱动写入（local = public/storage/uploads，oss = 阿里云对象存储）
- * 删除时：本地做 realpath 目录穿越校验，OSS 按对象键删除
+ * 落盘：按「系统设置 - 存储设置」的驱动写入（local = 本地，oss/cos/qiniu = 对应云存储）
+ * 删除时：本地做 realpath 目录穿越校验，云存储按对象键删除
  */
 class UploadService
 {
@@ -95,7 +95,7 @@ class UploadService
      * @param int    $id
      * @param string $path 也可直接按相对路径删除（清理未入库的临时上传）
      * @param bool   $checkOwner 是否校验归属
-     * @param string $storage 配合 $id=0 使用：指定物理文件所在存储驱动（local/oss）
+     * @param string $storage 配合 $id=0 使用：指定物理文件所在存储驱动（local/oss/cos/qiniu）
      * @return bool
      */
     public static function remove(int $id, string $path = '', bool $checkOwner = true, string $storage = ''): bool

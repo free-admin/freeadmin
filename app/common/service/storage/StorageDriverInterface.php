@@ -15,13 +15,13 @@ namespace app\common\service\storage;
 interface StorageDriverInterface
 {
     /**
-     * 驱动标识：local / oss
+     * 驱动标识：local / oss / cos / qiniu
      * @return string
      */
     public function name(): string;
 
     /**
-     * 相对路径 → 最终对象键（本地原样返回，OSS 追加对象前缀）
+     * 相对路径 → 最终对象键（本地原样返回，云存储追加对象前缀）
      * @param string $relative 形如 admin/default/20261126/xxx.jpg
      * @return string
      */
