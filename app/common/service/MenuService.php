@@ -12,6 +12,7 @@ use app\common\exception\ApiException;
 use app\common\library\Tree;
 use app\common\model\AuthNode;
 use app\common\model\Menu;
+use think\facade\Db;
 
 /**
  * 菜单服务
@@ -22,12 +23,47 @@ use app\common\model\Menu;
 class MenuService
 {
     /**
+     * 菜单表名：独立权限应用使用自己的菜单表，其余使用 fa_menu
+     * （表不存在或非独立应用一律回退 fa_menu）
+     * @param string $app
+     * @return string
+     */
+    public static function menuTable(string $app = ''): string
+    {
+        $base = (string) (new Menu())->getTable();
+        $app  = strtolower(trim($app));
+        if ($app === '' || $app === 'admin' || !AppProfile::independent($app)) {
+            return $base;
+        }
+        $table = (string) (AppProfile::get($app)['auth']['menu_table'] ?? '');
+        if ($table === '' || !SubjectService::tableExists($table)) {
+            return $base;
+        }
+        return $table;
+    }
+
+    /**
+     * 是否应用专属菜单表
+     * @param string $app
+     * @return bool
+     */
+    public static function isOwnTable(string $app = ''): bool
+    {
+        return self::menuTable($app) !== (string) (new Menu())->getTable();
+    }
+
+    /**
      * 全部启用菜单（按 sort asc, id asc）
+     * 独立权限应用读取应用自己的菜单表（完整一套权限包含菜单）
      * @param string $app
      * @return array
      */
     public static function all(string $app = ''): array
     {
+        $table = self::menuTable($app);
+        if ($table !== (string) (new Menu())->getTable()) {
+            return Db::table($table)->where('status', '=', 1)->order('sort asc, id asc')->select()->toArray();
+        }
         $query = Menu::where('status', '=', 1);
         if ($app !== '') {
             $query->where('app', '=', $app);
@@ -49,7 +85,9 @@ class MenuService
             return [];
         }
         // 非超管：按应用维度的角色节点并集过滤（总后台 $app 为空时取全部并集）
-        $nodes = $isSuper ? [] : NodeService::adminNodeIds($adminId, $app);
+        // 独立权限应用：节点来自应用独立角色（AppAuthService），其余走总后台角色体系
+        $independent = $app !== '' && self::isOwnTable($app);
+        $nodes = $isSuper ? [] : ($independent ? AppAuthService::nodeIds($app, $adminId) : NodeService::adminNodeIds($adminId, $app));
 
         $list = [];
         foreach ($rows as $row) {
@@ -89,7 +127,13 @@ class MenuService
      */
     public static function listTree(array $where = []): array
     {
-        $rows = Menu::where($where)->order('sort asc, id asc')->select()->toArray();
+        $app   = trim((string) ($where['app'] ?? ''));
+        $table = self::menuTable($app);
+        if ($table !== (string) (new Menu())->getTable()) {
+            $rows = Db::table($table)->where($where)->order('sort asc, id asc')->select()->toArray();
+        } else {
+            $rows = Menu::where($where)->order('sort asc, id asc')->select()->toArray();
+        }
         $list = [];
         foreach ($rows as $row) {
             $list[] = [
@@ -143,6 +187,29 @@ class MenuService
     public static function save(array $data, int $id = 0): int
     {
         self::checkRules($data, $id);
+        $app   = trim((string) ($data['app'] ?? ''));
+        $table = self::menuTable($app);
+        if ($table !== (string) (new Menu())->getTable()) {
+            // 独立权限应用菜单：写入应用自己的菜单表
+            $exists = $id > 0 ? Db::table($table)->where('id', '=', $id)->find() : null;
+            if ($id > 0 && $exists === null) {
+                throw new ApiException(1, '菜单不存在');
+            }
+            if ($id > 0) {
+                if ((int) ($data['pid'] ?? 0) === $id) {
+                    throw new ApiException(1, '上级菜单不能是自己');
+                }
+                if (in_array((int) ($data['pid'] ?? 0), self::childIdsIn($table, $id), true)) {
+                    throw new ApiException(1, '上级菜单不能是自己的子级');
+                }
+                $data['update_time'] = time();
+                Db::table($table)->where('id', '=', $id)->update($data);
+                return $id;
+            }
+            $data['create_time'] = time();
+            $data['update_time'] = time();
+            return (int) Db::table($table)->insertGetId($data);
+        }
         $row = Menu::find($id);
         if ($id > 0 && $row === null) {
             throw new ApiException(1, '菜单不存在');
@@ -163,17 +230,16 @@ class MenuService
     }
 
     /**
-     * 确保应用拥有默认菜单（已存在则直接返回）
-     * 生成应用后调用，免去手工到菜单管理新增页面菜单
+     * 确保应用拥有总后台导航目录（已存在则直接返回）
+     * 目录本身不跳转业务应用，子菜单为总后台管理页（菜单管理/权限节点）
      * @param string $app
      * @param string $title
      * @return int 菜单 ID
      */
     public static function ensureAppMenu(string $app, string $title = ''): int
     {
-        $app  = strtolower(trim($app));
-        $sign = $app . '/index/index';
-        $row  = Menu::where('node_sign', '=', $sign)->find();
+        $app = strtolower(trim($app));
+        $row = Menu::where('app', '=', $app)->where('pid', '=', 0)->where('type', '=', 0)->find();
         if ($row !== null) {
             return (int) $row['id'];
         }
@@ -181,11 +247,11 @@ class MenuService
         $new = Menu::create([
             'pid'       => 0,
             'app'       => $app,
-            'type'      => 1,
+            'type'      => 0,
             'title'     => $title !== '' ? $title : $app,
             'icon'      => 'layui-icon-app',
-            'url'       => $sign,
-            'node_sign' => $sign,
+            'url'       => '',
+            'node_sign' => '',
             'sort'      => 80,
             'status'    => 1,
             'target'    => 0,
@@ -195,19 +261,65 @@ class MenuService
     }
 
     /**
+     * 定位菜单所属数据源（总后台或某个独立应用的菜单表）
+     * @param int    $id
+     * @param string $app 已知道的应用（可选）
+     * @return array{app:string,table:string,row:array}|array{}
+     */
+    public static function locate(int $id, string $app = ''): array
+    {
+        if ($id <= 0) {
+            return [];
+        }
+        $app = strtolower(trim($app));
+        if ($app !== '') {
+            $table = self::menuTable($app);
+            $row   = Db::table($table)->where('id', '=', $id)->find();
+            return $row === null ? [] : ['app' => $app, 'table' => $table, 'row' => $row];
+        }
+        $base = (string) (new Menu())->getTable();
+        $row  = Db::table($base)->where('id', '=', $id)->find();
+        if ($row !== null) {
+            return ['app' => (string) ($row['app'] ?? ''), 'table' => $base, 'row' => $row];
+        }
+        foreach (GeneratedAppService::adminApps() as $item) {
+            $name = (string) ($item['name'] ?? '');
+            if ($name === '' || !self::isOwnTable($name)) {
+                continue;
+            }
+            $table = self::menuTable($name);
+            $row   = Db::table($table)->where('id', '=', $id)->find();
+            if ($row !== null) {
+                return ['app' => $name, 'table' => $table, 'row' => $row];
+            }
+        }
+        return [];
+    }
+
+    /**
      * 删除菜单（级联删除子菜单，不删除权限节点）
-     * @param int $id
+     * @param int    $id
+     * @param string $app 菜单所属应用（独立应用必须传入）
      * @return int 删除条数
      */
-    public static function remove(int $id): int
+    public static function remove(int $id, string $app = ''): int
     {
+        $found = self::locate($id, $app);
+        if ($found === []) {
+            return 0;
+        }
+        $table = (string) $found['table'];
+        if ($table !== (string) (new Menu())->getTable()) {
+            $ids = array_merge([$id], self::childIdsIn($table, $id));
+            return (int) Db::table($table)->whereIn('id', $ids)->delete();
+        }
         $ids   = array_merge([$id], self::childIds($id));
         $count = Menu::whereIn('id', $ids)->delete(true);
         return $count;
     }
 
     /**
-     * 同级排序（拖拽后提交 [{id,sort}]）
+     * 同级排序（拖拽后提交 [{id,sort,app?}]）
      * @param array $items
      * @return int 实际更新条数
      */
@@ -219,13 +331,19 @@ class MenuService
                 continue;
             }
             $menuId = (int) $item['id'];
-            if (Menu::find($menuId) === null) {
+            $found  = self::locate($menuId, (string) ($item['app'] ?? ''));
+            if ($found === []) {
                 continue;
             }
-            Menu::where('id', '=', $menuId)->update([
+            $payload = [
                 'sort'        => (int) ($item['sort'] ?? 0),
                 'update_time' => time(),
-            ]);
+            ];
+            if ((string) $found['table'] !== (string) (new Menu())->getTable()) {
+                Db::table((string) $found['table'])->where('id', '=', $menuId)->update($payload);
+            } else {
+                Menu::where('id', '=', $menuId)->update($payload);
+            }
             $count++;
         }
 
@@ -267,6 +385,8 @@ class MenuService
      */
     protected static function assertActionExists(string $app, string $url): void
     {
+        // 剥离查询参数（如 admin/menu/index?app=testa 只校验前段控制器方法）
+        $url = trim(explode('?', $url, 2)[0]);
         $app   = strtolower(trim($app));
         $parts = array_values(array_filter(explode('/', strtolower(trim($url, '/'))), static function ($seg) {
             return $seg !== '';
@@ -308,6 +428,24 @@ class MenuService
             $id      = (int) $id;
             $ids[]   = $id;
             $ids     = array_merge($ids, self::childIds($id));
+        }
+        return array_values(array_unique($ids));
+    }
+
+    /**
+     * 递归取子菜单 ID（指定菜单表）
+     * @param string $table
+     * @param int    $pid
+     * @return array<int>
+     */
+    protected static function childIdsIn(string $table, int $pid): array
+    {
+        $ids    = [];
+        $exists = Db::table($table)->where('pid', '=', $pid)->column('id');
+        foreach ($exists as $id) {
+            $id      = (int) $id;
+            $ids[]   = $id;
+            $ids     = array_merge($ids, self::childIdsIn($table, $id));
         }
         return array_values(array_unique($ids));
     }

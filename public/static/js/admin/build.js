@@ -7,7 +7,7 @@
  | 后端契约：
  |   GET  /admin/build/apps         应用清单（内置应用 + 生成应用）
  |   POST /admin/build/appGenerate  生成应用（调用 freeadmin:app）
- |   POST /admin/build/appDelete    删除生成应用（不删除数据库表）
+ |   POST /admin/build/appDelete    删除生成应用（含应用专属表，业务数据表保留）
  |   GET  /admin/build/tables       数据表清单（含推导控制器名与已生成标记）
  |   POST /admin/build/generate     执行 freeadmin:build 命令（参数同命令选项）
  +----------------------------------------------------------------------
@@ -188,7 +188,7 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
             + '</div>';
 
         html += '<div class="layui-form-item"><div class="layui-input-block" style="margin-left:110px">'
-            + '<span class="layui-word-aux">独立权限会新建以应用名标记的管理员/部门/角色表；菜单与权限节点仍由总后台统一管理</span>'
+            + '<span class="layui-word-aux">独立权限：完整一套（管理员/部门/角色/菜单），在应用内维护；权限节点由总后台统一管理</span>'
             + '</div></div>';
 
         html += '</form>';
@@ -211,7 +211,7 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
                 // 权限体系切换：独立权限新建应用专属权限表
                 FA.layui.form.on('radio(fa-app-auth)', function (data) {
                     $(layero).find('#fa-app-auth-tip').text(data.value === 'independent'
-                        ? '独立：新建本应用专属管理员/部门/角色表，在应用内维护；菜单与权限节点仍由总后台统一管理'
+                        ? '独立：新建本应用专属管理员/部门/角色/菜单表，在应用内维护；权限节点由总后台统一管理'
                         : '继承：与总后台共用管理员、角色、部门表');
                 });
                 // 主体绑定开关：展开主体表/主体名称/主键字段
@@ -268,7 +268,7 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
             lines.push('已绑定主体表 ' + FA.util.escape(data.subject_table || '') + '，业务数据按 subject_id 自动隔离');
         }
         if (data.auth === 'independent') {
-            lines.push('独立权限：已创建 ' + FA.util.escape(name) + '_admin / _dept / _role 等表，管理员、部门、角色在应用内维护');
+            lines.push('独立权限：已创建 ' + FA.util.escape(name) + '_admin / _dept / _role / _menu 等表（含菜单），在应用内维护');
         }
         var html = '<div style="padding:16px 20px">'
             + '<div class="layui-word-aux" style="margin-bottom:10px">' + FA.util.escape(msg)
@@ -297,8 +297,9 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
         var name = row.name;
         var html = '<div style="padding:20px 24px">'
             + '<div class="layui-elem-quote layui-quote-nm" style="margin-bottom:16px">'
-            + '将删除应用 <b>' + FA.util.escape(name) + '</b> 的代码、静态脚本、关联菜单与权限节点；'
-            + '<b>数据库表与业务数据不会删除</b>。'
+            + '将删除应用 <b>' + FA.util.escape(name) + '</b> 的代码、静态脚本、关联菜单、权限节点，'
+            + '以及创建应用时生成的数据表（权限/菜单/主体关联）；'
+            + '<b>业务数据表不会删除</b>。'
             + '</div>'
             + '<form class="layui-form" id="fa-app-delete-form" onsubmit="return false;">'
             + '<div class="layui-form-item"><label class="layui-form-label">确认应用名</label><div class="layui-input-block">'

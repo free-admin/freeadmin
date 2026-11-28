@@ -112,6 +112,10 @@ class AppProfile
                 'admin_role_table' => (string) ($auth['admin_role_table'] ?? ($prefix . $app . '_admin_role')),
                 'role_node_table'  => (string) ($auth['role_node_table'] ?? ($prefix . $app . '_role_node')),
                 'admin_subject_table' => (string) ($auth['admin_subject_table'] ?? ($prefix . $app . '_admin_subject')),
+                // 独立权限的应用菜单表（完整一套权限：管理员/部门/角色/菜单）
+                'menu_table'       => $mode === 'independent'
+                    ? (trim((string) ($auth['menu_table'] ?? '')) ?: ($prefix . $app . '_menu'))
+                    : '',
             ],
         ];
     }

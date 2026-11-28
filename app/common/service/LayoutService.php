@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace app\common\service;
 
 use app\common\model\AdminPref;
+use app\common\model\AuthNode;
 use think\App;
 
 /**
@@ -217,6 +218,12 @@ class LayoutService
         }
         if ((int) ($admin['is_super'] ?? 0) === 1) {
             return json_encode(['*'], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        }
+        // 独立权限应用：节点由应用自己的角色表授权，需按应用独立换算
+        if ($app !== '' && AppProfile::independent($app)) {
+            $ids   = AppAuthService::nodeIds($app, (int) $admin['id']);
+            $signs = $ids === [] ? [] : AuthNode::whereIn('id', $ids)->where('status', '=', 1)->column('sign');
+            return json_encode(array_values(array_unique(array_map('strval', $signs))), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
         }
         $signs = array_column(NodeService::adminNodeList((int) $admin['id'], $app), 'sign');
         return json_encode(array_values(array_unique($signs)), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);

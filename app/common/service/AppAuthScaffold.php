@@ -12,8 +12,8 @@ use think\facade\Db;
 
 /**
  * 独立权限脚手架
- * 1) tables()：独立权限表 DDL（{prefix}{app}_admin/_dept/_role/_admin_role/_role_node）
- * 2) files() ：生成应用内权限管理页面（控制器/视图/JS），菜单与权限节点仍由总后台统一管理
+ * 1) tables()：独立权限表 DDL（{prefix}{app}_admin/_dept/_role/_admin_role/_role_node/_menu）
+ * 2) files() ：生成应用内权限管理页面（控制器/视图/JS），权限节点仍由总后台统一管理
  * 3) bindTable()：继承权限 + 主体绑定时所需的管理员主体映射表
  */
 class AppAuthScaffold
@@ -35,6 +35,7 @@ class AppAuthScaffold
         $role  = $quote((string) ($auth['role_table'] ?? ''));
         $adminRole = $quote((string) ($auth['admin_role_table'] ?? ''));
         $roleNode  = $quote((string) ($auth['role_node_table'] ?? ''));
+        $menu      = $quote((string) ($auth['menu_table'] ?? ''));
 
         $sql = [];
         $sql[(string) $auth['admin_table']] = 'CREATE TABLE IF NOT EXISTS ' . $admin . ' (
@@ -115,6 +116,28 @@ class AppAuthScaffold
   KEY `idx_role_node_node` (`node_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci' . $comment('角色节点关联表') . ';';
 
+        // 应用菜单表：独立权限体系包含完整菜单（管理员/部门/角色/菜单自成一整套）
+        if ((string) ($auth['menu_table'] ?? '') !== '') {
+            $sql[(string) $auth['menu_table']] = 'CREATE TABLE IF NOT EXISTS ' . $menu . ' (
+  `id` int unsigned NOT NULL AUTO_INCREMENT,
+  `app` varchar(50) NOT NULL DEFAULT \'\' COMMENT \'所属应用\',
+  `pid` int unsigned NOT NULL DEFAULT 0 COMMENT \'上级菜单\',
+  `type` tinyint unsigned NOT NULL DEFAULT 1 COMMENT \'类型：0=目录 1=页面菜单 2=按钮\',
+  `title` varchar(50) NOT NULL DEFAULT \'\' COMMENT \'菜单名称\',
+  `icon` varchar(50) NOT NULL DEFAULT \'\' COMMENT \'图标\',
+  `url` varchar(255) NOT NULL DEFAULT \'\' COMMENT \'访问地址\',
+  `node_sign` varchar(150) NOT NULL DEFAULT \'\' COMMENT \'绑定权限节点\',
+  `target` tinyint unsigned NOT NULL DEFAULT 0 COMMENT \'打开方式：0=当前窗口 1=新窗口\',
+  `sort` int unsigned NOT NULL DEFAULT 0 COMMENT \'排序\',
+  `status` tinyint unsigned NOT NULL DEFAULT 1 COMMENT \'1=显示 0=隐藏\',
+  `create_time` int unsigned NOT NULL DEFAULT 0 COMMENT \'创建时间\',
+  `update_time` int unsigned NOT NULL DEFAULT 0 COMMENT \'更新时间\',
+  PRIMARY KEY (`id`),
+  KEY `idx_menu_pid` (`pid`),
+  KEY `idx_menu_sign` (`node_sign`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci' . $comment('菜单表') . ';';
+        }
+
         return $sql;
     }
 
@@ -183,10 +206,12 @@ class AppAuthScaffold
     }
 
     /**
-     * 生成子菜单定义（节点注册后由 AddApp 写入 fa_menu）
+     * 应用导航菜单定义
+     * 独立权限：应用内菜单（管理员/部门/角色，url 为应用内相对路径），写入应用自己的菜单表
+     * 继承+主体：主体绑定入口（url 带应用前缀），写入总后台菜单表
      * @param string $app
      * @param array  $profile
-     * @return array<int,array{title:string,url:string,icon:string}>
+     * @return array<int,array{title:string,url:string,node_sign:string,icon:string}>
      */
     public static function menus(string $app, array $profile): array
     {
@@ -194,11 +219,11 @@ class AppAuthScaffold
         $subjectEnabled = !empty($profile['subject']['enabled']);
         $list = [];
         if ($independent) {
-            $list[] = ['title' => '管理员管理', 'url' => $app . '/admin/index', 'icon' => 'layui-icon-user'];
-            $list[] = ['title' => '部门管理', 'url' => $app . '/dept/index', 'icon' => 'layui-icon-group'];
-            $list[] = ['title' => '角色管理', 'url' => $app . '/role/index', 'icon' => 'layui-icon-auz'];
+            $list[] = ['title' => '管理员管理', 'url' => 'admin/index', 'node_sign' => $app . '/admin/index', 'icon' => 'layui-icon-user'];
+            $list[] = ['title' => '部门管理', 'url' => 'dept/index', 'node_sign' => $app . '/dept/index', 'icon' => 'layui-icon-group'];
+            $list[] = ['title' => '角色管理', 'url' => 'role/index', 'node_sign' => $app . '/role/index', 'icon' => 'layui-icon-auz'];
         } elseif ($subjectEnabled) {
-            $list[] = ['title' => '主体绑定', 'url' => $app . '/bind/index', 'icon' => 'layui-icon-link'];
+            $list[] = ['title' => '主体绑定', 'url' => $app . '/bind/index', 'node_sign' => $app . '/bind/index', 'icon' => 'layui-icon-link'];
         }
         return $list;
     }

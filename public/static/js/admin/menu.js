@@ -23,6 +23,24 @@ define(['FA', 'fa.table', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
 
     /* ---------------------------- 列表 ---------------------------- */
 
+    /**
+     * 从地址栏回填所属应用筛选
+     * 总后台应用目录下的「菜单管理」入口会带 ?app=，打开后自动锁定该应用
+     * @returns {string}
+     */
+    function prefillApp() {
+        var app = FA.util.query('app') || '';
+        if (!app) {
+            return '';
+        }
+        var select = FA.$('#search-form').find('select[name="app"]');
+        if (select.length) {
+            select.val(app);
+            FA.form.render('#search-form', 'select');
+        }
+        return app;
+    }
+
     function renderList() {
         FA.table.tool('addChild', {
             text: '子菜单',
@@ -31,11 +49,14 @@ define(['FA', 'fa.table', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
             auth: FA.config.app + '/menu/add'
         });
 
+        var initApp = prefillApp();
+
         FA.table.render({
             elem: '#table',
             url: base + '/index',
             searchForm: '#search-form',
             toolbar: '#toolbar',
+            where: initApp ? {app: initApp} : {},
             title: '菜单',
             pk: 'id',
             titleField: 'title',
@@ -84,13 +105,23 @@ define(['FA', 'fa.table', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
             operate: ['addChild', 'edit', 'delete'],
             operateWidth: 240,
             ops: {
+                add: function (ctx) {
+                    // 筛选某应用后新增：自动带入所属应用，上级菜单与节点下拉也只列该应用
+                    var app = (ctx.where && ctx.where.app) || '';
+                    FA.modal.open(base + '/add' + (app ? '?app=' + encodeURIComponent(app) : ''), '新增菜单');
+                },
                 addChild: function (ctx) {
-                    FA.modal.open(base + '/add?pid=' + ctx.id, '新增子菜单 - ' + ctx.row.title);
+                    var app = ctx.row.app || '';
+                    FA.modal.open(base + '/add?pid=' + ctx.id + (app ? '&app=' + encodeURIComponent(app) : ''), '新增子菜单 - ' + ctx.row.title);
+                },
+                edit: function (ctx) {
+                    var app = ctx.row.app || '';
+                    FA.modal.open(base + '/edit?id=' + ctx.id + (app ? '&app=' + encodeURIComponent(app) : ''), '编辑菜单');
                 },
                 delete: function (ctx) {
                     FA.modal.confirm('将同时删除【' + ctx.row.title + '】下的所有子菜单，删除后可在回收站恢复，确认继续？', function () {
                         // Menu::delete 只接受单个 id，不能使用 ids 批量参数
-                        FA.request.post(base + '/delete', {id: ctx.id}, function (data, res) {
+                        FA.request.post(base + '/delete', {id: ctx.id, app: ctx.row.app || ''}, function (data, res) {
                             FA.modal.success(res.msg || '已删除', function () {
                                 FA.table.reload(null, 1);
                             });

@@ -17,7 +17,7 @@ use think\facade\Session;
  * 独立权限管理员认证
  * 适用 auth.mode=independent 的生成应用：
  * 管理员、部门、角色均为应用独立表（{prefix}{app}_admin 等），
- * 与总后台 fa_admin 完全隔离；菜单/权限节点仍由总后台统一管理。
+ * 与总后台 fa_admin 完全隔离；菜单在应用内维护（{app}_menu），权限节点仍由总后台统一管理。
  */
 class AppAuthService
 {

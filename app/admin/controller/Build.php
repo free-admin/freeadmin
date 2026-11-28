@@ -416,7 +416,7 @@ class Build extends BaseAdminController
     }
 
     /**
-     * 删除生成应用（仅清理代码、静态脚本、菜单与权限节点，不删除数据表）
+     * 删除生成应用（清理代码、静态脚本、菜单、权限节点及创建应用时生成的权限表；业务数据表保留）
      * @return Response
      */
     #[AuthNode(title: '删除应用', module: '系统管理')]
@@ -447,7 +447,7 @@ class Build extends BaseAdminController
             return $this->error('删除失败：' . $e->getMessage());
         }
 
-        $msg = '应用 ' . $name . ' 已删除，数据库表与业务数据已保留';
+        $msg = '应用 ' . $name . ' 已删除，已清理创建时生成的数据表 ' . (int) ($stat['tables'] ?? 0) . ' 张，业务数据表已保留';
         if (!empty($stat['incomplete'])) {
             $msg .= '；部分文件未能清理，请手动检查 app 与 public/static 目录';
         }
