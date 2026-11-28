@@ -36,8 +36,8 @@ class Config extends BaseAdminController
      * 页面只展示当前选中驱动对应的参数，避免所有厂商配置平铺
      */
     protected const SHOW_WHEN = [
-        // 短信：选择哪个厂商才显示对应参数（签名由四家共用）
-        'sms_sign'               => ['sms_driver', ['aliyun', 'tencent', 'huawei', 'nowapi']],
+        // 短信：选择哪个厂商才显示对应参数（签名由阿里云/腾讯云/华为云共用）
+        'sms_sign'               => ['sms_driver', ['aliyun', 'tencent', 'huawei']],
         'sms_aliyun_key'         => ['sms_driver', ['aliyun']],
         'sms_aliyun_secret'      => ['sms_driver', ['aliyun']],
         'sms_aliyun_region'      => ['sms_driver', ['aliyun']],
@@ -102,8 +102,9 @@ class Config extends BaseAdminController
             if ((string) $group['code'] !== $groupCode) {
                 continue;
             }
+            // sort 升序：驱动选择项排在最前，厂商参数依次展示
             $items = ConfigModel::where('group_id', '=', (int) $group['id'])
-                ->order('sort desc,id asc')->select()->toArray();
+                ->order('sort asc,id asc')->select()->toArray();
             foreach ($items as &$item) {
                 if ((string) $item['type'] === 'secret') {
                     // 敏感项存的是密文，列表页不回显
@@ -120,6 +121,9 @@ class Config extends BaseAdminController
                 // 驱动条件显示：选择对应驱动时才展示该厂商参数
                 $rule              = self::SHOW_WHEN[(string) $item['code']] ?? null;
                 $item['show_when'] = $rule === null ? '' : $rule[0] . ':' . implode(',', $rule[1]);
+                // 服务端先按当前驱动值隐藏不匹配项，避免脚本未加载时平铺展示
+                $current              = $rule === null ? '' : (string) ConfigService::get($rule[0], '');
+                $item['show_visible'] = $rule === null || in_array($current, $rule[1], true);
             }
             unset($item);
             break;

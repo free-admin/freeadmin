@@ -55,7 +55,8 @@ class HuaweiSmsDriver implements SmsDriverInterface
 
         $form = [
             'from'          => $this->channel,
-            'to'            => $mobile,
+            // 华为云要求 E.164 格式，国内号码补 +86
+            'to'            => str_starts_with($mobile, '+') ? $mobile : '+86' . $mobile,
             'templateId'    => $scene,
             'templateParas' => json_encode(array_values(array_map('strval', $params)), JSON_UNESCAPED_UNICODE),
             'signature'     => $this->sign,

@@ -181,9 +181,9 @@ return [
         'code'       => 'sms_driver',
         'title'      => '短信驱动',
         'type'       => 'select',
-        'value'      => 'log',
-        'options'    => '["log","aliyun","tencent","huawei","jd","nowapi"]',
-        'tip'        => 'log=仅写日志（调试），其余为对应厂商短信服务',
+        'value'      => 'aliyun',
+        'options'    => '{"log":"日志（调试）","aliyun":"阿里云短信","tencent":"腾讯云短信","huawei":"华为云短信","jd":"京东云短信","nowapi":"NowAPI 短信"}',
+        'tip'        => '默认阿里云短信；log 仅写日志（调试），其余为对应厂商服务',
         'sort'       => 10,
     ],
     [
@@ -193,7 +193,7 @@ return [
         'type'       => 'text',
         'value'      => '',
         'options'    => '',
-        'tip'        => '阿里云/腾讯云/华为云/NowAPI 控制台审核通过的签名内容',
+        'tip'        => '阿里云/腾讯云/华为云控制台审核通过的签名内容',
         'sort'       => 20,
     ],
     [
@@ -448,8 +448,8 @@ return [
         'title'      => '存储驱动',
         'type'       => 'select',
         'value'      => 'local',
-        'options'    => '["local","oss","cos","qiniu"]',
-        'tip'        => 'local=本地存储，其余为对应云厂商对象存储',
+        'options'    => '{"local":"本地存储","oss":"阿里云 OSS","cos":"腾讯云 COS","qiniu":"七牛云 Kodo"}',
+        'tip'        => '默认本地存储，选择云厂商后填写对应服务商参数',
         'sort'       => 10,
     ],
     [

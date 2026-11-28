@@ -86,7 +86,12 @@ define(['FA', 'fa.table', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
             });
         }
         refresh();
+        // layui 渲染后的下拉事件
         FA.layui.form.on('select', function () {
+            refresh();
+        });
+        // 原生 change 兜底（脚本先于表单渲染执行时也能生效）
+        form.on('change', 'select', function () {
             refresh();
         });
     }
