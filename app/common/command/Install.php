@@ -29,7 +29,7 @@ use think\console\Output;
  * 用法：
  *   php think freeadmin:install
  *   php think freeadmin:install --db-host=127.0.0.1 --db-name=freeadmin --db-user=root --db-pass=123456
- *   php think freeadmin:install --admin=admin --password=123456 --nick=超级管理员 --with-demo=0
+ *   php think freeadmin:install --admin=admin --password=123456 --nick=超级管理员
  *   php think freeadmin:install --mode=sql            （用 SQL 脚本建表，不走迁移）
  *   php think freeadmin:install --force=1             （已安装时保留旧数据，幂等补齐）
  *   php think freeadmin:install --reset=1 --yes=1     （清空 FreeAdmin 数据表后全新重装，不可恢复）
@@ -48,7 +48,6 @@ class Install extends Command
             ->addOption('admin', null, Option::VALUE_OPTIONAL, '超级管理员账号', 'admin')
             ->addOption('password', null, Option::VALUE_OPTIONAL, '超级管理员密码', '123456')
             ->addOption('nick', null, Option::VALUE_OPTIONAL, '超级管理员昵称', '超级管理员')
-            ->addOption('with-demo', null, Option::VALUE_OPTIONAL, '是否写入演示字典数据（1=写入）', '1')
             ->addOption('mode', null, Option::VALUE_OPTIONAL, '建表方式：migrate=数据表迁移（默认）/ sql=导入 database/sql/freeadmin.sql', '')
             ->addOption('reset', null, Option::VALUE_OPTIONAL, '是否先清空 FreeAdmin 数据表再安装（1=清空，重装使用）', '0')
             ->addOption('yes', null, Option::VALUE_OPTIONAL, '确认清空操作（与 --reset=1 配合使用，缺失则拒绝执行）', '0')
@@ -97,7 +96,6 @@ class Install extends Command
             $result = InstallService::install([
                 'db'         => $db,
                 'admin'      => $admin,
-                'with_demo'  => (string) $input->getOption('with-demo') === '1',
                 'write_env'  => $this->shouldWriteEnv($input, $db),
                 'mode'       => $mode,
                 'reset'      => $reset,

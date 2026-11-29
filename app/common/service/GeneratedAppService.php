@@ -9,8 +9,10 @@ declare(strict_types=1);
 namespace app\common\service;
 
 use app\common\exception\ApiException;
+use app\common\model\AdminRole;
 use app\common\model\AuthNode;
 use app\common\model\Menu;
+use app\common\model\Role;
 use app\common\model\RoleNode;
 use think\facade\Cache;
 use think\facade\Db;
@@ -19,16 +21,17 @@ use think\facade\Db;
  * 生成应用服务
  * 1) 扫描 app 目录，区分系统内置应用与代码生成器创建的业务应用
  * 2) 生成标记：应用根目录 .freeadmin-app.json（兼容旧版 Index.php 生成注释）
- * 3) 删除应用：仅清理代码、静态脚本、API 生成文件、权限节点与菜单，
- *    数据库表、上传文件与业务数据一律保留
+ * 3) 删除应用：清理代码、静态脚本、API 生成文件、权限节点、菜单、角色，
+ *    以及创建应用时生成的应用专属表（权限/菜单/主体关联，DROP TABLE）；
+ *    业务数据表与上传文件一律保留
  */
 class GeneratedAppService
 {
     /** 生成标记文件名 */
     public const MARKER = '.freeadmin-app.json';
 
-    /** 系统内置应用（禁止删除） */
-    public const BUILTIN = ['admin', 'api', 'install', 'common', 'index'];
+    /** 系统内置应用（禁止删除，仅包含实际存在的应用目录） */
+    public const BUILTIN = ['admin', 'api', 'install', 'common'];
 
     /** 内置应用默认名称 */
     protected const BUILTIN_TITLES = [
@@ -36,7 +39,17 @@ class GeneratedAppService
         'api'     => 'API 接口',
         'install' => '安装向导',
         'common'  => '公共层',
-        'index'   => '入口应用',
+    ];
+
+    /** 生成应用类型：admin=后台应用（含菜单/登录/角色） front=前台应用（含登录，无后台菜单） */
+    public const TYPES = ['admin', 'front'];
+
+    /** 类型文案 */
+    public const TYPE_TITLES = [
+        'system' => '系统内置',
+        'admin'  => '后台应用',
+        'front'  => '前台应用',
+        'manual' => '手工应用',
     ];
 
     /**
@@ -64,6 +77,48 @@ class GeneratedAppService
     }
 
     /**
+     * 参与后台菜单/权限/角色体系的应用（总后台 + 生成后台应用 + 手工应用）
+     * 排除：api/install/common（无后台菜单与角色）与前台应用（无菜单与角色）
+     * @return array<int,array{name:string,title:string,type:string}>
+     */
+    public static function adminApps(): array
+    {
+        $options = [['name' => 'admin', 'title' => '总后台（admin）', 'type' => 'admin']];
+        foreach (self::all() as $app) {
+            if ($app['name'] === 'admin' || !in_array($app['type'], ['admin', 'manual'], true)) {
+                continue;
+            }
+            $options[] = [
+                'name'  => (string) $app['name'],
+                'title' => $app['title'] . '（' . $app['name'] . '）',
+                'type'  => (string) $app['type'],
+            ];
+        }
+        return $options;
+    }
+
+    /**
+     * 会产生操作日志的应用（总后台 + 生成应用 + 手工应用）
+     * 排除 api/install/common（接口/安装应用不经过后台操作日志中间件）
+     * @return array<int,array{name:string,title:string,type:string}>
+     */
+    public static function logApps(): array
+    {
+        $options = [['name' => 'admin', 'title' => '总后台（admin）', 'type' => 'admin']];
+        foreach (self::all() as $app) {
+            if ($app['name'] === 'admin' || !in_array($app['type'], ['admin', 'front', 'manual'], true)) {
+                continue;
+            }
+            $options[] = [
+                'name'  => (string) $app['name'],
+                'title' => $app['title'] . '（' . $app['name'] . '）',
+                'type'  => (string) $app['type'],
+            ];
+        }
+        return $options;
+    }
+
+    /**
      * 单个应用信息
      * @param string $name
      * @return array
@@ -88,6 +143,16 @@ class GeneratedAppService
             $title = $name;
         }
 
+        // 应用类型：内置/后台/前台/手工（旧版生成应用无 type 标记时默认后台）
+        if ($builtin) {
+            $type = 'system';
+        } elseif ($generated) {
+            $metaType = strtolower(trim((string) ($meta['type'] ?? '')));
+            $type     = in_array($metaType, self::TYPES, true) ? $metaType : 'admin';
+        } else {
+            $type = 'manual';
+        }
+
         // 控制器数量与 CRUD 生成模块数量
         $controllers = 0;
         $modules     = 0;
@@ -106,14 +171,35 @@ class GeneratedAppService
             'builtin'     => $builtin ? 1 : 0,
             'generated'   => $generated ? 1 : 0,
             'deletable'   => $generated ? 1 : 0,
+            'type'        => $type,
+            'type_text'   => self::TYPE_TITLES[$type] ?? $type,
             'controllers' => $controllers,
             'modules'     => $modules,
             'api_files'   => count($api['controllers']) + count($api['validates']),
             'nodes'       => (int) AuthNode::where('app', '=', $name)->count(),
-            'menus'       => (int) Menu::where('app', '=', $name)->count(),
+            'menus'       => self::menuCount($name),
+            'roles'       => (int) Role::where('app', '=', $name)->count(),
             'version'     => (string) ($meta['version'] ?? ''),
             'created_at'  => $created,
         ];
+    }
+
+    /**
+     * 应用菜单数量（独立权限应用统计自己的菜单表）
+     * @param string $name
+     * @return int
+     */
+    protected static function menuCount(string $name): int
+    {
+        try {
+            $table = MenuService::menuTable($name);
+            if ($table !== (string) (new Menu())->getTable()) {
+                return (int) Db::table($table)->count();
+            }
+        } catch (\Throwable $e) {
+            return 0;
+        }
+        return (int) Menu::where('app', '=', $name)->count();
     }
 
     /**
@@ -178,7 +264,8 @@ class GeneratedAppService
 
     /**
      * 删除生成应用
-     * 只清理代码、静态脚本、API 生成文件、权限节点与菜单，不删除数据库表与业务数据
+     * 清理代码、静态脚本、API 生成文件、权限节点、菜单、角色，
+     * 并删除创建应用时生成的权限/菜单/主体关联表；业务数据表保留
      * @param string $name
      * @return array 删除统计
      */
@@ -204,6 +291,9 @@ class GeneratedAppService
             throw new ApiException(1, '该应用不是由代码生成器创建，禁止在后台删除');
         }
 
+        // 创建应用时生成的应用专属表（必须在应用目录移除前读取配置）
+        $scaffoldTables = self::scaffoldTables($name);
+
         $api            = self::apiFiles($name);
         $apiControllers = array_values(array_unique(array_map(
             static fn(string $file): string => strtolower(basename($file, '.php')),
@@ -221,6 +311,7 @@ class GeneratedAppService
             'nodes'      => 0,
             'roles'      => 0,
             'menus'      => 0,
+            'tables'     => 0,
             'files'      => 0,
             'api_files'  => 0,
             'static'     => 0,
@@ -248,12 +339,25 @@ class GeneratedAppService
                 if ($menuIds !== []) {
                     $stat['menus'] = (int) Menu::whereIn('id', $menuIds)->delete();
                 }
+
+                // 应用归属角色（含管理员绑定与权限关联，物理删除）
+                $roleIds = Role::where('app', '=', $name)->column('id');
+                if ($roleIds !== []) {
+                    $roleIds = array_values(array_unique(array_map('intval', $roleIds)));
+                    $stat['roles'] += (int) AdminRole::whereIn('role_id', $roleIds)->delete();
+                    $stat['roles'] += (int) RoleNode::whereIn('role_id', $roleIds)->delete();
+                    Role::destroy($roleIds, true);
+                }
             });
         } catch (\Throwable $e) {
             // 数据库删除失败，恢复应用目录
             @rename($trash, $appDir);
             throw new ApiException(1, '删除失败，已保留应用：' . $e->getMessage());
         }
+
+        // 删除创建应用时生成的权限/菜单/主体关联表
+        // （MySQL DDL 隐式提交，不能放进事务；单表失败不阻断应用删除）
+        $stat['tables'] = self::dropScaffoldTables($scaffoldTables);
 
         // 应用目录
         $stat['files'] = self::removeDirectory($trash);
@@ -309,6 +413,71 @@ class GeneratedAppService
         Cache::clear();
 
         return $stat;
+    }
+
+    /**
+     * 创建应用时由生成器创建的数据库表（凭应用配置判定）
+     * 独立权限：管理员/部门/角色/管理员角色/角色节点/应用菜单
+     * 继承+主体绑定：管理员主体映射表
+     * @param string $name
+     * @return array<int,string>
+     */
+    protected static function scaffoldTables(string $name): array
+    {
+        $profile = AppProfile::get($name);
+        $auth    = (array) ($profile['auth'] ?? []);
+        if (!empty($profile['independent'])) {
+            $keys = ['admin_table', 'dept_table', 'role_table', 'admin_role_table', 'role_node_table', 'menu_table'];
+        } elseif (!empty($profile['subject']['enabled'])) {
+            $keys = ['admin_subject_table'];
+        } else {
+            $keys = [];
+        }
+        $tables = [];
+        foreach ($keys as $key) {
+            $table = trim((string) ($auth[$key] ?? ''));
+            if ($table !== '') {
+                $tables[] = $table;
+            }
+        }
+
+        return array_values(array_unique($tables));
+    }
+
+    /**
+     * 删除应用专属表
+     * 安全防护：仅允许当前库前缀内、非系统表的合法表名，且表必须真实存在
+     * @param array<int,string> $tables
+     * @return int 实际删除的表数量
+     */
+    protected static function dropScaffoldTables(array $tables): int
+    {
+        $prefix = (string) config('database.connections.' . config('database.default', 'mysql') . '.prefix', 'fa_');
+        $prefix = strtolower($prefix === '' ? 'fa_' : $prefix);
+        $system = array_map(
+            static fn(string $bare): string => $prefix . strtolower($bare),
+            InstallService::SYSTEM_TABLES
+        );
+        $count = 0;
+        foreach ($tables as $table) {
+            $table = (string) $table;
+            if (preg_match('/^[A-Za-z0-9_]+$/', $table) !== 1
+                || !str_starts_with(strtolower($table), $prefix)
+                || in_array(strtolower($table), $system, true)) {
+                continue;
+            }
+            try {
+                if (!SubjectService::tableExists($table)) {
+                    continue;
+                }
+                Db::execute('DROP TABLE IF EXISTS `' . $table . '`');
+                $count++;
+            } catch (\Throwable $e) {
+                // 单表删除失败不阻断应用删除流程
+            }
+        }
+
+        return $count;
     }
 
     /**

@@ -7,13 +7,8 @@
     <div class="fa-auth-head">
         <div class="layui-inline">
             <label class="layui-form-label">所属应用</label>
-            <div class="layui-input-inline" style="width:160px">
-                <select id="fa-app-filter" lay-filter="fa-app-filter">
-                    <option value="">全部应用</option>
-                    {volist name="apps" id="vo"}
-                    <option value="{$vo|htmlentities}" {if condition="$vo == $app"}selected{/if}>{$vo|htmlentities}</option>
-                    {/volist}
-                </select>
+            <div class="layui-input-inline" style="width:auto">
+                <div class="layui-form-mid">{$app_title|htmlentities}</div>
             </div>
         </div>
         <div class="layui-inline">

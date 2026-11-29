@@ -27,7 +27,7 @@
                 <input type="hidden" name="group" value="{$group|htmlentities}">
                 <input type="hidden" name="__token__" value="{$csrf_token}">
                 {volist name="items" id="item"}
-                <div class="layui-form-item">
+                <div class="layui-form-item"{if condition="$item.show_when"} data-show-when="{$item.show_when|htmlentities}"{/if}{if condition="!$item.show_visible"} style="display:none"{/if}>
                     <label class="layui-form-label">{$item.title|htmlentities}</label>
                     <div class="layui-input-block">
                         {if condition="$item.type == 'textarea'"}
@@ -37,13 +37,27 @@
                         {elseif condition="$item.type == 'switch'"/}
                         <input type="checkbox" name="{$item.code|htmlentities}" value="1" lay-skin="switch" lay-text="开启|关闭" {if condition="$item.value == 1 || $item.value == 'true'"}checked{/if}>
                         {elseif condition="$item.type == 'select'"/}
-                        <select name="{$item.code|htmlentities}">
+                        <select name="{$item.code|htmlentities}" lay-filter="fa-config-select">
                             <option value="">请选择</option>
                             {volist name="item.options_arr" id="opt"}
+                            {if condition="is_string($key)"}
+                            <option value="{$key|htmlentities}" {if condition="$key == $item.value_raw"}selected{/if}>{$opt|htmlentities}</option>
+                            {else/}
                             <option value="{$opt|htmlentities}" {if condition="$opt == $item.value_raw"}selected{/if}>{$opt|htmlentities}</option>
+                            {/if}
                             {/volist}
                         </select>
-                        {elseif condition="$item.type == 'image'"/}
+                        {elseif condition="$item.type == 'radio'"/}
+                        <div class="fa-radio-line">
+                            {volist name="item.options_arr" id="opt"}
+                            {if condition="is_string($key)"}
+                            <input type="radio" name="{$item.code|htmlentities}" value="{$key|htmlentities}" title="{$opt|htmlentities}" lay-skin="primary" lay-filter="fa-config-radio" {if condition="$key == $item.value_raw"}checked{/if}>
+                            {else/}
+                            <input type="radio" name="{$item.code|htmlentities}" value="{$opt|htmlentities}" title="{$opt|htmlentities}" lay-skin="primary" lay-filter="fa-config-radio" {if condition="$opt == $item.value_raw"}checked{/if}>
+                            {/if}
+                            {/volist}
+                        </div>
+                        {elseif condition="$item.type == 'image'" /}
                         <div class="fa-upload-line">
                             <input type="text" name="{$item.code|htmlentities}" value="{$item.value|htmlentities}" class="layui-input" placeholder="{$item.tip|htmlentities}">
                             <button type="button" class="layui-btn layui-btn-primary" data-fa-choose="input">选择图片</button>

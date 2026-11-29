@@ -1,4 +1,7 @@
 FreeAdmin_开发需求文档.txt
+文档鉴别材料.pdf
+程序鉴别材料.pdf
+ruanzhu.txt
 # 环境配置（含数据库账号与加密密钥，禁止提交）
 .env
 composer.lock

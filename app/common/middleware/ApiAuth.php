@@ -11,6 +11,7 @@ namespace app\common\middleware;
 use app\common\exception\ApiException;
 use app\common\library\Node;
 use app\common\service\ApiService;
+use app\common\service\UserTokenService;
 use Closure;
 use think\facade\Config;
 use think\Response;
@@ -49,17 +50,25 @@ class ApiAuth
             throw new ApiException(401, '缺少访问令牌，请在请求头携带 Authorization: Bearer {token}');
         }
 
-        // 2) 解析令牌（内部完成 status/过期/绑定 IP 校验，失败抛 401）
-        $payload = ApiService::parseToken($token);
+        // 2) 解析令牌：先管理员令牌（fa_api_token），再客户端会员令牌（fa_user_token）
+        try {
+            $payload = ApiService::parseToken($token);
+            $payload['auth_type'] = 'admin';
+        } catch (ApiException $e) {
+            $payload = UserTokenService::parseToken($token);
+            $payload['auth_type'] = 'user';
+        }
 
         // 3) 写入请求上下文，供控制器与日志使用
         $request->apiToken = $payload;
         $request->apiUser  = [
             'admin_id'  => (int) ($payload['admin_id'] ?? 0),
+            'user_id'   => (int) ($payload['user_id'] ?? 0),
             'client_id' => (string) ($payload['client_id'] ?? ''),
+            'type'      => (string) ($payload['auth_type'] ?? ''),
         ];
 
-        // 4) 绑定了管理员身份的 Token，复核管理员状态
+        // 4) 绑定了管理员身份的 Token，复核管理员状态（会员状态已由 UserTokenService 校验）
         $adminId = (int) ($payload['admin_id'] ?? 0);
         if ($adminId > 0 && !ApiService::adminAlive($adminId)) {
             throw new ApiException(401, '令牌关联的账号已失效，请重新获取');
@@ -69,7 +78,9 @@ class ApiAuth
         $response = $next($request);
 
         // 5) 临近过期自动续期（响应头下发新 token，客户端可无缝替换）
-        $renew = ApiService::renewIfNearExpire($token, $payload);
+        $renew = ($payload['auth_type'] ?? '') === 'user'
+            ? UserTokenService::renewIfNearExpire($token, $payload)
+            : ApiService::renewIfNearExpire($token, $payload);
         if ($renew !== '') {
             $response = $response->header(['X-Renew-Token' => $renew]);
         }

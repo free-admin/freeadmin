@@ -19,11 +19,13 @@
         <div class="layui-form-item">
             <label class="layui-form-label"><span class="fa-required">*</span> 所属应用</label>
             <div class="layui-input-block">
-                <select name="app" lay-verify="required">
+                <!-- 所属应用不允许切换（避免跨菜单表迁移，独立应用菜单写入自己的菜单表） -->
+                <select name="app" disabled>
                     {volist name="apps" id="vo"}
-                    <option value="{$vo|htmlentities}" {if condition="$vo == $row.app"}selected{/if}>{$vo|htmlentities}</option>
+                    <option value="{$vo.name|htmlentities}" {if condition="$vo.name == $row.app"}selected{/if}>{$vo.title|htmlentities}</option>
                     {/volist}
                 </select>
+                <div class="layui-form-mid layui-word-aux">所属应用不可修改</div>
             </div>
         </div>
         <div class="layui-form-item">

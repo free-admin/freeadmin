@@ -50,7 +50,7 @@ define(['FA', 'fa.table', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
          * @returns {void}
          */
         function toggle(value) {
-            box.toggle(value === 'select');
+            box.toggle(value === 'select' || value === 'radio');
         }
         toggle($('#fa-form').find('select[name="type"]').val());
         FA.layui.form.on('select(fa-type)', function (data) {
@@ -60,8 +60,74 @@ define(['FA', 'fa.table', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
 
     /* ---------------------------- 分组配置页 ---------------------------- */
 
+    /**
+     * 驱动条件显示：带 data-show-when（控制字段:值1,值2）的配置项
+     * 只展示当前选中驱动对应的厂商参数，切换驱动即时刷新
+     * @returns {void}
+     */
+    function bindDriverVisibility() {
+        var $ = FA.$;
+        var form = $('#fa-form');
+        var items = form.find('[data-show-when]');
+        if (!items.length) {
+            return;
+        }
+        /**
+         * 读取控制字段的当前值（单选/多选取选中项，其余取原生值）
+         * @param {string} name
+         * @returns {string}
+         */
+        function currentValue(name) {
+            var ctrl = form.find('[name="' + name + '"]');
+            if (!ctrl.length) {
+                return '';
+            }
+            if (ctrl.filter('[type="radio"],[type="checkbox"]').length) {
+                return String(ctrl.filter(':checked').val() || '');
+            }
+            return String(ctrl.val() || '');
+        }
+        /**
+         * 按当前控制字段值刷新显隐
+         * @returns {void}
+         */
+        function refresh() {
+            items.each(function () {
+                var el = $(this);
+                var rule = String(el.attr('data-show-when') || '').split(':');
+                var show = rule.length === 2
+                    ? rule[1].split(',').indexOf(currentValue(rule[0])) !== -1
+                    : true;
+                el.toggle(show);
+            });
+        }
+        refresh();
+        // layui 渲染后的下拉/单选事件（通用 + 显式 filter 双保险）
+        FA.layui.form.on('select', function () {
+            refresh();
+        });
+        FA.layui.form.on('select(fa-config-select)', function () {
+            refresh();
+        });
+        FA.layui.form.on('radio', function () {
+            refresh();
+        });
+        FA.layui.form.on('radio(fa-config-radio)', function () {
+            refresh();
+        });
+        // 原生 change 兜底（脚本先于表单渲染执行时也能生效）
+        form.on('change', 'select,input[type="radio"]', function () {
+            refresh();
+        });
+        // 下拉面板/单选框为 layui 渲染元素，文档级点击兜底
+        $(document).on('click', '.layui-form-select dd, .layui-form-radio', function () {
+            window.setTimeout(refresh, 0);
+        });
+    }
+
     function renderConfigIndex() {
         var $ = FA.$;
+        bindDriverVisibility();
         FA.form.submit({url: base + '/save', close: false, reload: true});
         $('#fa-clear-cache').on('click', function () {
             var sign = FA.config.app + '/index/clear';

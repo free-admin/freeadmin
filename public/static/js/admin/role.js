@@ -6,12 +6,13 @@
  | 角色管理页面脚本
  | 覆盖动作：index（列表）、add（新增）、edit（编辑）、auth（权限分配）
  | 后端契约（动作名逐字匹配）：
- |   GET  /admin/role/index      分页列表（name/status）
- |   POST /admin/role/add        pid/name/remark/sort/status/data_scope/dept_ids[]
- |   POST /admin/role/edit       id + 同上
+ |   GET  /admin/role/index      分页列表（app/name/status），默认 app=admin（总后台）
+ |   GET  /admin/role/add?app=   新增页（归属应用由列表筛选带入）
+ |   POST /admin/role/add        app/pid/name/remark/sort/status/data_scope/dept_ids[]
+ |   POST /admin/role/edit       id + 同上（app 不可修改）
  |   POST /admin/role/delete     ids[]
  |   POST /admin/role/status     ids[] + status
- |   GET  /admin/role/auth?id=   权限分配页（window.FA_AUTH 注入节点树与已选节点）
+ |   GET  /admin/role/auth?id=   权限分配页（节点树固定为角色所属应用）
  |   POST /admin/role/auth       id + node_ids（逗号分隔字符串或数组）
  +----------------------------------------------------------------------
  */
@@ -36,6 +37,11 @@ define(['FA', 'fa.table', 'fa.form', 'fa.modal', 'fa.request', 'fa.tree'], funct
                 {field: 'id', title: 'ID', width: 80},
                 {field: 'name', title: '角色名称', minWidth: 160},
                 {
+                    field: 'app_title', title: '所属应用', width: 170, templet: function (row) {
+                        return FA.util.escape(row.app_title || row.app || '');
+                    }
+                },
+                {
                     field: 'pid_name', title: '上级角色', width: 140, templet: function (row) {
                         return row.pid_name
                             ? FA.util.escape(row.pid_name)
@@ -56,10 +62,20 @@ define(['FA', 'fa.table', 'fa.form', 'fa.modal', 'fa.request', 'fa.tree'], funct
             operate: ['auth', 'edit', 'delete'],
             operateWidth: 220,
             ops: {
+                // 新增时带上当前列表筛选的应用，新角色自动归属该应用
+                add: function () {
+                    var app = FA.$('#search-form select[name="app"]').val() || 'admin';
+                    FA.modal.open(base + '/add?app=' + encodeURIComponent(app), '新增角色');
+                },
                 auth: function (ctx) {
                     FA.modal.open(base + '/auth?id=' + ctx.id, '权限分配 - ' + ctx.row.name);
                 }
             }
+        });
+
+        // 切换所属应用：按新应用重新查询列表（默认总后台 admin）
+        FA.layui.form.on('select(fa-app-filter)', function () {
+            FA.table.reload(null, 1);
         });
     }
 
@@ -97,14 +113,6 @@ define(['FA', 'fa.table', 'fa.form', 'fa.modal', 'fa.request', 'fa.tree'], funct
         $('#fa-tree-uncheck').on('click', function () {
             FA.tree.setAll(box, false);
             FA.modal.msg('已清空勾选', {icon: 0});
-        });
-
-        // 切换应用：重新进入本页，由后端按 app 过滤节点树
-        FA.layui.form.on('select(fa-app-filter)', function (data) {
-            window.location.href = FA.url(FA.append(conf.treeUrl || (base + '/auth'), {
-                id: conf.roleId,
-                app: data.value || ''
-            }));
         });
 
         FA.form.submit({

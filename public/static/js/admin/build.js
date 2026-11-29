@@ -7,7 +7,7 @@
  | 后端契约：
  |   GET  /admin/build/apps         应用清单（内置应用 + 生成应用）
  |   POST /admin/build/appGenerate  生成应用（调用 freeadmin:app）
- |   POST /admin/build/appDelete    删除生成应用（不删除数据库表）
+ |   POST /admin/build/appDelete    删除生成应用（含应用专属表，业务数据表保留）
  |   GET  /admin/build/tables       数据表清单（含推导控制器名与已生成标记）
  |   POST /admin/build/generate     执行 freeadmin:build 命令（参数同命令选项）
  +----------------------------------------------------------------------
@@ -20,7 +20,6 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
     var appRows = [];
     var allRows = [];
     var appRendered = false;
-    var showSystem = false;
     var isSuper = Number(FA.config.isSuper) === 1;
 
     /* ============================ 应用管理 ============================ */
@@ -43,26 +42,30 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
             size: 'sm',
             even: true,
             text: {none: '暂无应用'},
+            // 名称类列不设固定宽，由 layui 把容器剩余宽度分给两列；数值列保持紧凑固定宽
             cols: [[
-                {field: 'name', title: '应用名', width: 130, templet: function (row) {
+                {field: 'name', title: '应用名', minWidth: 130, templet: function (row) {
                     return '<span style="font-weight:600;color:#2c3444">' + FA.util.escape(row.name) + '</span>';
                 }},
-                {field: 'title', title: '应用名称', width: 150, templet: function (row) {
+                {field: 'title', title: '应用名称', minWidth: 150, templet: function (row) {
                     return FA.util.escape(row.title || row.name);
                 }},
-                {field: 'builtin', title: '类型', width: 110, align: 'center', templet: function (row) {
-                    if (Number(row.builtin) === 1) {
-                        return '<span class="layui-badge layui-bg-gray">系统内置</span>';
+                {field: 'type', title: '类型', width: 110, align: 'center', templet: function (row) {
+                    var cls = 'layui-bg-gray';
+                    if (row.type === 'admin') {
+                        cls = 'layui-bg-blue';
+                    } else if (row.type === 'front') {
+                        cls = 'layui-bg-green';
+                    } else if (row.type === 'manual') {
+                        cls = 'layui-bg-orange';
                     }
-                    if (Number(row.generated) === 1) {
-                        return '<span class="layui-badge layui-bg-blue">生成应用</span>';
-                    }
-                    return '<span class="layui-badge layui-bg-orange">手工应用</span>';
+                    return '<span class="layui-badge ' + cls + '">'
+                        + FA.util.escape(row.type_text || '') + '</span>';
                 }},
                 {field: 'controllers', title: '控制器', width: 80, align: 'center'},
-                {field: 'modules', title: 'CRUD 模块', width: 95, align: 'center'},
-                {field: 'api_files', title: 'API 文件', width: 85, align: 'center'},
-                {field: 'nodes', title: '权限节点', width: 85, align: 'center'},
+                {field: 'modules', title: 'CRUD 模块', width: 110, align: 'center'},
+                {field: 'api_files', title: 'API 文件', width: 100, align: 'center'},
+                {field: 'nodes', title: '权限节点', width: 100, align: 'center'},
                 {field: 'menus', title: '菜单', width: 70, align: 'center'},
                 {field: 'created_at', title: '创建时间', width: 160, templet: function (row) {
                     return row.created_at ? FA.util.escape(row.created_at) : '<span class="layui-word-aux">-</span>';
@@ -99,12 +102,59 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
     }
 
     /**
+     * 主体表下拉选项（取自数据表清单，排除内置应用与系统表）
+     * @returns {string}
+     */
+    function subjectOptions() {
+        if (!allRows.length) {
+            return '<option value="">暂无可选数据表，请先创建业务表</option>';
+        }
+        var html = '';
+        allRows.forEach(function (row) {
+            html += '<option value="' + FA.util.escape(row.table) + '">'
+                + FA.util.escape(row.short)
+                + (row.comment ? '（' + FA.util.escape(row.comment) + '）' : '')
+                + '</option>';
+        });
+        return html;
+    }
+
+    /**
+     * 应用类型联动：前台应用不生成菜单、不绑定主体、不独立权限
+     * @param {object} layero 弹层元素
+     * @param {boolean} isFront 是否前台应用
+     * @returns {void}
+     */
+    function applyAppType(layero, isFront) {
+        var $ = FA.$;
+        $(layero).find('#fa-app-menu-item').toggle(!isFront);
+        $(layero).find('#fa-app-auth-item').toggle(!isFront);
+        $(layero).find('#fa-app-subject-item').toggle(!isFront);
+        $(layero).find('#fa-app-type-tip').text(isFront
+            ? '前台应用：生成登录界面与单页首页，不生成左侧菜单、主体绑定与独立权限'
+            : '后台应用：生成左侧菜单、登录界面、权限节点与默认角色');
+        if (isFront) {
+            $(layero).find('#fa-app-subject-fields').hide();
+            $(layero).find('#fa-app-form input[name="subject"]').prop('checked', false);
+            $(layero).find('#fa-app-form input[name="auth"][value="inherit"]').prop('checked', true);
+            FA.layui.form.render('checkbox', 'fa-app-form');
+            FA.layui.form.render('radio', 'fa-app-form');
+        }
+    }
+
+    /**
      * 生成应用弹窗
      * @returns {number} layer index
      */
     function openAppGenerate() {
         var $ = FA.$;
         var html = '<form class="layui-form fa-modal-form" id="fa-app-form" lay-filter="fa-app-form" style="padding:20px 24px 4px" onsubmit="return false;">';
+
+        html += '<div class="layui-form-item"><label class="layui-form-label">应用类型</label><div class="layui-input-block">'
+            + '<input type="radio" name="type" value="admin" title="后台应用" lay-filter="fa-app-type" checked>'
+            + '<input type="radio" name="type" value="front" title="前台应用" lay-filter="fa-app-type">'
+            + '<div class="fa-tip-inline" id="fa-app-type-tip">后台应用：生成左侧菜单、登录界面、权限节点与默认角色</div>'
+            + '</div></div>';
 
         html += '<div class="layui-form-item"><label class="layui-form-label">应用名</label><div class="layui-input-block">'
             + '<input type="text" name="name" class="layui-input" placeholder="小写字母开头，如 shop" autocomplete="off">'
@@ -113,11 +163,32 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
         html += '<div class="layui-form-item"><label class="layui-form-label">应用名称</label><div class="layui-input-block">'
             + '<input type="text" name="title" class="layui-input" placeholder="如 商城" autocomplete="off"></div></div>';
 
-        html += '<div class="layui-form-item"><label class="layui-form-label">默认菜单</label><div class="layui-input-block">'
+        html += '<div class="layui-form-item" id="fa-app-menu-item"><label class="layui-form-label">默认菜单</label><div class="layui-input-block">'
             + '<input type="checkbox" name="menu" value="1" lay-skin="primary" title="生成后自动创建左侧菜单" checked></div></div>';
 
+        html += '<div class="layui-form-item" id="fa-app-auth-item"><label class="layui-form-label">权限体系</label><div class="layui-input-block">'
+            + '<input type="radio" name="auth" value="inherit" title="继承总后台" lay-filter="fa-app-auth" checked>'
+            + '<input type="radio" name="auth" value="independent" title="独立权限" lay-filter="fa-app-auth">'
+            + '<div class="fa-tip-inline" id="fa-app-auth-tip">继承：与总后台共用管理员、角色、部门表</div>'
+            + '</div></div>';
+
+        html += '<div class="layui-form-item" id="fa-app-subject-item"><label class="layui-form-label">绑定主体表</label><div class="layui-input-block">'
+            + '<input type="checkbox" name="subject" value="1" lay-skin="switch" lay-text="绑定|不绑定" lay-filter="fa-app-subject">'
+            + '<div class="fa-tip-inline">主体是应用的核心实体（如机构/企业/门店），绑定后管理员与业务数据按主体隔离</div>'
+            + '</div></div>';
+
+        html += '<div id="fa-app-subject-fields" style="display:none">'
+            + '<div class="layui-form-item"><label class="layui-form-label">主体表</label><div class="layui-input-block">'
+            + '<select name="subject_table">' + subjectOptions() + '</select>'
+            + '<div class="fa-tip-inline">选择一张业务表作为应用主体（仅列出业务表）</div></div></div>'
+            + '<div class="layui-form-item"><label class="layui-form-label">主体名称</label><div class="layui-input-block">'
+            + '<input type="text" name="subject_title" class="layui-input" value="主体" placeholder="如 机构 / 企业 / 门店"></div></div>'
+            + '<div class="layui-form-item"><label class="layui-form-label">主键字段</label><div class="layui-input-block">'
+            + '<input type="text" name="subject_pk" class="layui-input" value="id" placeholder="主体表主键字段，默认 id"></div></div>'
+            + '</div>';
+
         html += '<div class="layui-form-item"><div class="layui-input-block" style="margin-left:110px">'
-            + '<span class="layui-word-aux">生成应用骨架、默认控制器、视图、布局与权限节点，不会修改数据库表</span>'
+            + '<span class="layui-word-aux">独立权限：完整一套（管理员/部门/角色/菜单），在应用内维护；权限节点由总后台统一管理</span>'
             + '</div></div>';
 
         html += '</form>';
@@ -126,18 +197,43 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
             type: 1,
             title: '生成应用',
             content: html,
-            area: ['620px', '420px'],
+            area: ['680px', 'auto'],
+            maxHeight: 680,
             shadeClose: false,
             btn: ['开始生成', '取消'],
             success: function (layero) {
                 FA.layui.form.render(null, 'fa-app-form');
                 $(layero).find('#fa-app-form input[name="name"]').trigger('focus');
+                // 类型切换：前台应用不生成菜单、不绑定主体、不独立权限
+                FA.layui.form.on('radio(fa-app-type)', function (data) {
+                    applyAppType(layero, data.value === 'front');
+                });
+                // 权限体系切换：独立权限新建应用专属权限表
+                FA.layui.form.on('radio(fa-app-auth)', function (data) {
+                    $(layero).find('#fa-app-auth-tip').text(data.value === 'independent'
+                        ? '独立：新建本应用专属管理员/部门/角色/菜单表，在应用内维护；权限节点由总后台统一管理'
+                        : '继承：与总后台共用管理员、角色、部门表');
+                });
+                // 主体绑定开关：展开主体表/主体名称/主键字段
+                FA.layui.form.on('switch(fa-app-subject)', function (data) {
+                    $(layero).find('#fa-app-subject-fields').toggle(data.elem.checked);
+                });
             },
             yes: function (layerIndex) {
                 var data = FA.form.values('#fa-app-form');
-                data.menu = data.menu === '1' ? '1' : '0';
+                data.type = data.type === 'front' ? 'front' : 'admin';
+                data.menu = (data.type === 'admin' && data.menu === '1') ? '1' : '0';
+                data.auth = (data.type === 'admin' && data.auth === 'independent') ? 'independent' : 'inherit';
+                data.subject = (data.type === 'admin' && data.subject === '1') ? '1' : '0';
+                data.subject_table = data.subject === '1' ? (data.subject_table || '') : '';
+                data.subject_pk = data.subject === '1' ? (data.subject_pk || 'id') : 'id';
+                data.subject_title = data.subject === '1' ? (data.subject_title || '主体') : '主体';
                 if (!data.name) {
                     FA.modal.msg('请输入应用名', {icon: 2});
+                    return;
+                }
+                if (data.subject === '1' && !data.subject_table) {
+                    FA.modal.msg('请选择主体表', {icon: 2});
                     return;
                 }
                 FA.request.post(base + '/appGenerate', data, function (resData, res) {
@@ -160,12 +256,26 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
      */
     function showAppResult(msg, data) {
         var name = data.name || '';
+        var isFront = data.type === 'front';
+        var lines = [];
+        lines.push('访问地址：/' + FA.util.escape(name) + '/index/index');
+        lines.push('登录地址：/' + FA.util.escape(name) + '/login/index'
+            + (data.auth === 'independent' ? '（使用应用独立管理员账号，初始密码见上方输出）' : '（使用总后台管理员账号）'));
+        if (!isFront) {
+            lines.push('已创建本应用左侧菜单（刷新后台可见）与默认角色');
+        }
+        if (Number(data.subject) === 1) {
+            lines.push('已绑定主体表 ' + FA.util.escape(data.subject_table || '') + '，业务数据按 subject_id 自动隔离');
+        }
+        if (data.auth === 'independent') {
+            lines.push('独立权限：已创建 ' + FA.util.escape(name) + '_admin / _dept / _role / _menu 等表（含菜单），在应用内维护');
+        }
         var html = '<div style="padding:16px 20px">'
-            + '<div class="layui-word-aux" style="margin-bottom:10px">' + FA.util.escape(msg) + '</div>'
+            + '<div class="layui-word-aux" style="margin-bottom:10px">' + FA.util.escape(msg)
+            + '（' + FA.util.escape(data.type_text || '') + '）</div>'
             + '<pre class="fa-build-output">' + FA.util.escape(data.output || '') + '</pre>'
             + '<div class="fa-tip-inline" style="margin-top:12px">'
-            + '访问地址：/' + FA.util.escape(name) + '/index/index；刷新后台页面即可在左侧菜单看到新应用；'
-            + '删除该应用可在上方应用列表点击「删除」'
+            + lines.join('<br>') + '<br>删除该应用可在上方应用列表点击「删除」'
             + '</div></div>';
         FA.layui.layer.open({
             type: 1,
@@ -187,8 +297,9 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
         var name = row.name;
         var html = '<div style="padding:20px 24px">'
             + '<div class="layui-elem-quote layui-quote-nm" style="margin-bottom:16px">'
-            + '将删除应用 <b>' + FA.util.escape(name) + '</b> 的代码、静态脚本、关联菜单与权限节点；'
-            + '<b>数据库表与业务数据不会删除</b>。'
+            + '将删除应用 <b>' + FA.util.escape(name) + '</b> 的代码、静态脚本、关联菜单、权限节点，'
+            + '以及创建应用时生成的数据表（权限/菜单/主体关联）；'
+            + '<b>业务数据表不会删除</b>。'
             + '</div>'
             + '<form class="layui-form" id="fa-app-delete-form" onsubmit="return false;">'
             + '<div class="layui-form-item"><label class="layui-form-label">确认应用名</label><div class="layui-input-block">'
@@ -220,6 +331,9 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
     }
 
     /* ============================ 字段配置 ============================ */
+
+    /** 可用数据字典（由 fields 接口返回） */
+    var dicts = [];
 
     /** 支持的控件类型 */
     var COMPONENTS = [
@@ -302,6 +416,30 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
     }
 
     /**
+     * 选项/字典下拉：自定义选项 + 数据字典
+     * @param {string} dictValue 当前值：custom 或 dict:code
+     * @returns {string}
+     */
+    function dictOptions(dictValue) {
+        var html = '<option value="custom"' + (dictValue === 'custom' ? ' selected' : '') + '>自定义选项</option>';
+        var found = false;
+        dicts.forEach(function (item) {
+            var value = 'dict:' + item.code;
+            if (value === dictValue) {
+                found = true;
+            }
+            html += '<option value="' + FA.util.escape(value) + '"' + (value === dictValue ? ' selected' : '') + '>'
+                + '字典 · ' + FA.util.escape(item.name) + '（' + FA.util.escape(item.code) + '）</option>';
+        });
+        // 已保存但字典已被删除/禁用的，保留下拉值避免回填丢失
+        if (dictValue !== 'custom' && !found) {
+            html += '<option value="' + FA.util.escape(dictValue) + '" selected>已失效字典（'
+                + FA.util.escape(dictValue.replace('dict:', '')) + '）</option>';
+        }
+        return html;
+    }
+
+    /**
      * 单行字段配置
      * @param {object} field
      * @returns {string}
@@ -318,6 +456,8 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
             }).join(',');
         }
         var useOptions = needOptions(component);
+        var isDict = optionText.indexOf('dict:') === 0;
+        var customText = isDict ? '' : optionText;
 
         return '<tr data-field="' + FA.util.escape(field.name) + '"' + (ignored ? ' class="fa-field-ignored"' : '') + '>'
             + '<td class="fa-field-checkcell"><input type="checkbox" class="fa-field-check"></td>'
@@ -325,8 +465,10 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
             + '<span class="fa-field-type">' + FA.util.escape(field.type || '') + '</span></td>'
             + '<td><input type="text" class="layui-input fa-field-title" value="' + FA.util.escape(field.title || field.comment || field.name) + '"></td>'
             + '<td><select class="fa-field-component">' + componentOptions(component) + '</select></td>'
-            + '<td><input type="text" class="layui-input fa-field-options" value="' + FA.util.escape(optionText) + '"'
-            + (useOptions ? '' : ' disabled') + ' placeholder="' + (useOptions ? '1=启用,0=禁用 或 dict:status' : '仅下拉 / 单选 / 多选需要填写') + '"></td>'
+            + '<td class="fa-field-optcell">'
+            + '<select class="fa-field-dict">' + dictOptions(isDict ? optionText : 'custom') + '</select>'
+            + '<input type="text" class="layui-input fa-field-options" value="' + FA.util.escape(customText) + '"'
+            + (useOptions && !isDict ? '' : ' disabled style="display:none"') + ' placeholder="1=启用,0=禁用"></td>'
             + '<td class="fa-field-switchcell"><input type="checkbox" class="fa-field-form"' + (Number(field.form) === 1 ? ' checked' : '') + '></td>'
             + '<td class="fa-field-switchcell"><input type="checkbox" class="fa-field-list"' + (Number(field.list) === 1 ? ' checked' : '') + '></td>'
             + '<td><select class="fa-field-search">' + searchOptions(field.search || 'none') + '</select></td>'
@@ -366,12 +508,71 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
      */
     function updateFieldRow($tr) {
         var component = $tr.find('.fa-field-component').val();
-        var $options = $tr.find('.fa-field-options');
         var useOptions = needOptions(component);
-        $options.prop('disabled', !useOptions);
-        $options.attr('placeholder', useOptions ? '1=启用,0=禁用 或 dict:status' : '仅下拉 / 单选 / 多选需要填写');
+        var $dict = $tr.find('.fa-field-dict');
+        var $options = $tr.find('.fa-field-options');
+        var dictValue = String($dict.val() || 'custom');
+        var isDict = dictValue.indexOf('dict:') === 0;
+        $dict.prop('disabled', !useOptions);
+        if (!useOptions || isDict) {
+            // 非选择控件或已选字典时，自定义选项输入框禁用并隐藏
+            $options.prop('disabled', true).hide();
+        } else {
+            $options.prop('disabled', false).show();
+        }
         var ignored = !$tr.find('.fa-field-form').prop('checked') && !$tr.find('.fa-field-list').prop('checked');
         $tr.toggleClass('fa-field-ignored', ignored);
+    }
+
+    /**
+     * 上级 ID 字段下拉（排除主键与系统字段）
+     * @param {Array} fields 字段清单
+     * @param {string} [selected] 已保存的上级字段
+     * @returns {void}
+     */
+    function renderTreePid(fields, selected) {
+        var $ = FA.$;
+        var select = $('#fa-tree-pid');
+        if (!select.length) {
+            return;
+        }
+        var options = ['<option value="">请选择上级字段</option>'];
+        var usable = 0;
+        var guess = '';
+        (fields || []).forEach(function (field) {
+            var name = String(field.name || '');
+            if (!name || Number(field.is_pk) === 1 || Number(field.is_system) === 1) {
+                return;
+            }
+            usable++;
+            var title = field.title || field.comment || '';
+            options.push('<option value="' + FA.util.escape(name) + '">' + FA.util.escape(name)
+                + (title ? '（' + FA.util.escape(title) + '）' : '') + '</option>');
+            if (guess === '' && ['pid', 'parent_id', 'parentid', 'father_id', 'up_id'].indexOf(name) >= 0) {
+                guess = name;
+            }
+        });
+        select.html(usable ? options.join('') : '<option value="">无可选字段</option>');
+        var value = String(selected || '');
+        if (!value || !select.find('option[value="' + value + '"]').length) {
+            value = guess;
+        }
+        select.val(value);
+        FA.form.render('#fa-build-form', 'select');
+    }
+
+    /**
+     * 回填树状配置（保存过的树状开关与上级字段）
+     * @param {object} data fields 接口返回
+     * @returns {void}
+     */
+    function applyTreeConfig(data) {
+        var $ = FA.$;
+        var tree = Number(data.tree) === 1;
+        $('#fa-build-form input[name="tree"]').prop('checked', tree);
+        $('#fa-tree-pid-item').toggle(tree);
+        renderTreePid(data.fields || [], data.tree_pid || '');
+        FA.layui.form.render('checkbox', 'fa-build-form');
     }
 
     /**
@@ -385,7 +586,9 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
         var app = $('#fa-build-form select[name="app"]').val() || 'admin';
         $('#fa-field-rows').html('<tr><td colspan="11" class="fa-field-loading">正在读取字段…</td></tr>');
         FA.request.get(base + '/fields', {table: row.table, app: app, controller: controller || ''}, function (data) {
+            dicts = data.dicts || [];
             renderFieldRows(data.fields || []);
+            applyTreeConfig(data);
             $('#fa-field-status').text('共 ' + (data.fields || []).length + ' 个字段；行顺序即表单与列表顺序');
         }, {
             error: function () {
@@ -446,11 +649,14 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
         var list = [];
         $('#fa-field-rows tr[data-field]').each(function (index) {
             var $tr = $(this);
+            var dictValue = String($tr.find('.fa-field-dict').val() || 'custom');
             list.push({
                 name: String($tr.data('field')),
                 title: String($tr.find('.fa-field-title').val() || '').trim(),
                 component: $tr.find('.fa-field-component').val(),
-                option_text: String($tr.find('.fa-field-options').val() || '').trim(),
+                option_text: dictValue.indexOf('dict:') === 0
+                    ? dictValue
+                    : String($tr.find('.fa-field-options').val() || '').trim(),
                 form: $tr.find('.fa-field-form').prop('checked') ? 1 : 0,
                 list: $tr.find('.fa-field-list').prop('checked') ? 1 : 0,
                 search: $tr.find('.fa-field-search').val(),
@@ -471,7 +677,7 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
         for (var i = 0; i < fields.length; i++) {
             var field = fields[i];
             if (needOptions(field.component) && field.option_text === '') {
-                return '字段「' + field.name + '」使用选择控件，请填写选项或字典';
+                return '字段「' + field.name + '」使用选择控件，请选择数据字典或填写自定义选项';
             }
             if (field.option_text !== '' && field.option_text.indexOf('dict:') !== 0
                 && field.option_text.indexOf('=') < 0 && field.option_text.indexOf(':') < 0
@@ -491,14 +697,20 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
         $('#fa-field-check-all').off('change').on('change', function () {
             $('#fa-field-rows .fa-field-check').prop('checked', this.checked);
         });
-        $('#fa-field-rows').off('change').on('change', '.fa-field-component', function () {
-            var $tr = $(this).closest('tr');
-            $tr.find('.fa-field-search').val(defaultSearch($(this).val()));
-            updateFieldRow($tr);
-        });
-        $('#fa-field-rows').off('change').on('change', '.fa-field-form, .fa-field-list', function () {
-            updateFieldRow($(this).closest('tr'));
-        });
+        // 注意：这里必须在同一个 off 之后链式绑定，
+        // 否则第二次 off('change') 会把前一个委托监听一并移除，导致控件切换后选项框永不启用
+        $('#fa-field-rows').off('change')
+            .on('change', '.fa-field-component', function () {
+                var $tr = $(this).closest('tr');
+                $tr.find('.fa-field-search').val(defaultSearch($(this).val()));
+                updateFieldRow($tr);
+            })
+            .on('change', '.fa-field-dict', function () {
+                updateFieldRow($(this).closest('tr'));
+            })
+            .on('change', '.fa-field-form, .fa-field-list', function () {
+                updateFieldRow($(this).closest('tr'));
+            });
         $('#fa-field-rows').off('click').on('click', '.fa-field-move', function () {
             var $tr = $(this).closest('tr');
             if ($(this).data('dir') === 'up') {
@@ -531,27 +743,14 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
     /* ============================ 数据表 CRUD ============================ */
 
     /**
-     * 过滤后的数据（默认隐藏系统表）
-     * @returns {Array}
-     */
-    function visibleRows() {
-        if (showSystem) {
-            return allRows;
-        }
-        return allRows.filter(function (row) {
-            return Number(row.system) !== 1;
-        });
-    }
-
-    /**
-     * 渲染表格（本地数据，一次性加载）
+     * 渲染表格（本地数据，一次性加载；后端已过滤系统表，仅含业务表）
      * @returns {void}
      */
     function renderTable() {
         FA.layui.table.render({
             elem: '#table',
-            id: 'buildTable' + (showSystem ? 'All' : 'Biz'),
-            data: visibleRows(),
+            id: 'buildTable',
+            data: allRows,
             page: {groups: 5, layout: ['count', 'prev', 'page', 'next', 'limit', 'skip'], limits: [10, 20, 50, 100]},
             limit: 20,
             size: 'sm',
@@ -559,8 +758,7 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
             text: {none: '没有可生成的数据表'},
             cols: [[
                 {field: 'short', title: '数据表', width: 200, templet: function (row) {
-                    return '<span style="font-weight:600;color:#2c3444">' + FA.util.escape(row.short) + '</span>'
-                        + (Number(row.system) === 1 ? ' <span class="layui-badge layui-bg-gray">系统</span>' : '');
+                    return '<span style="font-weight:600;color:#2c3444">' + FA.util.escape(row.short) + '</span>';
                 }},
                 {field: 'comment', title: '说明', minWidth: 200, templet: function (row) {
                     return row.comment ? FA.util.escape(row.comment) : '<span class="layui-word-aux">-</span>';
@@ -601,10 +799,12 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
      * @param {string} name
      * @param {string} title
      * @param {boolean} checked
+     * @param {string} [filter] lay-filter（需要监听切换时传入）
      * @returns {string}
      */
-    function switchHtml(name, title, checked) {
+    function switchHtml(name, title, checked, filter) {
         return '<input type="checkbox" name="' + name + '" value="1" lay-skin="primary" title="' + title + '"'
+            + (filter ? ' lay-filter="' + filter + '"' : '')
             + (checked ? ' checked' : '') + '>';
     }
 
@@ -649,7 +849,13 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
             + switchHtml('api', 'API 接口', false)
             + switchHtml('inline', '行内编辑', false)
             + switchHtml('tab', '表单 Tab 分组', false)
+            + switchHtml('tree', '树状数据', false, 'fa-tree-switch')
             + switchHtml('force', '覆盖已有文件', false)
+            + '</div></div>';
+
+        html += '<div class="layui-form-item" id="fa-tree-pid-item" style="display:none"><label class="layui-form-label">上级字段</label><div class="layui-input-block">'
+            + '<select name="tree_pid" id="fa-tree-pid"></select>'
+            + '<div class="fa-tip-inline">树状数据（如分类/部门）：列表树形展示、表单上级下拉、删除前校验子级</div>'
             + '</div></div>';
 
         html += '</form>';
@@ -698,6 +904,10 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
                 FA.layui.form.render(null, 'fa-build-form');
                 bindFieldEvents();
                 loadFieldRows(row, row.controller);
+                // 树状开关：展开上级字段下拉
+                FA.layui.form.on('checkbox(fa-tree-switch)', function (data) {
+                    $(layero).find('#fa-tree-pid-item').toggle(data.elem.checked);
+                });
                 // 控制器或目标应用变化时重新读取已保存的字段配置
                 $(layero).find('#fa-build-form input[name="controller"], #fa-build-form select[name="app"]').on('change', function () {
                     var controller = String($('#fa-build-form input[name="controller"]').val() || '').trim();
@@ -716,6 +926,12 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
                     return;
                 }
                 var data = FA.form.values('#fa-build-form');
+                data.tree = (data.tree === '1' || data.tree === 1) ? '1' : '0';
+                data.tree_pid = data.tree === '1' ? String($('#fa-tree-pid').val() || '') : '';
+                if (data.tree === '1' && !data.tree_pid) {
+                    FA.modal.msg('请选择树状数据的上级 ID 字段', {icon: 2});
+                    return;
+                }
                 data.table = row.table;
                 data.fields = JSON.stringify(fields);
                 FA.request.post(base + '/generate', data, function (resData, res) {
@@ -776,12 +992,6 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
         loadTables(function () {
             FA.modal.msg('表清单已刷新', {icon: 1});
         });
-    });
-
-    FA.$('#fa-build-toggle-system').on('click', function () {
-        showSystem = !showSystem;
-        FA.$(this).toggleClass('layui-btn-primary', !showSystem);
-        renderTable();
     });
 
     loadApps();

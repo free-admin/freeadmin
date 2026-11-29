@@ -11,7 +11,9 @@ namespace app\admin\controller;
 use app\common\attribute\AuthNode;
 use app\common\base\BaseAdminController;
 use app\common\exception\ApiException;
+use app\common\model\DictType;
 use app\common\service\GeneratedAppService;
+use app\common\service\InstallService;
 use app\common\service\TableSchemaService;
 use think\facade\Db;
 use think\Response;
@@ -23,13 +25,11 @@ use think\Response;
  */
 class Build extends BaseAdminController
 {
-    /** 系统自带表（展示时标注，避免误操作） */
-    protected const SYSTEM_TABLES = [
-        'admin', 'admin_pref', 'admin_role', 'role', 'role_node', 'auth_node', 'menu',
-        'config', 'config_group', 'dict_type', 'dict_item', 'log', 'login_log', 'trash',
-        'upload', 'api_token', 'api_log', 'dept', 'region', 'message', 'sms_log',
-        'mail_log', 'crontab', 'sensitive', 'backup',
-    ];
+    /** 系统自带表（不展示也不允许生成，清单与安装校验保持一致） */
+    protected const SYSTEM_TABLES = InstallService::SYSTEM_TABLES;
+
+    /** 框架自带表（迁移记录等，同样不属于业务表） */
+    protected const FRAMEWORK_TABLES = ['migrations'];
 
     /**
      * 代码生成页
@@ -44,7 +44,7 @@ class Build extends BaseAdminController
     }
 
     /**
-     * 数据表清单（含控制器推导名与是否已生成）
+     * 数据表清单（仅业务表，含控制器推导名与是否已生成）
      * @return Response
      */
     #[AuthNode(title: '数据表清单', module: '系统管理')]
@@ -61,7 +61,11 @@ class Build extends BaseAdminController
             if ($prefix !== '' && !str_starts_with($name, $prefix)) {
                 continue;
             }
-            $short      = $prefix !== '' ? substr($name, strlen($prefix)) : $name;
+            $short = $prefix !== '' ? substr($name, strlen($prefix)) : $name;
+            // 系统表与框架表不展示：只能对业务表生成 CRUD，避免误覆盖系统代码
+            if (in_array($short, self::SYSTEM_TABLES, true) || in_array($short, self::FRAMEWORK_TABLES, true)) {
+                continue;
+            }
             $controller = $this->studly($short);
             $list[]     = [
                 'table'      => $name,
@@ -70,12 +74,11 @@ class Build extends BaseAdminController
                 'rows'       => (int) ($row['Rows'] ?? 0),
                 'controller' => $controller,
                 'generated'  => is_file($this->controllerFile($controller)) ? 1 : 0,
-                'system'     => in_array($short, self::SYSTEM_TABLES, true) ? 1 : 0,
             ];
         }
-        // 业务表在前，系统表在后，同组按表名排序
+        // 按表名排序
         usort($list, function (array $a, array $b): int {
-            return [$a['system'], $a['short']] <=> [$b['system'], $b['short']];
+            return strcmp($a['short'], $b['short']);
         });
 
         return $this->success([
@@ -96,15 +99,21 @@ class Build extends BaseAdminController
             return $this->error('请求方式错误');
         }
 
-        $data  = $this->only(['app', 'table', 'controller', 'module', 'title', 'api', 'soft', 'page', 'export', 'import', 'batch', 'inline', 'tab', 'force', 'fields']);
+        $data  = $this->only(['app', 'table', 'controller', 'module', 'title', 'api', 'soft', 'page', 'export', 'import', 'batch', 'inline', 'tab', 'tree', 'tree_pid', 'force', 'fields']);
         $table = strtolower(trim((string) ($data['table'] ?? '')));
         if ($table === '' || preg_match('/^[a-z][a-z0-9_]*$/', $table) !== 1) {
             return $this->error('请选择合法的数据表');
         }
-        // 表必须真实存在于当前库（杜绝任意 SQL 注入与误传）
-        $exists = Db::query('SHOW TABLES LIKE ' . Db::getPdo()->quote($table));
+        // 表必须真实存在于当前库（表名已通过正则白名单，消灭注入风险）
+        $exists = Db::query("SHOW TABLES LIKE '" . $table . "'");
         if ($exists === []) {
             return $this->error('数据表不存在：' . $table);
+        }
+        // 系统表与框架表不允许生成（与列表展示口径一致）
+        $prefix = $this->tablePrefix();
+        $short  = ($prefix !== '' && str_starts_with($table, $prefix)) ? substr($table, strlen($prefix)) : $table;
+        if (in_array($short, self::SYSTEM_TABLES, true) || in_array($short, self::FRAMEWORK_TABLES, true)) {
+            return $this->error('系统表不支持生成 CRUD');
         }
 
         $app = strtolower(trim((string) ($data['app'] ?? 'admin'))) ?: 'admin';
@@ -127,6 +136,24 @@ class Build extends BaseAdminController
         }
         if (isset($data['soft']) && $data['soft'] !== '') {
             $params[] = '--soft=' . ((string) $data['soft'] === '1' ? '1' : '0');
+        }
+
+        // 树状数据：必须指定表内真实存在的上级 ID 字段
+        $tree    = (string) ($data['tree'] ?? '0') === '1';
+        $treePid = trim((string) ($data['tree_pid'] ?? ''));
+        if ($tree) {
+            if (preg_match('/^[A-Za-z0-9_]+$/', $treePid) !== 1) {
+                return $this->error('请选择树状数据的上级 ID 字段');
+            }
+            if (!in_array($treePid, array_column(TableSchemaService::columns($table), 'Field'), true)) {
+                return $this->error('上级 ID 字段不存在：' . $treePid);
+            }
+        } else {
+            $treePid = '';
+        }
+        $params[] = '--tree=' . ($tree ? '1' : '0');
+        if ($tree) {
+            $params[] = '--tree-pid=' . $treePid;
         }
 
         // 字段配置（后台字段配置界面提交的 JSON，按字段名逐项覆盖默认推断）
@@ -180,13 +207,14 @@ class Build extends BaseAdminController
             return $this->error($plain !== '' ? $plain : '生成失败，请查看服务器日志');
         }
 
-        // 保存字段配置，下次打开生成弹窗时自动回填
+        // 保存字段配置与树状配置，下次打开生成弹窗时自动回填
         if ($fieldConfig !== []) {
-            $prefix     = $this->tablePrefix();
-            $tableShort = ($prefix !== '' && str_starts_with($table, $prefix)) ? substr($table, strlen($prefix)) : $table;
-            $ctrl       = trim((string) ($data['controller'] ?? ''));
-            $ctrl       = $ctrl !== '' ? $ctrl : $this->studly($tableShort);
-            $this->saveFieldConfig($app, $ctrl, $table, $fieldConfig);
+            $ctrl = trim((string) ($data['controller'] ?? ''));
+            $ctrl = $ctrl !== '' ? $ctrl : $this->studly($short);
+            $this->saveFieldConfig($app, $ctrl, $table, $fieldConfig, [
+                'tree'     => $tree ? 1 : 0,
+                'tree_pid' => $treePid,
+            ]);
         }
 
         return $this->success(['output' => $plain], '生成完成');
@@ -237,9 +265,9 @@ class Build extends BaseAdminController
             $controller = $this->studly($short);
         }
         $saved = $this->loadFieldConfig($app, $controller);
-        if ($saved !== []) {
+        if ($saved['fields'] !== []) {
             foreach ($fields as &$field) {
-                $cfg = $saved[$field['name']] ?? null;
+                $cfg = $saved['fields'][$field['name']] ?? null;
                 if (!is_array($cfg)) {
                     continue;
                 }
@@ -254,14 +282,37 @@ class Build extends BaseAdminController
         }
 
         return $this->success([
-            'table'  => $table,
-            'pk'     => $pk,
-            'fields' => $fields,
+            'table'    => $table,
+            'pk'       => $pk,
+            'fields'   => $fields,
+            'dicts'    => $this->dictList(),
+            'tree'     => $saved['tree'],
+            'tree_pid' => $saved['tree_pid'],
         ]);
     }
 
     /**
+     * 可用数据字典（启用状态的字典类型）
+     * @return array<int,array{code:string,name:string}>
+     */
+    protected function dictList(): array
+    {
+        $list = [];
+        $rows = DictType::where('status', 1)->order('id asc')->field('name,code')->select();
+        foreach ($rows as $row) {
+            $code = trim((string) $row['code']);
+            if ($code === '') {
+                continue;
+            }
+            $list[] = ['code' => $code, 'name' => (string) $row['name']];
+        }
+        return $list;
+    }
+
+    /**
      * 生成应用（调用 freeadmin:app 命令）
+     * type=admin 后台应用（菜单/登录/角色）；type=front 前台应用（仅登录，无后台菜单）
+     * 可选：subject=1 绑定主体表（应用核心实体，按主体隔离数据）；auth=independent 独立权限体系
      * @return Response
      */
     #[AuthNode(title: '生成应用', module: '系统管理')]
@@ -271,7 +322,7 @@ class Build extends BaseAdminController
             return $this->error('请求方式错误');
         }
 
-        $data = $this->only(['name', 'title', 'menu']);
+        $data = $this->only(['name', 'title', 'type', 'menu', 'subject', 'subject_table', 'subject_pk', 'subject_title', 'auth']);
         $name = strtolower(trim((string) ($data['name'] ?? '')));
         if ($name === '' || preg_match('/^[a-z][a-z0-9_]*$/', $name) !== 1) {
             return $this->error('应用名必须以小写字母开头，仅允许小写字母、数字与下划线');
@@ -286,6 +337,12 @@ class Build extends BaseAdminController
             return $this->error('应用目录已存在：app/' . $name);
         }
 
+        // 应用类型：后台应用生成菜单/登录/角色，前台应用仅生成登录入口
+        $type = strtolower(trim((string) ($data['type'] ?? 'admin')));
+        if (!in_array($type, GeneratedAppService::TYPES, true)) {
+            return $this->error('请选择应用类型：后台应用或前台应用');
+        }
+
         // 名称只保留可见字符，避免命令行参数与页面输出异常
         $title = trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', '', (string) ($data['title'] ?? '')));
         if ($title === '') {
@@ -294,12 +351,60 @@ class Build extends BaseAdminController
         if (mb_strlen($title) > 30) {
             return $this->error('应用名称不能超过 30 个字符');
         }
-        $menu = isset($data['menu']) && (string) $data['menu'] === '1';
+        // 前台应用不参与后台菜单体系
+        $menu = $type === 'admin' && isset($data['menu']) && (string) $data['menu'] === '1';
+
+        // 主体绑定与权限体系
+        $subject      = (string) ($data['subject'] ?? '0') === '1';
+        $subjectTable = trim((string) ($data['subject_table'] ?? ''));
+        $subjectPk    = trim((string) ($data['subject_pk'] ?? 'id')) ?: 'id';
+        $subjectTitle = mb_substr(trim((string) preg_replace('/[\x00-\x1F\x7F]+/u', '', (string) ($data['subject_title'] ?? ''))), 0, 20) ?: '主体';
+        $auth         = strtolower(trim((string) ($data['auth'] ?? 'inherit'))) ?: 'inherit';
+        if (!in_array($auth, ['inherit', 'independent'], true)) {
+            return $this->error('请选择权限体系：继承总后台或独立权限');
+        }
+        if ($type === 'front' && ($subject || $auth === 'independent')) {
+            return $this->error('前台应用不支持绑定主体表或独立权限体系');
+        }
+        if ($subject) {
+            if ($subjectTable === '' || preg_match('/^[A-Za-z0-9_]+$/', $subjectTable) !== 1) {
+                return $this->error('请选择主体表');
+            }
+            $prefix = $this->tablePrefix();
+            if ($prefix !== '' && !str_starts_with($subjectTable, $prefix)) {
+                $subjectTable = $prefix . $subjectTable;
+            }
+            if (Db::query("SHOW TABLES LIKE '" . $subjectTable . "'") === []) {
+                return $this->error('主体表不存在：' . $subjectTable);
+            }
+            $short = $prefix !== '' && str_starts_with($subjectTable, $prefix) ? substr($subjectTable, strlen($prefix)) : $subjectTable;
+            if (in_array($short, self::SYSTEM_TABLES, true) || in_array($short, self::FRAMEWORK_TABLES, true)) {
+                return $this->error('系统表不能作为应用主体：' . $subjectTable);
+            }
+            if (preg_match('/^[A-Za-z0-9_]+$/', $subjectPk) !== 1) {
+                return $this->error('主体主键字段仅允许字母、数字与下划线');
+            }
+            $columns = [];
+            foreach ((array) Db::query('SHOW COLUMNS FROM `' . $subjectTable . '`') as $col) {
+                $columns[] = (string) ($col['Field'] ?? '');
+            }
+            if ($columns !== [] && !in_array($subjectPk, $columns, true)) {
+                return $this->error('主体表 ' . $subjectTable . ' 不存在字段：' . $subjectPk);
+            }
+        } else {
+            $subjectTable = '';
+        }
 
         $params = [
             '--name=' . $name,
             '--title=' . $title,
+            '--type=' . $type,
             '--menu=' . ($menu ? '1' : '0'),
+            '--subject=' . ($subject ? '1' : '0'),
+            '--subject-table=' . $subjectTable,
+            '--subject-pk=' . $subjectPk,
+            '--subject-title=' . $subjectTitle,
+            '--auth=' . $auth,
         ];
 
         try {
@@ -316,14 +421,25 @@ class Build extends BaseAdminController
         }
 
         return $this->success([
-            'name'   => $name,
-            'title'  => $title,
-            'output' => $plain,
+            'name'          => $name,
+            'title'         => $title,
+            'type'          => $type,
+            'type_text'     => GeneratedAppService::TYPE_TITLES[$type] ?? $type,
+            'menu'          => $menu ? 1 : 0,
+            'subject'       => $subject ? 1 : 0,
+            'subject_table' => $subjectTable,
+            'subject_pk'    => $subjectPk,
+            'subject_title' => $subjectTitle,
+            'auth'          => $auth,
+            'auth_text'     => $auth === 'independent' ? '独立权限体系' : '继承总后台',
+            'login_url'     => '/' . $name . '/login/index',
+            'home_url'      => '/' . $name . '/index/index',
+            'output'        => $plain,
         ], '应用创建成功');
     }
 
     /**
-     * 删除生成应用（仅清理代码、静态脚本、菜单与权限节点，不删除数据表）
+     * 删除生成应用（清理代码、静态脚本、菜单、权限节点及创建应用时生成的权限表；业务数据表保留）
      * @return Response
      */
     #[AuthNode(title: '删除应用', module: '系统管理')]
@@ -354,7 +470,7 @@ class Build extends BaseAdminController
             return $this->error('删除失败：' . $e->getMessage());
         }
 
-        $msg = '应用 ' . $name . ' 已删除，数据库表与业务数据已保留';
+        $msg = '应用 ' . $name . ' 已删除，已清理创建时生成的数据表 ' . (int) ($stat['tables'] ?? 0) . ' 张，业务数据表已保留';
         if (!empty($stat['incomplete'])) {
             $msg .= '；部分文件未能清理，请手动检查 app 与 public/static 目录';
         }
@@ -383,20 +499,21 @@ class Build extends BaseAdminController
     }
 
     /**
-     * 读取已保存的字段配置（字段名 => 配置）
+     * 读取已保存的字段配置（字段名 => 配置）与树状配置
      * @param string $app
      * @param string $controller
-     * @return array<string,array>
+     * @return array{fields:array<string,array>,tree:int,tree_pid:string}
      */
     protected function loadFieldConfig(string $app, string $controller): array
     {
-        $file = $this->fieldConfigFile($app, $controller);
+        $empty = ['fields' => [], 'tree' => 0, 'tree_pid' => ''];
+        $file  = $this->fieldConfigFile($app, $controller);
         if ($file === '' || !is_file($file)) {
-            return [];
+            return $empty;
         }
         $data = json_decode((string) @file_get_contents($file), true);
         if (!is_array($data) || !isset($data['fields']) || !is_array($data['fields'])) {
-            return [];
+            return $empty;
         }
         $rows = [];
         foreach ($data['fields'] as $row) {
@@ -405,7 +522,11 @@ class Build extends BaseAdminController
             }
         }
 
-        return $rows;
+        return [
+            'fields'   => $rows,
+            'tree'     => (int) ($data['tree'] ?? 0) === 1 ? 1 : 0,
+            'tree_pid' => trim((string) ($data['tree_pid'] ?? '')),
+        ];
     }
 
     /**
@@ -414,9 +535,10 @@ class Build extends BaseAdminController
      * @param string $controller
      * @param string $table
      * @param array  $fields
+     * @param array  $build 树状配置（tree / tree_pid）
      * @return void
      */
-    protected function saveFieldConfig(string $app, string $controller, string $table, array $fields): void
+    protected function saveFieldConfig(string $app, string $controller, string $table, array $fields, array $build = []): void
     {
         $file = $this->fieldConfigFile($app, $controller);
         if ($file === '') {
@@ -431,6 +553,8 @@ class Build extends BaseAdminController
             'app'        => $app,
             'controller' => $controller,
             'updated_at' => date('Y-m-d H:i:s'),
+            'tree'       => (int) ($build['tree'] ?? 0) === 1 ? 1 : 0,
+            'tree_pid'   => trim((string) ($build['tree_pid'] ?? '')),
             'fields'     => $fields,
         ];
         @file_put_contents($file, json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) . PHP_EOL);

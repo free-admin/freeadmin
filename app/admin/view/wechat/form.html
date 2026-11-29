@@ -1,0 +1,129 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    微信账号表单（新增/编辑共用）
+    提交地址由 JS 依据页面动作拼接：/admin/wechat/add 或 /admin/wechat/edit
+-->
+<div class="fa-block">
+    <form class="layui-form" id="fa-form" lay-filter="fa-form" data-url="{$form_url|htmlentities}">
+        <input type="hidden" name="id" value="{$row.id}">
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 账号名称</label>
+            <div class="layui-input-block">
+                <input type="text" name="name" value="{$row.name|htmlentities}" class="layui-input" placeholder="如：官方服务号" lay-verify="required" maxlength="100" autocomplete="off">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> 账号类型</label>
+            <div class="layui-input-block">
+                <select name="type" lay-filter="fa-type" lay-verify="required">
+                    <option value="official" {if condition="$row['type'] == 'official'"}selected{/if}>公众号</option>
+                    <option value="mini" {if condition="$row['type'] == 'mini'"}selected{/if}>小程序</option>
+                </select>
+                <div class="layui-form-mid layui-word-aux">小程序仅支持小程序侧接口，公众号支持粉丝、菜单、素材等全部接口</div>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">账号形态</label>
+            <div class="layui-input-block">
+                <select name="account_type">
+                    <option value="service" {if condition="$row['account_type'] == 'service'"}selected{/if}>服务号</option>
+                    <option value="subscribe" {if condition="$row['account_type'] == 'subscribe'"}selected{/if}>订阅号</option>
+                    <option value="mini" {if condition="$row['account_type'] == 'mini'"}selected{/if}>小程序</option>
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">主体类型</label>
+            <div class="layui-input-block">
+                <select name="verify_type">
+                    <option value="personal" {if condition="$row['verify_type'] == 'personal'"}selected{/if}>个人</option>
+                    <option value="enterprise" {if condition="$row['verify_type'] == 'enterprise'"}selected{/if}>企业</option>
+                    <option value="government" {if condition="$row['verify_type'] == 'government'"}selected{/if}>政府</option>
+                    <option value="media" {if condition="$row['verify_type'] == 'media'"}selected{/if}>媒体</option>
+                    <option value="organization" {if condition="$row['verify_type'] == 'organization'"}selected{/if}>组织</option>
+                    <option value="other" {if condition="$row['verify_type'] == 'other'"}selected{/if}>其他</option>
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> AppID</label>
+            <div class="layui-input-block">
+                <input type="text" name="appid" value="{$row.appid|htmlentities}" class="layui-input" placeholder="开发者ID（AppID）" lay-verify="required" maxlength="64" autocomplete="off">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label"><span class="fa-required">*</span> AppSecret</label>
+            <div class="layui-input-block">
+                <input type="password" name="appsecret" value="" class="layui-input" placeholder="{if condition='$has_secret'}已配置，留空表示不修改{else /}请填写开发者密码（AppSecret）{/if}" autocomplete="new-password" maxlength="128">
+                <div class="layui-form-mid layui-word-aux">使用 AES 加密存储，页面上不再回显；修改后需重新检测连通性</div>
+            </div>
+        </div>
+
+        <div class="layui-form-item" data-show-when="type:official">
+            <label class="layui-form-label">服务器 Token</label>
+            <div class="layui-input-block">
+                <input type="text" name="token" value="{$row.token|htmlentities}" class="layui-input" placeholder="公众平台「服务器配置」中的 Token" maxlength="64" autocomplete="off">
+            </div>
+        </div>
+        <div class="layui-form-item" data-show-when="type:official">
+            <label class="layui-form-label">EncodingAESKey</label>
+            <div class="layui-input-block">
+                <input type="text" name="aes_key" value="{$row.aes_key|htmlentities}" class="layui-input" placeholder="43 位消息加解密密钥，安全模式必填" maxlength="43" autocomplete="off">
+                <div class="layui-form-mid layui-word-aux">用于回调消息解密与被动回复加密，需与公众平台配置一致</div>
+            </div>
+        </div>
+        <div class="layui-form-item" data-show-when="type:official">
+            <label class="layui-form-label">原始ID</label>
+            <div class="layui-input-block">
+                <input type="text" name="original_id" value="{$row.original_id|htmlentities}" class="layui-input" placeholder="gh_ 开头的原始ID（选填）" maxlength="64" autocomplete="off">
+            </div>
+        </div>
+        <div class="layui-form-item" data-show-when="type:official">
+            <label class="layui-form-label">账号二维码</label>
+            <div class="layui-input-block">
+                <input type="text" name="qrcode" value="{$row.qrcode|htmlentities}" class="layui-input" placeholder="二维码图片地址（选填）" maxlength="255" autocomplete="off">
+            </div>
+        </div>
+
+        <div class="layui-form-item">
+            <label class="layui-form-label">备注</label>
+            <div class="layui-input-block">
+                <input type="text" name="remark" value="{$row.remark|htmlentities}" class="layui-input" placeholder="内部备注（选填）" maxlength="255" autocomplete="off">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">状态</label>
+            <div class="layui-input-block">
+                <input type="checkbox" name="status" value="1" lay-skin="switch" lay-text="启用|停用" {if condition="$row['status'] == 1"}checked{/if}>
+            </div>
+        </div>
+
+        {if condition="$row['id'] > 0"}
+        {if condition="$webhook_url != ''"}
+        <div class="layui-form-item">
+            <label class="layui-form-label">回调地址</label>
+            <div class="layui-input-block">
+                <div class="layui-form-mid" style="word-break:break-all">{$webhook_url|htmlentities}</div>
+                <div class="layui-form-mid layui-word-aux">将该地址填入公众平台「开发 - 基本配置 - 服务器配置」的 URL</div>
+            </div>
+        </div>
+        {/if}
+        <div class="layui-form-item">
+            <label class="layui-form-label">创建时间</label>
+            <div class="layui-input-block">
+                <div class="layui-form-mid layui-word-aux">
+                    {if condition="$row['create_time'] > 0"}{$row.create_time|date='Y-m-d H:i:s'}{else /}-{/if}
+                </div>
+            </div>
+        </div>
+        {/if}
+
+        <input type="hidden" name="__token__" value="{$csrf_token}">
+        <div class="layui-form-item fa-form-action">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-submit"><i class="layui-icon layui-icon-ok"></i> 保存</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+</div>

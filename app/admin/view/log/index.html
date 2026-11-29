@@ -18,7 +18,7 @@
                     <select name="app" allow-clear>
                         <option value="">全部应用</option>
                         {volist name="apps" id="vo"}
-                        <option value="{$vo|htmlentities}">{$vo|htmlentities}</option>
+                        <option value="{$vo.name|htmlentities}">{$vo.title|htmlentities}</option>
                         {/volist}
                     </select>
                 </div>

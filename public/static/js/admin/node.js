@@ -38,12 +38,32 @@ define(['FA', 'fa.table', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
 
     /* ---------------------------- 列表 ---------------------------- */
 
+    /**
+     * 从地址栏回填所属应用筛选
+     * 总后台应用目录下的「权限节点」入口会带 ?app=，打开后自动锁定该应用
+     * @returns {string}
+     */
+    function prefillApp() {
+        var app = FA.util.query('app') || '';
+        if (!app) {
+            return '';
+        }
+        var select = FA.$('#search-form').find('select[name="app"]');
+        if (select.length) {
+            select.val(app);
+            FA.form.render('#search-form', 'select');
+        }
+        return app;
+    }
+
     function renderList() {
+        var initApp = prefillApp();
         FA.table.render({
             elem: '#table',
             url: base + '/index',
             searchForm: '#search-form',
             toolbar: '#toolbar',
+            where: initApp ? {app: initApp} : {},
             title: '节点',
             pk: 'id',
             titleField: 'title',

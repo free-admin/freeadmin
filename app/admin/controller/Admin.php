@@ -380,11 +380,26 @@ class Admin extends BaseAdminController
 
     /**
      * 启用状态的角色下拉
+     * 角色按应用归属，名称后附加应用标题区分同名角色
      * @return array
      */
     protected function roleOptions(): array
     {
-        return RoleModel::where('status', '=', 1)->order('sort desc,id asc')->field('id,name')->select()->toArray();
+        $roles = RoleModel::where('status', '=', 1)
+            ->order('app asc, sort desc, id asc')
+            ->field('id,name,app')
+            ->select()
+            ->toArray();
+        $titles = [];
+        foreach (\app\common\service\GeneratedAppService::all() as $app) {
+            $titles[(string) $app['name']] = (string) $app['title'];
+        }
+        foreach ($roles as &$role) {
+            $appName        = (string) $role['app'];
+            $role['title']  = $role['name'] . '（' . ($titles[$appName] ?? $appName) . '）';
+        }
+        unset($role);
+        return $roles;
     }
 
     /**

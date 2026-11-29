@@ -13,9 +13,11 @@ use app\common\attribute\AuthNode;
 use app\common\base\BaseAdminController;
 use app\common\library\Tree;
 use app\common\model\Menu as MenuModel;
+use app\common\service\GeneratedAppService;
 use app\common\service\MenuService;
 use app\common\service\NodeService;
 use think\App;
+use think\facade\Db;
 use think\Response;
 
 /**
@@ -50,7 +52,7 @@ class Menu extends BaseAdminController
         if (!$this->request->isAjax()) {
             return $this->page('menu/index', [
                 'page_title' => '菜单管理',
-                'apps'       => NodeService::scanApps(),
+                'apps'       => GeneratedAppService::adminApps(),
             ]);
         }
         $where  = [];
@@ -79,12 +81,14 @@ class Menu extends BaseAdminController
     #[AuthNode(title: '新增菜单', module: '权限管理')]
     public function add(): Response
     {
+        $app = trim((string) $this->request->param('app', ''));
         if (!$this->request->isPost()) {
             return $this->page('menu/add', [
-                'page_title' => '新增菜单',
-                'parents'    => $this->parentOptions(),
-                'apps'       => NodeService::scanApps(),
-                'nodes'      => $this->nodeOptions(),
+                'page_title'  => '新增菜单',
+                'parents'     => $this->parentOptions(0, $app),
+                'apps'        => GeneratedAppService::adminApps(),
+                'current_app' => $app,
+                'nodes'       => $this->nodeOptions($app),
             ]);
         }
         $data = $this->only(self::FORM_FIELDS);
@@ -101,22 +105,27 @@ class Menu extends BaseAdminController
     #[AuthNode(title: '编辑菜单', module: '权限管理')]
     public function edit(): Response
     {
-        $id  = (int) $this->request->param('id', 0);
-        $row = MenuModel::find($id);
-        if ($row === null) {
+        $id    = (int) $this->request->param('id', 0);
+        $app   = trim((string) $this->request->param('app', ''));
+        $found = MenuService::locate($id, $app);
+        if ($found === []) {
             return $this->error('菜单不存在');
         }
+        $row = (array) $found['row'];
         if (!$this->request->isPost()) {
             return $this->page('menu/edit', [
-                'page_title' => '编辑菜单',
-                'row'        => $row->toArray(),
-                'parents'    => $this->parentOptions($id),
-                'apps'       => NodeService::scanApps(),
-                'nodes'      => $this->nodeOptions(),
+                'page_title'  => '编辑菜单',
+                'row'         => $row,
+                'parents'     => $this->parentOptions($id, (string) $found['app']),
+                'apps'        => GeneratedAppService::adminApps(),
+                'current_app' => (string) $found['app'],
+                'nodes'       => $this->nodeOptions((string) $found['app']),
             ]);
         }
 
         $data = $this->only(self::FORM_FIELDS);
+        // 所属应用不允许切换（避免跨菜单表迁移），以实际数据源为准（表单 app 下拉已禁用不提交）
+        $data['app'] = (string) $found['app'];
         $this->validate(MenuValidate::class, array_merge($data, ['id' => $id]), 'edit');
         if ((int) ($data['pid'] ?? 0) === $id) {
             return $this->error('上级菜单不能选择自己');
@@ -133,11 +142,12 @@ class Menu extends BaseAdminController
     #[AuthNode(title: '删除菜单', module: '权限管理')]
     public function delete(): Response
     {
-        $id = (int) $this->request->param('id', 0);
+        $id  = (int) $this->request->param('id', 0);
+        $app = trim((string) $this->request->param('app', ''));
         if ($id <= 0) {
             return $this->error('请选择要删除的菜单');
         }
-        $count = MenuService::remove($id);
+        $count = MenuService::remove($id, $app);
 
         return $this->success(['count' => $count], '已删除 ' . $count . ' 个菜单');
     }
@@ -165,13 +175,19 @@ class Menu extends BaseAdminController
     }
 
     /**
-     * 上级菜单下拉数据（编辑时排除自身及子孙）
-     * @param int $excludeId
+     * 上级菜单下拉数据（编辑时排除自身及子孙；独立应用只列应用自己的菜单）
+     * @param int    $excludeId
+     * @param string $app
      * @return array
      */
-    protected function parentOptions(int $excludeId = 0): array
+    protected function parentOptions(int $excludeId = 0, string $app = ''): array
     {
-        $rows = MenuModel::where('status', '=', 1)->order('sort desc,id asc')->field('id,pid,title')->select()->toArray();
+        $table = MenuService::menuTable($app);
+        if ($table !== (string) (new MenuModel())->getTable()) {
+            $rows = Db::table($table)->where('status', '=', 1)->order('sort desc,id asc')->field('id,pid,title')->select()->toArray();
+        } else {
+            $rows = MenuModel::where('status', '=', 1)->order('sort desc,id asc')->field('id,pid,title')->select()->toArray();
+        }
         if ($excludeId > 0) {
             $remove = Tree::childrenIds($rows, $excludeId);
             $rows   = array_values(array_filter($rows, fn($r) => !in_array((int) $r['id'], $remove, true)));
@@ -184,13 +200,21 @@ class Menu extends BaseAdminController
     }
 
     /**
-     * 可用权限节点下拉数据
+     * 可用权限节点下拉数据（仅后台体系应用的节点；指定应用时只列该应用）
+     * @param string $app
      * @return array
      */
-    protected function nodeOptions(): array
+    protected function nodeOptions(string $app = ''): array
     {
-        $out = [];
+        $apps = array_column(GeneratedAppService::adminApps(), 'name');
+        $out  = [];
         foreach (NodeService::nodeList() as $row) {
+            if (!in_array((string) $row['app'], $apps, true)) {
+                continue;
+            }
+            if ($app !== '' && (string) $row['app'] !== $app) {
+                continue;
+            }
             $out[] = [
                 'sign'  => (string) $row['sign'],
                 'title' => $row['app'] . ' / ' . $row['title'],

@@ -1,0 +1,26 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    会员登录令牌
+    脚本：public/static/js/admin/member.js（action=tokens）
+-->
+<div class="fa-block">
+    <div class="layui-form">
+        <div class="layui-form-item">
+            <label class="layui-form-label">会员</label>
+            <div class="layui-input-block">
+                <div class="layui-form-mid">
+                    {$row.username|htmlentities}
+                    {if condition="$row['nickname'] != ''"}（{$row.nickname|htmlentities}）{/if}
+                    {if condition="$row['mobile'] != ''"}　手机：{$row.mobile|htmlentities}{/if}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="fa-toolbar" id="toolbar">
+        <span class="layui-word-aux">令牌用于客户端接口鉴权：请求头 Authorization: Bearer {token}；同一会员同一登录端仅保留一份有效令牌</span>
+    </div>
+
+    <input type="hidden" id="tokens-user-id" value="{$row.id}">
+    <table class="layui-hide" id="table" lay-filter="table"></table>
+</div>
