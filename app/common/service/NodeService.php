@@ -73,24 +73,30 @@ class NodeService
 
     /**
      * 管理员是否拥有节点权限
-     * 规则：超级管理员拥有全部节点；节点 status=0（已禁用）视为放行；
-     *      节点存在且状态正常时按「节点所属应用」的角色并集判定（角色按应用隔离）
+     * 规则：节点 status=0（已禁用）视为放行；
+     *      节点属于独立权限应用时，以该应用自己的管理员/角色表判定；
+     *      其余节点：超级管理员拥有全部节点，普通管理员按「节点所属应用」的角色并集判定
      * @param int    $adminId
      * @param string $sign
      * @return bool
      */
     public static function adminHasNode(int $adminId, string $sign): bool
     {
-        if (self::isSuper($adminId)) {
-            return true;
-        }
         $sign = strtolower($sign);
         $node = AuthNode::where('sign', '=', $sign)->find();
         if ($node === null || (int) $node['status'] === 0) {
             // 未注册或已禁用的节点不做拦截（禁用的节点等同公开）
             return true;
         }
-        $ids = self::adminNodeIds($adminId, (string) $node['app']);
+        $app = (string) $node['app'];
+        // 独立权限应用：管理员身份以应用自己的管理员表为准，不能套用总后台超管标记
+        if ($app !== '' && AppProfile::independent($app)) {
+            return in_array((int) $node['id'], AppAuthService::nodeIds($app, $adminId), true);
+        }
+        if (self::isSuper($adminId)) {
+            return true;
+        }
+        $ids = self::adminNodeIds($adminId, $app);
         return in_array((int) $node['id'], $ids, true);
     }
 

@@ -1397,7 +1397,8 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form', 'fa.dict'], function (FA) {
             return;
         }
         var url = ctx.opts.sortUrl || (ctx.opts.base + '/save_sort');
-        FA.request.post(url, {items: items}, function (resData, res) {
+        // 附带当前筛选条件（where.app）：独立应用的菜单排在应用自己的菜单表
+        FA.request.post(url, {items: items, where: ctx.where || {}}, function (resData, res) {
             FA.modal.success(res.msg || '排序已保存', function () {
                 table.reload(null, inst ? inst.curr : 1);
             });

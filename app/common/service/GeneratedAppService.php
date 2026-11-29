@@ -178,7 +178,7 @@ class GeneratedAppService
             'api_files'   => count($api['controllers']) + count($api['validates']),
             'nodes'       => (int) AuthNode::where('app', '=', $name)->count(),
             'menus'       => self::menuCount($name),
-            'roles'       => (int) Role::where('app', '=', $name)->count(),
+            'roles'       => self::roleCount($name),
             'version'     => (string) ($meta['version'] ?? ''),
             'created_at'  => $created,
         ];
@@ -200,6 +200,25 @@ class GeneratedAppService
             return 0;
         }
         return (int) Menu::where('app', '=', $name)->count();
+    }
+
+    /**
+     * 应用角色数量（独立权限应用统计自己的角色表）
+     * @param string $name
+     * @return int
+     */
+    protected static function roleCount(string $name): int
+    {
+        try {
+            $profile = AppProfile::get($name);
+            $table   = (string) ($profile['auth']['role_table'] ?? '');
+            if (!empty($profile['independent']) && $table !== '' && SubjectService::tableExists($table)) {
+                return (int) Db::table($table)->count();
+            }
+        } catch (\Throwable $e) {
+            return 0;
+        }
+        return (int) Role::where('app', '=', $name)->count();
     }
 
     /**

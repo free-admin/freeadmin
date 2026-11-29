@@ -60,10 +60,16 @@ class Permission
 
         $adminId = (int) $admin['id'];
         $app     = explode('/', strtolower($sign))[0] ?: 'admin';
+        $sessionApp = (string) ($admin['app'] ?? '');
+
+        // 独立权限应用的会话只能访问本应用（双保险：AdminAuth 已拦截，这里兜底）
+        if (!AppProfile::independent($app) && $sessionApp !== '') {
+            throw new ApiException(401, '当前登录属于其他应用，请重新登录');
+        }
 
         // 独立权限应用：会话必须属于本应用，节点权限查应用自己的角色表
         if (AppProfile::independent($app)) {
-            if ((string) ($admin['app'] ?? '') !== $app) {
+            if ($sessionApp !== $app) {
                 throw new ApiException(401, '请先登录本应用');
             }
             if ((int) ($admin['is_super'] ?? 0) === 1) {
