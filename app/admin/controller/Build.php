@@ -99,7 +99,7 @@ class Build extends BaseAdminController
             return $this->error('请求方式错误');
         }
 
-        $data  = $this->only(['app', 'table', 'controller', 'module', 'title', 'api', 'soft', 'page', 'export', 'import', 'batch', 'inline', 'tab', 'force', 'fields']);
+        $data  = $this->only(['app', 'table', 'controller', 'module', 'title', 'api', 'soft', 'page', 'export', 'import', 'batch', 'inline', 'tab', 'tree', 'tree_pid', 'force', 'fields']);
         $table = strtolower(trim((string) ($data['table'] ?? '')));
         if ($table === '' || preg_match('/^[a-z][a-z0-9_]*$/', $table) !== 1) {
             return $this->error('请选择合法的数据表');
@@ -136,6 +136,24 @@ class Build extends BaseAdminController
         }
         if (isset($data['soft']) && $data['soft'] !== '') {
             $params[] = '--soft=' . ((string) $data['soft'] === '1' ? '1' : '0');
+        }
+
+        // 树状数据：必须指定表内真实存在的上级 ID 字段
+        $tree    = (string) ($data['tree'] ?? '0') === '1';
+        $treePid = trim((string) ($data['tree_pid'] ?? ''));
+        if ($tree) {
+            if (preg_match('/^[A-Za-z0-9_]+$/', $treePid) !== 1) {
+                return $this->error('请选择树状数据的上级 ID 字段');
+            }
+            if (!in_array($treePid, array_column(TableSchemaService::columns($table), 'Field'), true)) {
+                return $this->error('上级 ID 字段不存在：' . $treePid);
+            }
+        } else {
+            $treePid = '';
+        }
+        $params[] = '--tree=' . ($tree ? '1' : '0');
+        if ($tree) {
+            $params[] = '--tree-pid=' . $treePid;
         }
 
         // 字段配置（后台字段配置界面提交的 JSON，按字段名逐项覆盖默认推断）
@@ -189,11 +207,14 @@ class Build extends BaseAdminController
             return $this->error($plain !== '' ? $plain : '生成失败，请查看服务器日志');
         }
 
-        // 保存字段配置，下次打开生成弹窗时自动回填
+        // 保存字段配置与树状配置，下次打开生成弹窗时自动回填
         if ($fieldConfig !== []) {
             $ctrl = trim((string) ($data['controller'] ?? ''));
             $ctrl = $ctrl !== '' ? $ctrl : $this->studly($short);
-            $this->saveFieldConfig($app, $ctrl, $table, $fieldConfig);
+            $this->saveFieldConfig($app, $ctrl, $table, $fieldConfig, [
+                'tree'     => $tree ? 1 : 0,
+                'tree_pid' => $treePid,
+            ]);
         }
 
         return $this->success(['output' => $plain], '生成完成');
@@ -244,9 +265,9 @@ class Build extends BaseAdminController
             $controller = $this->studly($short);
         }
         $saved = $this->loadFieldConfig($app, $controller);
-        if ($saved !== []) {
+        if ($saved['fields'] !== []) {
             foreach ($fields as &$field) {
-                $cfg = $saved[$field['name']] ?? null;
+                $cfg = $saved['fields'][$field['name']] ?? null;
                 if (!is_array($cfg)) {
                     continue;
                 }
@@ -261,10 +282,12 @@ class Build extends BaseAdminController
         }
 
         return $this->success([
-            'table'  => $table,
-            'pk'     => $pk,
-            'fields' => $fields,
-            'dicts'  => $this->dictList(),
+            'table'    => $table,
+            'pk'       => $pk,
+            'fields'   => $fields,
+            'dicts'    => $this->dictList(),
+            'tree'     => $saved['tree'],
+            'tree_pid' => $saved['tree_pid'],
         ]);
     }
 
@@ -476,20 +499,21 @@ class Build extends BaseAdminController
     }
 
     /**
-     * 读取已保存的字段配置（字段名 => 配置）
+     * 读取已保存的字段配置（字段名 => 配置）与树状配置
      * @param string $app
      * @param string $controller
-     * @return array<string,array>
+     * @return array{fields:array<string,array>,tree:int,tree_pid:string}
      */
     protected function loadFieldConfig(string $app, string $controller): array
     {
-        $file = $this->fieldConfigFile($app, $controller);
+        $empty = ['fields' => [], 'tree' => 0, 'tree_pid' => ''];
+        $file  = $this->fieldConfigFile($app, $controller);
         if ($file === '' || !is_file($file)) {
-            return [];
+            return $empty;
         }
         $data = json_decode((string) @file_get_contents($file), true);
         if (!is_array($data) || !isset($data['fields']) || !is_array($data['fields'])) {
-            return [];
+            return $empty;
         }
         $rows = [];
         foreach ($data['fields'] as $row) {
@@ -498,7 +522,11 @@ class Build extends BaseAdminController
             }
         }
 
-        return $rows;
+        return [
+            'fields'   => $rows,
+            'tree'     => (int) ($data['tree'] ?? 0) === 1 ? 1 : 0,
+            'tree_pid' => trim((string) ($data['tree_pid'] ?? '')),
+        ];
     }
 
     /**
@@ -507,9 +535,10 @@ class Build extends BaseAdminController
      * @param string $controller
      * @param string $table
      * @param array  $fields
+     * @param array  $build 树状配置（tree / tree_pid）
      * @return void
      */
-    protected function saveFieldConfig(string $app, string $controller, string $table, array $fields): void
+    protected function saveFieldConfig(string $app, string $controller, string $table, array $fields, array $build = []): void
     {
         $file = $this->fieldConfigFile($app, $controller);
         if ($file === '') {
@@ -524,6 +553,8 @@ class Build extends BaseAdminController
             'app'        => $app,
             'controller' => $controller,
             'updated_at' => date('Y-m-d H:i:s'),
+            'tree'       => (int) ($build['tree'] ?? 0) === 1 ? 1 : 0,
+            'tree_pid'   => trim((string) ($build['tree_pid'] ?? '')),
             'fields'     => $fields,
         ];
         @file_put_contents($file, json_encode($data, JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT) . PHP_EOL);

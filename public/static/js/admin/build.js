@@ -525,6 +525,57 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
     }
 
     /**
+     * 上级 ID 字段下拉（排除主键与系统字段）
+     * @param {Array} fields 字段清单
+     * @param {string} [selected] 已保存的上级字段
+     * @returns {void}
+     */
+    function renderTreePid(fields, selected) {
+        var $ = FA.$;
+        var select = $('#fa-tree-pid');
+        if (!select.length) {
+            return;
+        }
+        var options = ['<option value="">请选择上级字段</option>'];
+        var usable = 0;
+        var guess = '';
+        (fields || []).forEach(function (field) {
+            var name = String(field.name || '');
+            if (!name || Number(field.is_pk) === 1 || Number(field.is_system) === 1) {
+                return;
+            }
+            usable++;
+            var title = field.title || field.comment || '';
+            options.push('<option value="' + FA.util.escape(name) + '">' + FA.util.escape(name)
+                + (title ? '（' + FA.util.escape(title) + '）' : '') + '</option>');
+            if (guess === '' && ['pid', 'parent_id', 'parentid', 'father_id', 'up_id'].indexOf(name) >= 0) {
+                guess = name;
+            }
+        });
+        select.html(usable ? options.join('') : '<option value="">无可选字段</option>');
+        var value = String(selected || '');
+        if (!value || !select.find('option[value="' + value + '"]').length) {
+            value = guess;
+        }
+        select.val(value);
+        FA.form.render('#fa-build-form', 'select');
+    }
+
+    /**
+     * 回填树状配置（保存过的树状开关与上级字段）
+     * @param {object} data fields 接口返回
+     * @returns {void}
+     */
+    function applyTreeConfig(data) {
+        var $ = FA.$;
+        var tree = Number(data.tree) === 1;
+        $('#fa-build-form input[name="tree"]').prop('checked', tree);
+        $('#fa-tree-pid-item').toggle(tree);
+        renderTreePid(data.fields || [], data.tree_pid || '');
+        FA.layui.form.render('checkbox', 'fa-build-form');
+    }
+
+    /**
      * 读取表字段配置
      * @param {object} row 表信息
      * @param {string} controller 控制器名
@@ -537,6 +588,7 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
         FA.request.get(base + '/fields', {table: row.table, app: app, controller: controller || ''}, function (data) {
             dicts = data.dicts || [];
             renderFieldRows(data.fields || []);
+            applyTreeConfig(data);
             $('#fa-field-status').text('共 ' + (data.fields || []).length + ' 个字段；行顺序即表单与列表顺序');
         }, {
             error: function () {
@@ -747,10 +799,12 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
      * @param {string} name
      * @param {string} title
      * @param {boolean} checked
+     * @param {string} [filter] lay-filter（需要监听切换时传入）
      * @returns {string}
      */
-    function switchHtml(name, title, checked) {
+    function switchHtml(name, title, checked, filter) {
         return '<input type="checkbox" name="' + name + '" value="1" lay-skin="primary" title="' + title + '"'
+            + (filter ? ' lay-filter="' + filter + '"' : '')
             + (checked ? ' checked' : '') + '>';
     }
 
@@ -795,7 +849,13 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
             + switchHtml('api', 'API 接口', false)
             + switchHtml('inline', '行内编辑', false)
             + switchHtml('tab', '表单 Tab 分组', false)
+            + switchHtml('tree', '树状数据', false, 'fa-tree-switch')
             + switchHtml('force', '覆盖已有文件', false)
+            + '</div></div>';
+
+        html += '<div class="layui-form-item" id="fa-tree-pid-item" style="display:none"><label class="layui-form-label">上级字段</label><div class="layui-input-block">'
+            + '<select name="tree_pid" id="fa-tree-pid"></select>'
+            + '<div class="fa-tip-inline">树状数据（如分类/部门）：列表树形展示、表单上级下拉、删除前校验子级</div>'
             + '</div></div>';
 
         html += '</form>';
@@ -844,6 +904,10 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
                 FA.layui.form.render(null, 'fa-build-form');
                 bindFieldEvents();
                 loadFieldRows(row, row.controller);
+                // 树状开关：展开上级字段下拉
+                FA.layui.form.on('checkbox(fa-tree-switch)', function (data) {
+                    $(layero).find('#fa-tree-pid-item').toggle(data.elem.checked);
+                });
                 // 控制器或目标应用变化时重新读取已保存的字段配置
                 $(layero).find('#fa-build-form input[name="controller"], #fa-build-form select[name="app"]').on('change', function () {
                     var controller = String($('#fa-build-form input[name="controller"]').val() || '').trim();
@@ -862,6 +926,12 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
                     return;
                 }
                 var data = FA.form.values('#fa-build-form');
+                data.tree = (data.tree === '1' || data.tree === 1) ? '1' : '0';
+                data.tree_pid = data.tree === '1' ? String($('#fa-tree-pid').val() || '') : '';
+                if (data.tree === '1' && !data.tree_pid) {
+                    FA.modal.msg('请选择树状数据的上级 ID 字段', {icon: 2});
+                    return;
+                }
                 data.table = row.table;
                 data.fields = JSON.stringify(fields);
                 FA.request.post(base + '/generate', data, function (resData, res) {

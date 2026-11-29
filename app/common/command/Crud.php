@@ -21,8 +21,10 @@ use think\facade\Db;
  * CRUD 代码生成器
  * 用法：
  *   php think freeadmin:build --app=shop --table=fa_demo --controller=Demo --module=shop --title=演示
+ *   php think freeadmin:build --table=fa_category --controller=Category --title=分类 --tree=1 --tree-pid=pid
  * 生成：控制器、模型、验证器、view（index/add/edit）、public/static/js/{app}/{controller}.js
  * 可选：--api=1 追加 API 控制器与验证器
+ * 树状数据：--tree=1 --tree-pid=上级字段（列表树形展示、表单上级下拉、删除前校验子级）
  * 生成完成后自动扫描权限节点
  */
 class Crud extends Command
@@ -48,6 +50,12 @@ class Crud extends Command
     protected bool $withInline = false;
     protected bool $withTab = false;
     protected bool $force = false;
+
+    /** 树状数据（列表树形展示、表单上级下拉、删除前校验子级） */
+    protected bool $tree = false;
+
+    /** 树状数据的上级 ID 字段 */
+    protected string $treePid = '';
 
     /** 原始列信息 */
     protected array $columns = [];
@@ -83,6 +91,8 @@ class Crud extends Command
             ->addOption('batch', null, Option::VALUE_OPTIONAL, '生成批量删除/批量状态 1/0', '1')
             ->addOption('inline', null, Option::VALUE_OPTIONAL, '生成行内编辑 1/0', '0')
             ->addOption('tab', null, Option::VALUE_OPTIONAL, '表单 Tab 分组 1/0', '0')
+            ->addOption('tree', null, Option::VALUE_OPTIONAL, '树状数据 1/0（如分类/部门）', '0')
+            ->addOption('tree-pid', null, Option::VALUE_OPTIONAL, '上级 ID 字段（树状数据时指定，如 parent_id）', '')
             ->addOption('force', null, Option::VALUE_OPTIONAL, '目标文件已存在时覆盖 1/0', '0')
             ->addOption('fields', null, Option::VALUE_OPTIONAL, '字段配置 JSON（后台字段配置传递）', '')
             ->setAliases(['freeadmin:crud'])
@@ -99,6 +109,9 @@ class Crud extends Command
             $this->loadColumns($output);
         } catch (\Throwable $e) {
             $output->writeln('<error>' . $e->getMessage() . '</error>');
+            return 1;
+        }
+        if (!$this->prepareTree($output)) {
             return 1;
         }
 
@@ -168,6 +181,8 @@ class Crud extends Command
         $this->withBatch  = $this->boolOpt($input, 'batch');
         $this->withInline = $this->boolOpt($input, 'inline');
         $this->withTab    = $this->boolOpt($input, 'tab');
+        $this->tree       = $this->boolOpt($input, 'tree');
+        $this->treePid    = trim((string) $input->getOption('tree-pid'));
         $this->force      = $this->boolOpt($input, 'force');
         $softOpt          = $input->getOption('soft');
         $this->softDelete = $softOpt === null || trim((string) $softOpt) === ''
@@ -420,6 +435,89 @@ class Crud extends Command
     }
 
     /**
+     * 树状数据参数校验（--tree=1 时必须指定有效的整型上级字段）
+     * @param Output $output
+     * @return bool
+     */
+    protected function prepareTree(Output $output): bool
+    {
+        if (!$this->tree) {
+            $this->treePid = '';
+            return true;
+        }
+        $pid = $this->treePid;
+        if ($pid === '') {
+            // 未指定时自动探测常见上级字段
+            foreach (['pid', 'parent_id', 'parentid', 'father_id'] as $guess) {
+                if (isset($this->fields[$guess])) {
+                    $pid = $guess;
+                    break;
+                }
+            }
+        }
+        if ($pid === '' || preg_match('/^[A-Za-z0-9_]+$/', $pid) !== 1 || !isset($this->fields[$pid])) {
+            $output->writeln('<error>树状数据必须指定存在的上级 ID 字段（--tree-pid），当前：' . ($pid !== '' ? $pid : '未指定') . '</error>');
+            return false;
+        }
+        if ($pid === $this->pk) {
+            $output->writeln('<error>上级 ID 字段不能为主键：' . $pid . '</error>');
+            return false;
+        }
+        if (!in_array($this->fields[$pid]['db_type'], ['int', 'bigint', 'mediumint', 'smallint', 'tinyint'], true)) {
+            $output->writeln('<error>上级 ID 字段必须为整型：' . $pid . '</error>');
+            return false;
+        }
+        $this->treePid = $pid;
+        // 上级字段必须出现在表单中，否则无法选择上级
+        $this->fields[$pid]['form'] = true;
+        $output->writeln('  树状数据：是    上级字段：' . $pid . '    名称字段：' . $this->treeTitleField());
+
+        return true;
+    }
+
+    /**
+     * 树状数据的名称字段（用于上级下拉显示）
+     * @return string
+     */
+    protected function treeTitleField(): string
+    {
+        foreach (['name', 'title', 'label', 'nickname', 'username'] as $guess) {
+            if (isset($this->fields[$guess]) && !$this->fields[$guess]['is_system']) {
+                return $guess;
+            }
+        }
+        foreach ($this->fields as $field) {
+            if (!$field['is_pk'] && !$field['is_system'] && $field['name'] !== $this->treePid
+                && in_array($field['component'], ['text', 'textarea'], true)) {
+                return $field['name'];
+            }
+        }
+
+        return $this->pk;
+    }
+
+    /**
+     * 树形表格箭头所在的列表列（优先名称字段，回退首个非主键列表列）
+     * @return string
+     */
+    protected function treeJsTitleField(): string
+    {
+        $name = $this->treeTitleField();
+        foreach ($this->listFields() as $field) {
+            if ($field['name'] === $name) {
+                return $name;
+            }
+        }
+        foreach ($this->listFields() as $field) {
+            if (!$field['is_system'] && !$field['is_pk']) {
+                return $field['name'];
+            }
+        }
+
+        return $this->pk;
+    }
+
+    /**
      * 解析选项文本：1=启用,0=禁用（兼容 = : ：）
      * @param string $text
      * @return array<int,array{value:string,label:string}>
@@ -629,11 +727,15 @@ class Crud extends Command
     }
 
     /**
-     * 默认排序（文档约定：sort asc, id desc；无 sort 则 id desc）
+     * 默认排序（文档约定：sort asc, id desc；无 sort 则 id desc；树状数据升序便于前端组装同层顺序）
      * @return string
      */
     protected function defaultOrder(): string
     {
+        if ($this->tree) {
+            return isset($this->fields['sort']) ? 'sort desc, ' . $this->pk . ' asc' : $this->pk . ' asc';
+        }
+
         return isset($this->fields['sort']) ? 'sort asc, ' . $this->pk . ' desc' : $this->pk . ' desc';
     }
 
@@ -834,6 +936,16 @@ class Crud extends Command
             '__INT_TIME_FIELDS__' => $this->quoteList($intTime),
             '__EXPORT_COLUMNS__' => implode(', ', $exportCols),
             '__SORT_DEFAULT__'   => $this->defaultOrder(),
+            '__INDEX_QUERY__'    => $this->indexQueryCode(),
+            '__TREE_USE__'       => $this->tree ? "use app\\common\\library\\Tree;\n" : '',
+            '__TREE_CONST__'     => $this->tree
+                ? "\n    /** 上级字段（树状数据） */\n    protected const TREE_PID = '" . $this->treePid . "';\n\n    /** 名称字段（上级下拉显示） */\n    protected const TREE_TITLE = '" . $this->treeTitleField() . "';\n"
+                : '',
+            '__TREE_PAGE_ADD__'  => $this->tree ? ", 'parents' => \$this->parentOptions(0)" : '',
+            '__TREE_PAGE_EDIT__' => $this->tree ? ", 'parents' => \$this->parentOptions(\$id)" : '',
+            '__TREE_GUARD_EDIT__' => $this->tree ? $this->treeGuardEditCode() : '',
+            '__TREE_GUARD_DELETE__' => $this->tree ? $this->treeGuardDeleteCode() : '',
+            '__TREE_METHODS__'   => $this->tree ? $this->treeMethodsCode() : '',
             '__STATUS_METHOD__'  => isset($this->fields['status']) ? $this->statusMethodCode() : '',
             '__EXPORT_METHOD__'  => $this->withExport ? $this->exportMethodCode($intTime) : '',
             '__IMPORT_METHOD__'  => $this->withImport ? $this->importMethodCode() : '',
@@ -849,6 +961,108 @@ class Crud extends Command
             '__SUBJECT_GUARD_DEL__'   => $subject['guard_del'],
             '__SUBJECT_METHODS__'     => $subject['methods'],
         ]);
+    }
+
+    /**
+     * 列表查询代码（树状数据不分页，一次返回全部用于前端组装树）
+     * @return string
+     */
+    protected function indexQueryCode(): string
+    {
+        if ($this->tree) {
+            return "        \$params = \$this->only(self::FILTER_FIELDS);\n"
+                . "        \$list   = \$this->buildQuery(\$params)->order(\$this->sortParam())->select()->toArray();\n\n"
+                . "        return \$this->table(\$list, count(\$list));";
+        }
+
+        return "        [\$page, \$limit] = \$this->pageParam();\n"
+            . "        \$params = \$this->only(self::FILTER_FIELDS);\n"
+            . "        \$count  = \$this->buildQuery(\$params)->count();\n"
+            . "        \$list   = \$this->buildQuery(\$params)->order(\$this->sortParam())->page(\$page, \$limit)->select()->toArray();\n\n"
+            . "        return \$this->table(\$list, \$count);";
+    }
+
+    /**
+     * 编辑时树状校验（上级不能是自己或自己的子级）
+     * @return string
+     */
+    protected function treeGuardEditCode(): string
+    {
+        $model = $this->modelClass() . 'Model';
+
+        return "        \$pid = (int) (\$data[self::TREE_PID] ?? 0);\n"
+            . "        if (\$pid === \$id) {\n            return \$this->error('上级不能选择自己');\n        }\n"
+            . "        if (\$pid > 0) {\n"
+            . "            \$rows = " . $model . "::field('" . $this->pk . ",' . self::TREE_PID)->select()->toArray();\n"
+            . "            if (in_array(\$pid, Tree::childrenIds(\$rows, \$id, '" . $this->pk . "', self::TREE_PID), true)) {\n"
+            . "                return \$this->error('上级不能选择自己的子级');\n            }\n        }\n";
+    }
+
+    /**
+     * 删除时树状校验（存在子级时禁止删除）
+     * @return string
+     */
+    protected function treeGuardDeleteCode(): string
+    {
+        $model = $this->modelClass() . 'Model';
+
+        return "        // 树状数据：存在子级时禁止删除，避免产生孤儿节点\n"
+            . "        \$children = " . $model . "::whereIn(self::TREE_PID, \$ids)->column('" . $this->pk . "');\n"
+            . "        if (\$children !== []) {\n            return \$this->error('所选数据包含子级，请先删除子级');\n        }\n";
+    }
+
+    /**
+     * 树状数据处理方法（上级下拉 / 树转层级列表）
+     * @return string
+     */
+    protected function treeMethodsCode(): string
+    {
+        $tpl = <<<'PHP'
+
+    /**
+     * 上级下拉选项（树形层级；编辑时排除自身与子级）
+     * @param int $excludeId
+     * @return array
+     */
+    protected function parentOptions(int $excludeId = 0): array
+    {
+        $rows = __MODEL__::order('__SORT_DEFAULT__')->field('__PK__,' . self::TREE_PID . ',__TREE_TITLE__')->select()->toArray();
+        if ($excludeId > 0) {
+            $remove = Tree::childrenIds($rows, $excludeId, '__PK__', self::TREE_PID);
+            $rows   = array_values(array_filter($rows, static fn(array $row): bool => !in_array((int) $row['__PK__'], $remove, true)));
+        }
+        $tree = Tree::list2tree($rows, '__PK__', self::TREE_PID);
+        $list = [['id' => 0, 'name' => '顶级', 'level' => 0]];
+
+        return array_merge($list, $this->flattenTree($tree, 0));
+    }
+
+    /**
+     * 树转层级列表（上级下拉带缩进）
+     * @param array $nodes
+     * @param int   $level
+     * @return array
+     */
+    protected function flattenTree(array $nodes, int $level): array
+    {
+        $list = [];
+        foreach ($nodes as $node) {
+            $list[] = ['id' => (int) $node['__PK__'], 'name' => str_repeat('　', $level) . (string) ($node['__TREE_TITLE__'] ?? '')];
+            if (!empty($node['children'])) {
+                $list = array_merge($list, $this->flattenTree($node['children'], $level + 1));
+            }
+        }
+
+        return $list;
+    }
+PHP;
+
+        return strtr($tpl, [
+            '__MODEL__'        => $this->modelClass() . 'Model',
+            '__PK__'           => $this->pk,
+            '__TREE_TITLE__'   => $this->treeTitleField(),
+            '__SORT_DEFAULT__' => $this->defaultOrder(),
+        ]) . "\n";
     }
 
     /**
@@ -998,7 +1212,7 @@ use app\common\library\excel\Excel;
 use app\common\service\TrashService;
 use __MODEL_NS__ as __MODEL__;
 use __VALIDATE_NS__;
-use think\App;
+__TREE_USE__use think\App;
 use think\db\BaseQuery;
 use think\Response;
 __SUBJECT_USE__
@@ -1030,7 +1244,7 @@ class __CONTROLLER__ extends BaseAdminController
 
     /** 允许导入的字段（含主键，主键存在则更新） */
     protected const IMPORT_FIELDS = [__IMPORT_FIELDS__];
-__SUBJECT_CONST__
+__TREE_CONST____SUBJECT_CONST__
     /**
      * 构造函数
      * @param App  $app
@@ -1051,12 +1265,7 @@ __SUBJECT_CONST__
         if (!$this->request->isAjax()) {
             return $this->page('__VIEW__/index', ['page_title' => '__TITLE__']);
         }
-        [$page, $limit] = $this->pageParam();
-        $params = $this->only(self::FILTER_FIELDS);
-        $count  = $this->buildQuery($params)->count();
-        $list   = $this->buildQuery($params)->order($this->sortParam())->page($page, $limit)->select()->toArray();
-
-        return $this->table($list, $count);
+__INDEX_QUERY__
     }
 
     /**
@@ -1067,7 +1276,7 @@ __SUBJECT_CONST__
     public function add(): Response
     {
         if (!$this->request->isPost()) {
-            return $this->page('__VIEW__/add', ['page_title' => '新增__TITLE__']);
+            return $this->page('__VIEW__/add', ['page_title' => '新增__TITLE__'__TREE_PAGE_ADD__]);
         }
         $data = $this->filterForm($this->only(self::FORM_FIELDS));
 __SUBJECT_FILL_ADD__        $this->validate(__VALIDATE__::class, $data, 'add');
@@ -1093,12 +1302,12 @@ __SUBJECT_FILL_ADD__        $this->validate(__VALIDATE__::class, $data, 'add');
             return $this->error('数据不存在');
         }
 __SUBJECT_GUARD_EDIT__        if (!$this->request->isPost()) {
-            return $this->page('__VIEW__/edit', ['page_title' => '编辑__TITLE__', 'row' => $row->toArray()]);
+            return $this->page('__VIEW__/edit', ['page_title' => '编辑__TITLE__', 'row' => $row->toArray()__TREE_PAGE_EDIT__]);
         }
 
         $data = $this->filterForm($this->only(self::FORM_FIELDS));
 __SUBJECT_FILL_EDIT__        $this->validate(__VALIDATE__::class, array_merge($data, ['__PK__' => $id]), 'edit');
-
+__TREE_GUARD_EDIT__
         $row->save($data);
 
         return $this->success(['__PK__' => $id], '保存成功');
@@ -1115,7 +1324,7 @@ __SUBJECT_FILL_EDIT__        $this->validate(__VALIDATE__::class, array_merge($d
         if ($ids === []) {
             return $this->error('请选择要删除的数据');
         }
-        $rows  = __MODEL__::whereIn('__PK__', $ids)->select();
+__TREE_GUARD_DELETE__        $rows  = __MODEL__::whereIn('__PK__', $ids)->select();
         $count = 0;
         foreach ($rows as $row) {
 __SUBJECT_GUARD_DEL__            TrashService::delete('__TABLE__', $row, $row['__PK__'], '__APP__');
@@ -1176,7 +1385,7 @@ __SUBJECT_SCOPE__    }
 
         return $data;
     }
-__SUBJECT_METHODS__}
+__SUBJECT_METHODS____TREE_METHODS__}
 
 PHP;
     }
@@ -2089,12 +2298,37 @@ HTML;
             default => '                <input type="text" name="' . $name . '" class="layui-input" placeholder="请输入' . $label . '"' . $this->valueAttr($isEdit, $name) . $attr . ' autocomplete="off">',
         };
 
+        // 树状数据：上级字段渲染为层级下拉（数据由控制器 parentOptions 提供）
+        if ($this->tree && $name === $this->treePid) {
+            $body = $this->treeParentHtml($name, $isEdit, $attr);
+        }
+
         return '        <div class="layui-form-item">' . "\n"
             . '            <label class="layui-form-label">' . $label . $star . ($hint !== '' ? '<i class="fa-hint">' . $hint . '</i>' : '') . '</label>' . "\n"
             . '            <div class="layui-input-block">' . "\n"
             . $body . "\n"
             . '            </div>' . "\n"
             . '        </div>';
+    }
+
+    /**
+     * 树状数据上级下拉控件
+     * @param string $name
+     * @param bool   $isEdit
+     * @param string $attr
+     * @return string
+     */
+    protected function treeParentHtml(string $name, bool $isEdit, string $attr): string
+    {
+        $selected = $isEdit
+            ? ' {if condition="isset($row[\'' . $name . '\']) && (int) $row[\'' . $name . '\'] === (int) $vo[\'id\']"}selected{/if}'
+            : '';
+
+        return '                <select name="' . $name . '"' . $attr . ' lay-search>' . "\n"
+            . '                    {volist name="parents" id="vo"}' . "\n"
+            . '                    <option value="{$vo.id}"' . $selected . '>{$vo.name|htmlentities}</option>' . "\n"
+            . '                    {/volist}' . "\n"
+            . '                </select>';
     }
 
     /**
@@ -2393,6 +2627,10 @@ HTML;
             '__CTRL__'    => $this->controllerLower,
             '__TITLE__'   => $this->jsEscape($this->title),
             '__PK__'      => $this->pk,
+            '__PAGE__'    => $this->tree ? 'false' : 'true',
+            '__TREE_OPTION__' => $this->tree
+                ? "        tree: {customName: {pid: '" . $this->jsEscape($this->treePid) . "'}},\n        titleField: '" . $this->jsEscape($this->treeJsTitleField()) . "',\n"
+                : '',
             '__COLS__'    => $this->jsColsCode(),
             '__OPTIONS__' => $this->jsTableOptionsCode(),
             '__BEFORE__'  => $this->jsBeforeCode(),
@@ -2488,9 +2726,9 @@ __COLS__
         cols: [cols],
         searchForm: '#search-form',
         toolbar: '#toolbar',
-        page: true,
+        page: __PAGE__,
         limit: 20,
-__OPTIONS__
+__TREE_OPTION____OPTIONS__
     });
 });
 
