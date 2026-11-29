@@ -16,8 +16,8 @@ use think\facade\Session;
 /**
  * 独立权限管理员认证
  * 适用 auth.mode=independent 的生成应用：
- * 管理员、部门、角色均为应用独立表（{prefix}{app}_admin 等），
- * 与总后台 fa_admin 完全隔离；菜单在应用内维护（{app}_menu），权限节点仍由总后台统一管理。
+ * 管理员、部门、角色均为应用独立表（{prefix}{app}_admin 等），与总后台 fa_admin 完全隔离；
+ * 菜单表（{app}_menu）与权限节点均由总后台统一维护，应用内只维护管理员/部门/角色。
  */
 class AppAuthService
 {
@@ -193,8 +193,15 @@ class AppAuthService
         if (is_array($ids)) {
             return $ids;
         }
+        $admin = \think\facade\Db::table($profile['auth']['admin_table'])->where('id', $adminId)->find();
+        // 应用内超管：拥有本应用全部启用节点（与总后台 fa_admin 的超管标记完全独立）
+        if ($admin !== null && (int) ($admin['is_super'] ?? 0) === 1) {
+            $ids = AuthNode::where('app', '=', $profile['name'])->where('status', '=', 1)->column('id');
+            $ids = array_values(array_unique(array_map('intval', $ids)));
+            \think\facade\Cache::set($key, $ids, $expire);
+            return $ids;
+        }
         // 只统计启用角色，且角色属于平台级（subject_id=0）或管理员所属主体
-        $admin     = \think\facade\Db::table($profile['auth']['admin_table'])->where('id', $adminId)->find();
         $subjectId = (int) ($admin['subject_id'] ?? 0);
         $roleQuery = \think\facade\Db::table($profile['auth']['role_table'])->where('status', 1);
         if ($subjectId > 0) {

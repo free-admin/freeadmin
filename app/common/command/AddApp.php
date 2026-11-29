@@ -34,7 +34,7 @@ use think\facade\Db;
  * 输出默认 Index/Login 控制器，并自动写入权限节点。
  * 可选能力：
  * 1) --subject=1 绑定主体表（应用核心实体，如机构/企业），管理员与业务数据按主体隔离
- * 2) --auth=independent 独立权限体系（应用自建完整一套：管理员/部门/角色/菜单表，权限节点由总后台管理）
+ * 2) --auth=independent 独立权限体系（应用自建管理员/部门/角色表，在应用内维护；菜单与权限节点由总后台统一管理）
  */
 class AddApp extends Command
 {
@@ -179,8 +179,8 @@ class AddApp extends Command
             }
             // 应用默认角色：独立权限写独立角色表，继承权限写总后台角色表
             if ($profile['independent']) {
-                $this->makeIndependentRole($profile, $title);
-                $this->initialAdmin = $this->makeInitialAdmin($profile, $title);
+                $roleId = $this->makeIndependentRole($profile, $title);
+                $this->initialAdmin = $this->makeInitialAdmin($profile, $title, $roleId);
             } else {
                 $this->makeDefaultRole($name, $title);
             }
@@ -198,7 +198,7 @@ class AddApp extends Command
         }
         if ($profile['independent']) {
             $output->writeln('<comment>权限体系：</comment>独立（' . $profile['auth']['admin_table'] . ' / ' . $profile['auth']['dept_table'] . ' / ' . $profile['auth']['role_table'] . ' / ' . $profile['auth']['menu_table'] . '）');
-            $output->writeln('  应用内维护管理员/部门/角色/菜单；权限节点由总后台统一管理');
+            $output->writeln('  管理员/部门/角色在应用内维护；菜单与权限节点由总后台统一管理（已创建应用菜单并在总后台导航生成入口）');
             if ($this->initialAdmin !== []) {
                 $output->writeln('<comment>初始管理员：</comment>' . $this->initialAdmin['username'] . ' / ' . $this->initialAdmin['password'] . '（请登录后立即修改密码）');
             }
@@ -210,7 +210,7 @@ class AddApp extends Command
         if ($type === 'admin') {
             $output->writeln('  2) 首页地址：/' . $name . '/index/index' . ($menu ? '；总后台导航已创建「' . $title . '」目录（含菜单管理/权限节点入口，自动按本应用筛选）' : '；未创建导航，可在【菜单管理】中新增'));
             if ($profile['independent']) {
-                $output->writeln('  3) 已创建应用默认角色「' . $title . '管理员」与应用内菜单（管理员/部门/角色），可在应用内维护');
+                $output->writeln('  3) 已创建应用默认角色「' . $title . '管理员」并绑定本应用全部节点，初始管理员已加入该角色；菜单请到总后台【菜单管理】选择应用「' . $name . '」维护');
             } else {
                 $output->writeln('  3) 已在【角色管理】创建默认角色「' . $title . '管理员」（应用：' . $name . '），可分配给管理员');
             }
@@ -505,18 +505,19 @@ class AddApp extends Command
      * 独立权限：创建应用默认角色（独立角色表）并绑定本应用全部节点
      * @param array  $profile
      * @param string $title
-     * @return void
+     * @return int 角色 ID（0 表示角色表缺失未创建）
      */
-    protected function makeIndependentRole(array $profile, string $title): void
+    protected function makeIndependentRole(array $profile, string $title): int
     {
         $roleTable     = (string) $profile['auth']['role_table'];
         $roleNodeTable = (string) $profile['auth']['role_node_table'];
         $roleName      = $title . '管理员';
         if ($roleTable === '' || $roleNodeTable === '' || !SubjectService::tableExists($roleTable)) {
-            return;
+            return 0;
         }
-        if (Db::table($roleTable)->where('name', $roleName)->where('subject_id', 0)->find() !== null) {
-            return;
+        $exists = Db::table($roleTable)->where('name', $roleName)->where('subject_id', 0)->find();
+        if ($exists !== null) {
+            return (int) $exists['id'];
         }
         $now    = time();
         $roleId = (int) Db::table($roleTable)->insertGetId([
@@ -537,15 +538,17 @@ class AddApp extends Command
         if ($rows !== []) {
             Db::table($roleNodeTable)->insertAll($rows);
         }
+        return $roleId;
     }
 
     /**
      * 独立权限：创建初始管理员（admin / 随机密码，仅命令输出可见）
      * @param array  $profile
      * @param string $title
+     * @param int    $roleId 默认角色 ID（0 表示未创建，不建关联）
      * @return array{username:string,password:string} 空数组表示未创建（表缺失或已存在 admin）
      */
-    protected function makeInitialAdmin(array $profile, string $title): array
+    protected function makeInitialAdmin(array $profile, string $title, int $roleId = 0): array
     {
         $table = (string) $profile['auth']['admin_table'];
         if ($table === '' || !SubjectService::tableExists($table)) {
@@ -556,7 +559,7 @@ class AddApp extends Command
         }
         $password = substr(str_shuffle('ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'), 0, 12);
         $now      = time();
-        Db::table($table)->insert([
+        $adminId  = (int) Db::table($table)->insertGetId([
             'subject_id'      => 0,
             'dept_id'         => 0,
             'username'        => 'admin',
@@ -576,6 +579,11 @@ class AddApp extends Command
             'create_time'     => $now,
             'update_time'     => $now,
         ]);
+        // 绑定应用默认角色，保证角色管理/权限分配页面开箱可用
+        $adminRoleTable = (string) ($profile['auth']['admin_role_table'] ?? '');
+        if ($roleId > 0 && $adminRoleTable !== '' && SubjectService::tableExists($adminRoleTable)) {
+            Db::table($adminRoleTable)->insert(['admin_id' => $adminId, 'role_id' => $roleId]);
+        }
         return ['username' => 'admin', 'password' => $password];
     }
 
@@ -803,7 +811,7 @@ PHP;
         $body .= "        'title'   => " . var_export((string) $subject['title'], true) . ",\n";
         $body .= "    ],\n";
         if ($auth['mode'] === 'independent') {
-            $body .= "    // 权限体系：independent=应用独立一套权限表（管理员/部门/角色/菜单），权限节点仍由总后台统一管理\n";
+            $body .= "    // 权限体系：independent=应用独立管理员/部门/角色表（应用内维护），菜单与权限节点由总后台统一管理\n";
             $body .= "    'auth'      => [\n";
             $body .= "        'mode'                => 'independent',\n";
             $body .= "        'admin_table'         => " . var_export((string) $auth['admin_table'], true) . ",\n";

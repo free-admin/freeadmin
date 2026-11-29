@@ -320,18 +320,20 @@ class MenuService
 
     /**
      * 同级排序（拖拽后提交 [{id,sort,app?}]）
-     * @param array $items
+     * @param array  $items
+     * @param string $app 菜单所属应用（独立应用必须传入，否则 id 碰撞时可能误改总后台菜单）
      * @return int 实际更新条数
      */
-    public static function sort(array $items): int
+    public static function sort(array $items, string $app = ''): int
     {
+        $app   = strtolower(trim($app));
         $count = 0;
         foreach ($items as $item) {
             if (!isset($item['id'])) {
                 continue;
             }
             $menuId = (int) $item['id'];
-            $found  = self::locate($menuId, (string) ($item['app'] ?? ''));
+            $found  = self::locate($menuId, $app !== '' ? $app : (string) ($item['app'] ?? ''));
             if ($found === []) {
                 continue;
             }

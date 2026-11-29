@@ -63,6 +63,13 @@ class AdminAuth
             return $this->unauthorized($request, '登录状态已失效，请重新登录', 401, $app);
         }
 
+        // 独立权限应用的会话只能访问本应用：禁止用应用账号越权访问总后台/继承权限应用
+        if ((string) ($admin['app'] ?? '') !== '') {
+            Session::delete('admin');
+            Session::delete('login_token');
+            return $this->unauthorized($request, '当前登录属于其他应用，请重新登录', 401, $app);
+        }
+
         // 2) 空闲超时检测
         $expire = (int) Config::get('freeadmin.admin.session_expire', 7200);
         if ($expire > 0 && !empty($admin['login_time']) && (time() - (int) $admin['login_time']) > $expire) {

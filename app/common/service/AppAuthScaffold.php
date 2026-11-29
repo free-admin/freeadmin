@@ -116,7 +116,7 @@ class AppAuthScaffold
   KEY `idx_role_node_node` (`node_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci' . $comment('角色节点关联表') . ';';
 
-        // 应用菜单表：独立权限体系包含完整菜单（管理员/部门/角色/菜单自成一整套）
+        // 应用菜单表：独立权限体系保留应用菜单表（由总后台【菜单管理】选择应用后统一维护）
         if ((string) ($auth['menu_table'] ?? '') !== '') {
             $sql[(string) $auth['menu_table']] = 'CREATE TABLE IF NOT EXISTS ' . $menu . ' (
   `id` int unsigned NOT NULL AUTO_INCREMENT,
@@ -208,6 +208,7 @@ class AppAuthScaffold
     /**
      * 应用导航菜单定义
      * 独立权限：应用内菜单（管理员/部门/角色，url 为应用内相对路径），写入应用自己的菜单表
+     *          此表由总后台【菜单管理】统一维护，应用内不提供菜单管理页面
      * 继承+主体：主体绑定入口（url 带应用前缀），写入总后台菜单表
      * @param string $app
      * @param array  $profile

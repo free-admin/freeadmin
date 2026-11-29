@@ -10,7 +10,7 @@
  |   POST /admin/menu/add         pid/app/type/title/icon/url/node_sign/sort/status/target
  |   POST /admin/menu/edit        id + 同上
  |   POST /admin/menu/delete      仅接受单个 id（连带子菜单）
- |   POST /admin/menu/sort        items:[{id,sort}]
+ |   POST /admin/menu/sort        items:[{id,sort}] + where:{app}（独立应用必须带 app，避免改错表）
  +----------------------------------------------------------------------
  */
 define(['FA', 'fa.table', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {

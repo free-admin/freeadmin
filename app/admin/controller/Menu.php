@@ -166,7 +166,16 @@ class Menu extends BaseAdminController
         if (!is_array($items) || $items === []) {
             return $this->error('排序数据为空');
         }
-        $count = MenuService::sort($items);
+        // 所属应用：列表筛选 app 随排序一起提交，避免应用菜单 id 与总后台 fa_menu 碰撞时改错表
+        $where = $this->request->param('where', []);
+        if (is_string($where)) {
+            $where = json_decode($where, true) ?: [];
+        }
+        $app = is_array($where) ? trim((string) ($where['app'] ?? '')) : '';
+        if ($app === '') {
+            $app = trim((string) $this->request->param('app', ''));
+        }
+        $count = MenuService::sort($items, $app);
         if ($count === 0) {
             return $this->error('没有可保存的排序数据');
         }
