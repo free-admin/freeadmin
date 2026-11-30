@@ -97,8 +97,12 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request', 'admin/gen-shared'], function
                 {field: 'api_versions', title: '已生成接口版本', minWidth: 220, templet: function (row) {
                     return versionBadges(row);
                 }},
-                {title: '操作', width: 130, align: 'center', templet: function () {
-                    return '<a class="layui-btn layui-btn-xs" lay-event="apigen"><i class="layui-icon layui-icon-transfer"></i> 生成接口</a>';
+                {title: '操作', width: 210, align: 'center', templet: function (row) {
+                    var html = '<a class="layui-btn layui-btn-xs" lay-event="apigen"><i class="layui-icon layui-icon-transfer"></i> 生成接口</a>';
+                    if (Number(row.api_generated) === 1) {
+                        html += ' <a class="layui-btn layui-btn-xs layui-btn-danger" lay-event="apidelete"><i class="layui-icon layui-icon-delete"></i> 删除</a>';
+                    }
+                    return html;
                 }}
             ]]
         });
@@ -309,6 +313,31 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request', 'admin/gen-shared'], function
     }
 
     /**
+     * 删除已生成接口（二次确认）：删除该表全部版本的 API 控制器与验证器
+     * @param {object} row 表信息
+     * @returns {void}
+     */
+    function openDelete(row) {
+        var controller = defaultController(row);
+        var versions = (row.api_versions || []).map(function (item) {
+            return item.version;
+        }).join('、');
+        FA.layui.layer.confirm(
+            '确定删除数据表 <b>' + FA.util.escape(row.short) + '</b> 已生成的接口吗？<br>'
+            + '<span class="layui-word-aux">将删除接口控制器 ' + FA.util.escape(controller)
+            + ' 在全部版本（' + FA.util.escape(versions) + '）的 API 控制器与验证器，不影响后台 CRUD 代码，不可恢复</span>',
+            {title: '删除接口', btn: ['确认删除', '取消'], icon: 3},
+            function (index) {
+                FA.layui.layer.close(index);
+                FA.request.post(base + '/delete', {app: 'admin', table: row.table, controller: controller}, function () {
+                    FA.modal.msg('已删除接口文件', {icon: 1});
+                    load();
+                }, {loadingText: '正在删除…'});
+            }
+        );
+    }
+
+    /**
      * 生成结果展示（输出 + 访问地址 + 权限节点）
      * @param {string} msg
      * @param {object} data 生成接口返回
@@ -340,6 +369,9 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request', 'admin/gen-shared'], function
     FA.layui.table.on('tool(apiTable)', function (obj) {
         if (obj.event === 'apigen') {
             openGenerate(obj.data);
+        }
+        if (obj.event === 'apidelete') {
+            openDelete(obj.data);
         }
     });
 

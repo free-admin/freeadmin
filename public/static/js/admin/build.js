@@ -444,8 +444,12 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request', 'admin/gen-shared'], function
                 {field: 'table', title: '实际表名', width: 200, templet: function (row) {
                     return '<span class="layui-word-aux">' + FA.util.escape(row.table) + '</span>';
                 }},
-                {title: '操作', width: 170, align: 'center', templet: function () {
-                    return '<a class="layui-btn layui-btn-xs" lay-event="build"><i class="layui-icon layui-icon-code-circle"></i> 生成 CRUD</a>';
+                {title: '操作', width: 250, align: 'center', templet: function (row) {
+                    var html = '<a class="layui-btn layui-btn-xs" lay-event="build"><i class="layui-icon layui-icon-code-circle"></i> 生成 CRUD</a>';
+                    if (Number(row.generated) === 1) {
+                        html += ' <a class="layui-btn layui-btn-xs layui-btn-danger" lay-event="build-delete"><i class="layui-icon layui-icon-delete"></i> 删除代码</a>';
+                    }
+                    return html;
                 }}
             ]]
         });
@@ -672,6 +676,28 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request', 'admin/gen-shared'], function
     }
 
     /**
+     * 删除已生成代码（二次确认）：仅删除后台 CRUD 文件，接口文件在「接口管理」删除
+     * @param {object} row 表信息
+     * @returns {void}
+     */
+    function openDelete(row) {
+        var controller = defaultController(row);
+        FA.layui.layer.confirm(
+            '确定删除数据表 <b>' + FA.util.escape(row.short) + '</b> 已生成的代码吗？<br>'
+            + '<span class="layui-word-aux">将删除控制器 ' + FA.util.escape(controller)
+            + ' 的控制器/模型/验证器/视图/页面脚本，不可恢复；接口文件请到「接口管理」删除，菜单项如有请手动删除</span>',
+            {title: '删除生成代码', btn: ['确认删除', '取消'], icon: 3},
+            function (index) {
+                FA.layui.layer.close(index);
+                FA.request.post(base + '/delete', {app: 'admin', table: row.table, controller: controller}, function () {
+                    FA.modal.msg('已删除生成代码', {icon: 1});
+                    loadTables();
+                }, {loadingText: '正在删除…'});
+            }
+        );
+    }
+
+    /**
      * 生成结果展示
      * @param {string} msg
      * @param {string} output 命令输出
@@ -704,6 +730,9 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request', 'admin/gen-shared'], function
     FA.layui.table.on('tool(table)', function (obj) {
         if (obj.event === 'build') {
             openGenerate(obj.data);
+        }
+        if (obj.event === 'build-delete') {
+            openDelete(obj.data);
         }
     });
 

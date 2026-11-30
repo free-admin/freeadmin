@@ -57,6 +57,16 @@ class GenConfigService
     }
 
     /**
+     * 大驼峰转下划线（小写，与命令 Crud::snake 保持一致：用于视图目录与页面脚本名）
+     * @param string $value
+     * @return string
+     */
+    public static function snake(string $value): string
+    {
+        return strtolower((string) preg_replace('/([a-z0-9])([A-Z])/', '$1_$2', $value));
+    }
+
+    /**
      * 是否系统表 / 框架表（按去前缀短名判断）
      * @param string $short
      * @return bool
@@ -561,5 +571,115 @@ class GenConfigService
     public static function controllerFile(string $app, string $controller): string
     {
         return root_path('app') . $app . DIRECTORY_SEPARATOR . 'controller' . DIRECTORY_SEPARATOR . $controller . '.php';
+    }
+
+    /**
+     * API 控制器与验证器的候选文件路径（默认版本顶层，其余版本子目录）
+     * @param string $controller
+     * @return array<int,string>
+     */
+    public static function apiFilePaths(string $controller): array
+    {
+        $controller = trim($controller);
+        if (preg_match('/^[A-Z][A-Za-z0-9]*$/', $controller) !== 1) {
+            return [];
+        }
+        $base    = root_path('app') . 'api' . DIRECTORY_SEPARATOR;
+        $default = ApiRoutes::defaultVersion();
+        $files   = [];
+        foreach (array_keys(ApiRoutes::versions()) as $version) {
+            $sub     = $version === $default ? '' : $version . DIRECTORY_SEPARATOR;
+            $files[] = $base . 'controller' . DIRECTORY_SEPARATOR . $sub . $controller . '.php';
+            $files[] = $base . 'validate' . DIRECTORY_SEPARATOR . $sub . $controller . 'Validate.php';
+        }
+        return $files;
+    }
+
+    /**
+     * 是否存在已生成的接口文件
+     * @param string $controller
+     * @return bool
+     */
+    public static function hasApiFiles(string $controller): bool
+    {
+        foreach (self::apiFilePaths($controller) as $file) {
+            if (is_file($file)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * 删除后台 CRUD 生成文件（控制器/模型/验证器/视图/页面脚本）
+     * @param string $app
+     * @param string $controller
+     * @return array<int,string> 已删除的相对路径
+     * @throws \InvalidArgumentException
+     */
+    public static function deleteCrudFiles(string $app, string $controller): array
+    {
+        $app        = preg_match('/^[a-z][a-z0-9_]*$/', $app) === 1 ? $app : '';
+        $controller = trim($controller);
+        if ($app === '' || preg_match('/^[A-Z][A-Za-z0-9]*$/', $controller) !== 1) {
+            throw new \InvalidArgumentException('删除参数不合法');
+        }
+        $appDir  = root_path('app') . $app . DIRECTORY_SEPARATOR;
+        $snake   = self::snake($controller);
+        $viewDir = $appDir . 'view' . DIRECTORY_SEPARATOR . $snake;
+        $files   = [
+            $appDir . 'controller' . DIRECTORY_SEPARATOR . $controller . '.php',
+            $appDir . 'model' . DIRECTORY_SEPARATOR . $controller . '.php',
+            $appDir . 'validate' . DIRECTORY_SEPARATOR . $controller . 'Validate.php',
+            root_path() . 'public' . DIRECTORY_SEPARATOR . 'static' . DIRECTORY_SEPARATOR
+                . 'js' . DIRECTORY_SEPARATOR . $app . DIRECTORY_SEPARATOR . $snake . '.js',
+        ];
+        foreach ((array) glob($viewDir . DIRECTORY_SEPARATOR . '*.html') as $file) {
+            $files[] = (string) $file;
+        }
+        $deleted = self::unlinkFiles($files);
+        if (is_dir($viewDir) && (array) glob($viewDir . DIRECTORY_SEPARATOR . '*') === []) {
+            @rmdir($viewDir);
+        }
+        return $deleted;
+    }
+
+    /**
+     * 删除 API 控制器与验证器（全部已登记版本）
+     * @param string $controller
+     * @return array<int,string> 已删除的相对路径
+     */
+    public static function deleteApiFiles(string $controller): array
+    {
+        return self::unlinkFiles(self::apiFilePaths($controller));
+    }
+
+    /**
+     * 删除字段配置文件（runtime/build/{app}/{controller}.json）
+     * @param string $app
+     * @param string $controller
+     * @return bool
+     */
+    public static function deleteFieldConfig(string $app, string $controller): bool
+    {
+        $file = self::fieldConfigFile($app, $controller);
+        return $file !== '' && is_file($file) && @unlink($file);
+    }
+
+    /**
+     * 删除文件并返回相对路径清单
+     * @param array<int,string> $files
+     * @return array<int,string>
+     */
+    protected static function unlinkFiles(array $files): array
+    {
+        $deleted = [];
+        foreach ($files as $file) {
+            if (!is_file($file) || !@unlink($file)) {
+                continue;
+            }
+            $deleted[] = ltrim(str_replace(DIRECTORY_SEPARATOR, '/', str_replace(root_path(), '', $file)), '/');
+        }
+        return $deleted;
     }
 }

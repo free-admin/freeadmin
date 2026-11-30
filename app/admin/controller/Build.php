@@ -14,6 +14,7 @@ use app\common\base\BaseAdminController;
 use app\common\exception\ApiException;
 use app\common\service\GenConfigService;
 use app\common\service\GeneratedAppService;
+use app\common\service\NodeService;
 use app\common\service\TableSchemaService;
 use think\facade\Db;
 use think\Response;
@@ -168,6 +169,56 @@ class Build extends BaseAdminController
         }
 
         return $this->success(['output' => $plain], '生成完成');
+    }
+
+    /**
+     * 删除已生成的后台 CRUD 代码（控制器/模型/验证器/视图/页面脚本）
+     * 接口文件（app/api）不在本操作内，需在「接口管理」删除；菜单项如有需手动删除
+     * @return Response
+     */
+    #[AuthNode(title: '删除生成代码', module: '系统管理')]
+    public function delete(): Response
+    {
+        if (!$this->request->isPost()) {
+            return $this->error('请求方式错误');
+        }
+
+        $data  = $this->only(['app', 'table', 'controller']);
+        $table = GenConfigService::normalizeTable((string) ($data['table'] ?? ''));
+        if ($table === '') {
+            return $this->error('请选择合法的数据表');
+        }
+        $short = GenConfigService::shortName($table);
+        if (GenConfigService::isReserved($short)) {
+            return $this->error('系统表没有生成代码');
+        }
+
+        $app = strtolower(trim((string) ($data['app'] ?? 'admin'))) ?: 'admin';
+        if (in_array($app, ['common', 'api', 'install'], true)
+            || !is_dir(root_path('app') . $app . DIRECTORY_SEPARATOR . 'controller')) {
+            return $this->error('目标应用不存在：app/' . $app);
+        }
+
+        $controller = trim((string) ($data['controller'] ?? ''));
+        $controller = $controller !== '' ? $controller : GenConfigService::studly($short);
+        try {
+            $deleted = GenConfigService::deleteCrudFiles($app, $controller);
+        } catch (\InvalidArgumentException $e) {
+            return $this->error($e->getMessage());
+        }
+        if ($deleted === []) {
+            return $this->error('未找到已生成的代码：' . $controller);
+        }
+
+        // 接口文件仍存在时保留字段配置（接口生成弹窗继续回填），否则一并清理
+        if (!GenConfigService::hasApiFiles($controller)) {
+            GenConfigService::deleteFieldConfig($app, $controller);
+        }
+        // 扫描节点：源码已删除的方法置为禁用（保留角色授权历史）
+        NodeService::scan($app);
+        ApiRoutes::clearCache();
+
+        return $this->success(['files' => $deleted], '已删除 ' . count($deleted) . ' 个文件');
     }
 
     /**

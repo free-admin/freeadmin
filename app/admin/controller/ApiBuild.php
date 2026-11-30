@@ -12,6 +12,7 @@ use app\api\support\ApiRoutes;
 use app\common\attribute\AuthNode;
 use app\common\base\BaseAdminController;
 use app\common\service\GenConfigService;
+use app\common\service\NodeService;
 use think\Response;
 
 /**
@@ -52,13 +53,15 @@ class ApiBuild extends BaseAdminController
 
         $list = GenConfigService::tableList('admin');
         foreach ($list as &$row) {
+            // 自定义控制器名优先（与生成弹窗默认值保持一致）
+            $ctrl      = (string) ($row['saved_controllers'][0] ?? $row['controller']);
             $generated = [];
             foreach ($row['api_versions'] as $version) {
                 $prefix      = $prefixMap[$version] ?? ApiRoutes::prefix($version);
                 $generated[] = [
                     'version' => $version,
                     'prefix'  => $prefix,
-                    'url'     => $prefix . '/' . ApiRoutes::controller($row['controller']) . '/list',
+                    'url'     => $prefix . '/' . ApiRoutes::controller($ctrl) . '/list',
                 ];
             }
             $row['api_versions'] = $generated;
@@ -214,5 +217,46 @@ class ApiBuild extends BaseAdminController
             'sign'        => ApiRoutes::sign(($apiVersion === ApiRoutes::defaultVersion() ? '' : $apiVersion . '/')
                 . ApiRoutes::controller($ctrl) . '/list'),
         ], '接口生成完成');
+    }
+
+    /**
+     * 删除接口（该表全部已生成版本的 API 控制器与验证器）
+     * 不影响后台 CRUD 代码与数据表
+     * @return Response
+     */
+    #[AuthNode(title: '删除接口', module: '接口服务')]
+    public function delete(): Response
+    {
+        if (!$this->request->isPost()) {
+            return $this->error('请求方式错误');
+        }
+
+        $data  = $this->only(['app', 'table', 'controller']);
+        $table = GenConfigService::normalizeTable((string) ($data['table'] ?? ''));
+        if ($table === '') {
+            return $this->error('请选择合法的数据表');
+        }
+        $short = GenConfigService::shortName($table);
+        if (GenConfigService::isReserved($short)) {
+            return $this->error('系统表没有生成接口');
+        }
+
+        $controller = trim((string) ($data['controller'] ?? ''));
+        $controller = $controller !== '' ? $controller : GenConfigService::studly($short);
+        $deleted    = GenConfigService::deleteApiFiles($controller);
+        if ($deleted === []) {
+            return $this->error('未找到已生成的接口文件：' . $controller);
+        }
+
+        // 后台 CRUD 控制器不存在时，同时清理字段配置（避免列表继续展示已删除的控制器）
+        $app = strtolower(trim((string) ($data['app'] ?? 'admin'))) ?: 'admin';
+        if (!is_file(GenConfigService::controllerFile($app, $controller)) && !GenConfigService::hasApiFiles($controller)) {
+            GenConfigService::deleteFieldConfig($app, $controller);
+        }
+        // 扫描 api 应用节点：已删除接口的权限节点置为禁用（保留角色授权历史）
+        NodeService::scan('api');
+        ApiRoutes::clearCache();
+
+        return $this->success(['files' => $deleted], '已删除 ' . count($deleted) . ' 个接口文件');
     }
 }

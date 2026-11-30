@@ -39,15 +39,42 @@ class Doc extends BaseApiController
     #[ApiDoc(title: '接口文档页面', group: '接口文档', needToken: false, param: '无', return: 'HTML 页面')]
     public function index(): Response
     {
+        $versions = [];
+        $default  = ApiRoutes::defaultVersion();
+        $current  = $this->currentVersion();
+        foreach (ApiRoutes::versions() as $version => $prefix) {
+            $versions[] = [
+                'version' => $version,
+                'prefix'  => $prefix,
+                'default' => $version === $default ? 1 : 0,
+                'current' => $version === $current ? 1 : 0,
+            ];
+        }
+
         return $this->view('doc', [
             'site_name' => (string) fa_config('site_name', 'FreeAdmin'),
             'version'   => (string) config('freeadmin.version'),
-            'data_url'  => ApiRoutes::url('doc/data'),
-            'debug_url' => ApiRoutes::url('doc/debug'),
-            'prefix'    => (string) config('freeadmin.api.prefix', '/api/v1'),
-            'versions'  => json_encode(ApiRoutes::versions(), JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+            'data_url'  => ApiRoutes::url($current . '/doc/data'),
+            'debug_url' => ApiRoutes::url($current . '/doc/debug'),
+            'prefix'    => ApiRoutes::prefix($current),
+            'versions'  => json_encode($versions, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+            'current_version' => $current,
             'debug_on'  => $this->debugAllowed(),
         ]);
+    }
+
+    /**
+     * 当前文档页所属版本（/api/v2/doc/index → v2，未带版本段时取默认版本）
+     * @return string
+     */
+    protected function currentVersion(): string
+    {
+        $segments = array_values(array_filter(explode('/', strtolower(trim((string) $this->request->pathinfo(), '/')))));
+        $versions = ApiRoutes::versions();
+        if ($segments !== [] && isset($versions[$segments[0]])) {
+            return $segments[0];
+        }
+        return ApiRoutes::defaultVersion();
     }
 
     /**

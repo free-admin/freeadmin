@@ -58,7 +58,50 @@ class ApiRoutes
                 $list[] = $item;
             }
         }
+        // 非默认版本的文档路由：文档页/元数据/调试属于公共能力，各版本前缀下均可访问
+        foreach (self::docAliases() as $item) {
+            $exists = false;
+            foreach ($list as $row) {
+                if ($row['name'] === $item['name']) {
+                    $exists = true;
+                    break;
+                }
+            }
+            if (!$exists) {
+                $list[] = $item;
+            }
+        }
         return self::$memo = $list;
+    }
+
+    /**
+     * 非默认版本的文档路由别名（v2/doc/index → 顶层 Doc 控制器）
+     * @return array<int,array{method:string,name:string,dispatch:string,desc:string,version:string}>
+     */
+    protected static function docAliases(): array
+    {
+        $default = self::defaultVersion();
+        $list    = [];
+        foreach (self::versions() as $version => $prefix) {
+            if ($version === $default) {
+                continue;
+            }
+            $items = [
+                ['GET', 'index', '在线接口文档页面'],
+                ['GET', 'data', '接口元数据'],
+                ['POST', 'debug', '接口在线调试'],
+            ];
+            foreach ($items as [$method, $action, $desc]) {
+                $list[] = [
+                    'method'   => $method,
+                    'name'     => $version . '/doc/' . $action,
+                    'dispatch' => 'Doc/' . $action,
+                    'desc'     => $desc,
+                    'version'  => $version,
+                ];
+            }
+        }
+        return $list;
     }
 
     /**
@@ -174,6 +217,16 @@ class ApiRoutes
 
         Cache::set(self::CACHE_KEY, $list, 86400);
         return $list;
+    }
+
+    /**
+     * 清除自动发现/路由缓存（接口文件新增或删除后调用）
+     * @return void
+     */
+    public static function clearCache(): void
+    {
+        Cache::delete(self::CACHE_KEY);
+        self::$memo = null;
     }
 
     /**

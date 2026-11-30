@@ -29,6 +29,10 @@
             background: #1e7aff; color: #fff; font-size: 13px;
         }
         .doc-header button.ghost { background: #3c4a5c; }
+        .doc-header select {
+            height: 32px; padding: 0 8px; border: 1px solid #3c4a5c; border-radius: 4px;
+            background: #2b3746; color: #fff; font-size: 13px; cursor: pointer;
+        }
         .doc-body { display: flex; align-items: flex-start; }
         .doc-nav {
             width: 250px; flex: none; position: sticky; top: 61px; max-height: calc(100vh - 61px);
@@ -107,10 +111,12 @@
 </head>
 <body data-data-url="{$data_url|htmlentities}" data-debug-url="{$debug_url|htmlentities}"
       data-prefix="{$prefix|htmlentities}" data-debug-on="{$debug_on|htmlentities}"
-      data-site="{$site_name|htmlentities}" data-version="{$version|htmlentities}">
+      data-site="{$site_name|htmlentities}" data-version="{$version|htmlentities}"
+      data-versions="{$versions|htmlentities}" data-current-version="{$current_version|htmlentities}">
 
 <div class="doc-header">
     <h1>{$site_name|htmlentities} 接口文档</h1>
+    <select id="version-select" title="切换接口版本"></select>
     <span class="base" id="base-url">加载中…</span>
     <input type="text" id="keyword" placeholder="搜索接口名称 / 路径 / 节点">
     <button type="button" id="btn-expand">全部展开</button>
@@ -134,7 +140,9 @@
         prefix: body.getAttribute('data-prefix') || '/api/v1',
         debugOn: body.getAttribute('data-debug-on') === '1',
         site: body.getAttribute('data-site') || 'FreeAdmin',
-        version: body.getAttribute('data-version') || ''
+        version: body.getAttribute('data-version') || '',
+        currentVersion: body.getAttribute('data-current-version') || '',
+        versions: parseVersions(body.getAttribute('data-versions'))
     };
     var store = { meta: null, headers: [], groups: [] };
 
@@ -159,6 +167,43 @@
         return 'tag ' + String(method || '').toLowerCase();
     }
 
+    function parseVersions(raw) {
+        try {
+            var list = JSON.parse(raw || '[]');
+            return Array.isArray(list) ? list : [];
+        } catch (e) {
+            return [];
+        }
+    }
+
+    // 顶部版本下拉：切换后跳转到对应版本的文档页
+    function initVersions() {
+        var select = find('#version-select');
+        if (!select || !CFG.versions.length) {
+            return;
+        }
+        var html = '';
+        CFG.versions.forEach(function (item) {
+            html += '<option value="' + esc(item.version) + '"'
+                + (item.version === CFG.currentVersion ? ' selected' : '') + '>'
+                + esc(item.version) + '（' + esc(item.prefix) + '）'
+                + (Number(item.default) === 1 ? ' · 默认' : '') + '</option>';
+        });
+        select.innerHTML = html;
+        select.addEventListener('change', function () {
+            var version = this.value;
+            var target = null;
+            CFG.versions.forEach(function (item) {
+                if (item.version === version) {
+                    target = item;
+                }
+            });
+            if (target) {
+                window.location.href = String(target.prefix).replace(/\/$/, '') + '/doc/index';
+            }
+        });
+    }
+
     function find(path) {
         return document.querySelector(path);
     }
@@ -168,7 +213,12 @@
     }
 
     function load() {
-        fetch(CFG.dataUrl, {
+        // 只看当前版本的接口（服务端 data 支持 version 参数过滤）
+        var url = CFG.dataUrl;
+        if (CFG.currentVersion) {
+            url += (url.indexOf('?') >= 0 ? '&' : '?') + 'version=' + encodeURIComponent(CFG.currentVersion);
+        }
+        fetch(url, {
             method: 'GET',
             headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
         }).then(function (res) {
@@ -181,7 +231,7 @@
             store.meta = json.data.meta || {};
             store.headers = json.data.headers || [];
             store.groups = json.data.groups || [];
-            find('#base-url').textContent = 'Base URL：' + (store.meta.base_url || CFG.prefix);
+            find('#base-url').textContent = 'Base URL：' + (CFG.prefix || store.meta.base_url);
             renderTips();
             renderNav();
             renderMain();
@@ -511,6 +561,7 @@
         }, 1500);
     }
 
+    initVersions();
     load();
 })();
 </script>
