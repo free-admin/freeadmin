@@ -27,6 +27,7 @@ use think\facade\Db;
  *   php think freeadmin:build --table=fa_category --controller=Category --title=分类 --tree=1 --tree-pid=pid
  * 生成：控制器、模型、验证器、view（index/add/edit）、public/static/js/{app}/{controller}.js
  * 可选：--api=1 追加 API 控制器与验证器
+ * 可选：--api-actions=save,update,remove 指定 API 写操作（默认全部；列表/详情固定生成）
  * 可选：--api-only=1 仅生成 API 代码（接口管理页使用；模型不存在时补生成，已存在不覆盖）
  * 可选：--joins=JSON 多表联查（主表别名 t，联查表 j1..j5，联查字段只读）
  * 树状数据：--tree=1 --tree-pid=上级字段（列表树形展示、表单上级下拉、删除前校验子级）
@@ -49,6 +50,9 @@ class Crud extends Command
     protected bool $withApi = false;
     /** API 版本（默认版本控制器在 app/api/controller 顶层，其余版本在 controller/{版本} 子目录） */
     protected string $apiVersion = '';
+
+    /** API 写操作动作（列表/详情固定生成；save=新增、update=修改、remove=删除） */
+    protected array $apiActions = ['save' => true, 'update' => true, 'remove' => true];
 
     /** 仅生成 API 控制器/验证器（模型不存在时补生成，已存在不覆盖） */
     protected bool $apiOnly = false;
@@ -100,6 +104,7 @@ class Crud extends Command
             ->addOption('api', null, Option::VALUE_OPTIONAL, '同时生成 API 接口代码 1/0', '0')
             ->addOption('api-only', null, Option::VALUE_OPTIONAL, '仅生成 API 控制器与验证器 1/0（模型不存在时补生成）', '0')
             ->addOption('api-version', null, Option::VALUE_OPTIONAL, 'API 版本（v1/v2...，默认取 freeadmin.api.prefix 的版本段）', '')
+            ->addOption('api-actions', null, Option::VALUE_OPTIONAL, 'API 写操作动作（save,update,remove 逗号分隔，默认全部；列表/详情固定生成）', 'save,update,remove')
             ->addOption('joins', null, Option::VALUE_OPTIONAL, '多表联查配置 JSON（主表别名 t，联查表 j1..j5）', '')
             ->addOption('soft', null, Option::VALUE_OPTIONAL, '启用软删除/回收站 1/0（默认按表结构判断）', '')
             ->addOption('page', null, Option::VALUE_OPTIONAL, '列表分页 1/0', '1')
@@ -143,7 +148,9 @@ class Crud extends Command
             $output->writeln('  多表联查：' . count($names) . ' 张（' . implode('，', $names) . '）');
         }
         if ($this->apiOnly) {
-            $output->writeln('  生成模式：仅 API（' . $this->apiVersion . '，已有模型不覆盖）');
+            $output->writeln('  生成模式：仅 API（' . $this->apiVersion . '，动作：' . implode(', ', $this->apiActionNames()) . '，已有模型不覆盖）');
+        } elseif ($this->withApi) {
+            $output->writeln('  API 动作：' . implode(', ', $this->apiActionNames()));
         }
 
         try {
@@ -223,6 +230,21 @@ class Crud extends Command
             $this->withApi = true;
         }
         $this->apiVersion = strtolower(trim((string) $input->getOption('api-version'))) ?: ApiRoutes::defaultVersion();
+        // API 写操作动作：列表/详情固定生成，增删改按逗号清单输出（空串表示仅生成查询接口）
+        $actionsRaw = $input->getOption('api-actions');
+        $actionsRaw = $actionsRaw === null ? 'save,update,remove' : strtolower(trim((string) $actionsRaw));
+        $actions    = $actionsRaw === '' ? [] : array_values(array_unique(array_map('trim', explode(',', $actionsRaw))));
+        foreach ($actions as $action) {
+            if (!in_array($action, ['save', 'update', 'remove'], true)) {
+                $output->writeln('<error>--api-actions 仅支持 save,update,remove（逗号分隔）：' . $action . '</error>');
+                return false;
+            }
+        }
+        $this->apiActions = [
+            'save'   => in_array('save', $actions, true),
+            'update' => in_array('update', $actions, true),
+            'remove' => in_array('remove', $actions, true),
+        ];
         $this->withPage   = $this->boolOpt($input, 'page');
         $this->withExport = $this->boolOpt($input, 'export');
         $this->withImport = $this->boolOpt($input, 'import');
@@ -3416,6 +3438,21 @@ JS;
     }
 
     /**
+     * 本次生成的 API 动作清单（列表/详情固定，增删改按勾选）
+     * @return array<string>
+     */
+    protected function apiActionNames(): array
+    {
+        $names = ['list', 'detail'];
+        foreach (['save', 'update', 'remove'] as $action) {
+            if ($this->apiActions[$action]) {
+                $names[] = $action;
+            }
+        }
+        return $names;
+    }
+
+    /**
      * 生成 API 控制器代码
      * @return string
      */
@@ -3429,7 +3466,7 @@ JS;
             $visible[] = $field['as'];
         }
 
-        return strtr($this->apiControllerTemplate(), [
+        $map = [
             '__TABLE__'         => $this->table,
             '__PK__'            => $this->pk,
             '__TIME__'          => date('Y-m-d H:i:s'),
@@ -3463,7 +3500,18 @@ JS;
             '__FORMAT_LINES__'  => $this->formatLines() === []
                 ? ''
                 : "        foreach (\$out as &\$row) {\n" . implode("\n", $this->formatLines()) . "\n        }\n        unset(\$row);",
-        ]);
+        ];
+
+        // 写操作动作按勾选输出（列表/详情固定生成）；方法块内同样含占位符，先单独渲染
+        $map['__SAVE_METHOD__']        = $this->apiActions['save'] ? strtr($this->apiSaveMethodTemplate(), $map) : '';
+        $map['__UPDATE_METHOD__']      = $this->apiActions['update'] ? strtr($this->apiUpdateMethodTemplate(), $map) : '';
+        $map['__REMOVE_METHOD__']      = $this->apiActions['remove'] ? strtr($this->apiRemoveMethodTemplate(), $map) : '';
+        $map['__ID_PARAM_METHOD__']    = $this->apiActions['remove'] ? strtr($this->apiIdParamMethodTemplate(), $map) : '';
+        $map['__FILTER_FORM_METHOD__'] = ($this->apiActions['save'] || $this->apiActions['update'])
+            ? strtr($this->apiFilterFormMethodTemplate(), $map)
+            : '';
+
+        return strtr($this->apiControllerTemplate(), $map);
     }
 
     /**
@@ -3562,6 +3610,62 @@ __SELECT_FIELD_CONST__
         return $this->apiSuccess($this->formatRows([$row->toArray()])[0]);
     }
 
+__SAVE_METHOD____UPDATE_METHOD____REMOVE_METHOD__    /**
+     * 构造查询（非联查交给模型 scopeSearch；联查时主表别名 t，条件统一限定别名）
+     * @param array $params
+     * @return BaseQuery
+     */
+    protected function buildQuery(array $params): BaseQuery
+    {
+__BUILD_QUERY_BODY__    }
+
+    /**
+     * 排序参数
+     * @return string
+     */
+    protected function sortParam(): string
+    {
+        $field = trim((string) $this->request->param('field', ''));
+        $dir   = strtolower((string) $this->request->param('order', '')) === 'asc' ? 'asc' : 'desc';
+        if ($field !== '' && in_array($field, self::SORT_FIELDS, true)) {
+            return __SORT_RETURN__;
+        }
+
+        return '__SORT_DEFAULT__';
+    }
+__RANGE_METHOD__
+__ID_PARAM_METHOD__    /**
+     * 输出整理：字段白名单 + 时间格式化 + 枚举转文本
+     * @param array $rows
+     * @return array
+     */
+    protected function formatRows(array $rows): array
+    {
+        $out = [];
+        foreach ($rows as $row) {
+            $item = [];
+            foreach (self::VISIBLE_FIELDS as $field) {
+                $item[$field] = $row[$field] ?? null;
+            }
+            $out[] = $item;
+        }
+__FORMAT_LINES__
+
+        return $out;
+    }
+
+__FILTER_FORM_METHOD__}
+
+PHP;
+    }
+
+    /**
+     * API 新增方法模板（--api-actions 含 save 时输出）
+     * @return string
+     */
+    protected function apiSaveMethodTemplate(): string
+    {
+        return <<<'PHP'
     /**
      * 新增
      * @return Response
@@ -3582,6 +3686,16 @@ __SELECT_FIELD_CONST__
         return $this->apiSuccess(['__PK__' => (int) $model->getData('__PK__')], '新增成功');
     }
 
+PHP;
+    }
+
+    /**
+     * API 修改方法模板（--api-actions 含 update 时输出）
+     * @return string
+     */
+    protected function apiUpdateMethodTemplate(): string
+    {
+        return <<<'PHP'
     /**
      * 修改
      * @return Response
@@ -3605,6 +3719,16 @@ __SELECT_FIELD_CONST__
         return $this->apiSuccess(['__PK__' => $id], '保存成功');
     }
 
+PHP;
+    }
+
+    /**
+     * API 删除方法模板（--api-actions 含 remove 时输出）
+     * @return string
+     */
+    protected function apiRemoveMethodTemplate(): string
+    {
+        return <<<'PHP'
     /**
      * 删除（支持单条与批量，软删除表进入回收站）
      * @return Response
@@ -3629,30 +3753,16 @@ __SELECT_FIELD_CONST__
         return $this->apiSuccess(['count' => $count], '已删除 ' . $count . ' 条数据');
     }
 
-    /**
-     * 构造查询（非联查交给模型 scopeSearch；联查时主表别名 t，条件统一限定别名）
-     * @param array $params
-     * @return BaseQuery
-     */
-    protected function buildQuery(array $params): BaseQuery
-    {
-__BUILD_QUERY_BODY__    }
+PHP;
+    }
 
     /**
-     * 排序参数
+     * API 主键参数辅助方法模板（仅生成删除方法时输出）
      * @return string
      */
-    protected function sortParam(): string
+    protected function apiIdParamMethodTemplate(): string
     {
-        $field = trim((string) $this->request->param('field', ''));
-        $dir   = strtolower((string) $this->request->param('order', '')) === 'asc' ? 'asc' : 'desc';
-        if ($field !== '' && in_array($field, self::SORT_FIELDS, true)) {
-            return __SORT_RETURN__;
-        }
-
-        return '__SORT_DEFAULT__';
-    }
-__RANGE_METHOD__
+        return <<<'PHP'
     /**
      * 主键参数（id 或 ids，最多 100 条）
      * @return array<int>
@@ -3680,26 +3790,16 @@ __RANGE_METHOD__
         return $ids;
     }
 
-    /**
-     * 输出整理：字段白名单 + 时间格式化 + 枚举转文本
-     * @param array $rows
-     * @return array
-     */
-    protected function formatRows(array $rows): array
-    {
-        $out = [];
-        foreach ($rows as $row) {
-            $item = [];
-            foreach (self::VISIBLE_FIELDS as $field) {
-                $item[$field] = $row[$field] ?? null;
-            }
-            $out[] = $item;
-        }
-__FORMAT_LINES__
-
-        return $out;
+PHP;
     }
 
+    /**
+     * API 写入数据整理方法模板（生成新增或修改时输出）
+     * @return string
+     */
+    protected function apiFilterFormMethodTemplate(): string
+    {
+        return <<<'PHP'
     /**
      * 写入数据整理：int 时间字段转时间戳
      * @param array $data
@@ -3724,8 +3824,6 @@ __FORMAT_LINES__
 
         return $data;
     }
-}
-
 PHP;
     }
 

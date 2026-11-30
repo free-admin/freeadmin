@@ -552,6 +552,13 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request', 'admin/gen-shared'], function
             + '<div class="fa-tip-inline">默认版本控制器写入 api/controller 顶层（访问 /api/v1/...），v2+ 写入 api/controller/{版本} 子目录（访问 /api/v2/...），权限节点按版本独立授权</div>'
             + '</div></div>';
 
+        html += '<div class="layui-form-item" id="fa-api-actions-item" style="display:none"><label class="layui-form-label">接口动作</label><div class="layui-input-block">'
+            + switchHtml('api_save', '新增', true)
+            + switchHtml('api_update', '修改', true)
+            + switchHtml('api_remove', '删除', true)
+            + '<span class="fa-tip-inline" style="margin-left:8px">列表与详情固定生成，增删改按勾选输出</span>'
+            + '</div></div>';
+
         html += '<div class="layui-form-item" id="fa-tree-pid-item" style="display:none"><label class="layui-form-label">上级字段</label><div class="layui-input-block">'
             + '<select name="tree_pid" id="fa-tree-pid"></select>'
             + '<div class="fa-tip-inline">树状数据（如分类/部门）：列表树形展示、表单上级下拉、删除前校验子级</div>'
@@ -624,9 +631,9 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request', 'admin/gen-shared'], function
                 FA.layui.form.on('checkbox(fa-tree-switch)', function (data) {
                     $(layero).find('#fa-tree-pid-item').toggle(data.elem.checked);
                 });
-                // API 开关：展开版本下拉
+                // API 开关：展开版本下拉与接口动作勾选
                 FA.layui.form.on('checkbox(fa-api-switch)', function (data) {
-                    $(layero).find('#fa-api-version-item').toggle(data.elem.checked);
+                    $(layero).find('#fa-api-version-item, #fa-api-actions-item').toggle(data.elem.checked);
                 });
                 // 控制器或目标应用变化时重新读取已保存的字段配置
                 $(layero).find('#fa-build-form input[name="controller"], #fa-build-form select[name="app"]').on('change', function () {
@@ -660,6 +667,20 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request', 'admin/gen-shared'], function
                 data.api = (data.api === '1' || data.api === 1) ? '1' : '0';
                 if (data.api === '0') {
                     data.api_version = '';
+                    data.api_actions = '';
+                } else {
+                    // 接口动作：新增/修改/删除勾选集（列表与详情固定生成）
+                    var actions = [];
+                    if (data.api_save === '1' || data.api_save === 1) {
+                        actions.push('save');
+                    }
+                    if (data.api_update === '1' || data.api_update === 1) {
+                        actions.push('update');
+                    }
+                    if (data.api_remove === '1' || data.api_remove === 1) {
+                        actions.push('remove');
+                    }
+                    data.api_actions = actions.join(',');
                 }
                 data.table = row.table;
                 data.fields = JSON.stringify(fields);

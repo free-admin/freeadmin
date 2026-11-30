@@ -202,6 +202,13 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request', 'admin/gen-shared'], function
             + '<div class="fa-tip-inline">默认版本写入 api/controller 顶层；v2+ 写入 api/controller/{版本}，按版本独立授权</div>'
             + '</div></div>';
 
+        html += '<div class="layui-form-item"><label class="layui-form-label">接口动作</label><div class="layui-input-block">'
+            + switchHtml('api_save', '新增', true)
+            + switchHtml('api_update', '修改', true)
+            + switchHtml('api_remove', '删除', true)
+            + '<span class="fa-tip-inline" style="margin-left:8px">列表与详情固定生成，增删改按勾选输出</span>'
+            + '</div></div>';
+
         html += '<div class="layui-form-item"><label class="layui-form-label">模块名称</label><div class="layui-input-block">'
             + '<input type="text" name="title" class="layui-input" value="' + FA.util.escape(defaultTitle) + '" placeholder="权限节点模块名，如 商品"></div></div>';
 
@@ -300,6 +307,18 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request', 'admin/gen-shared'], function
                 var data = FA.form.values('#fa-api-form');
                 data.force = (data.force === '1' || data.force === 1) ? '1' : '0';
                 data.api_version = String($('#fa-api-form select[name="api_version"]').val() || '');
+                // 接口动作：新增/修改/删除勾选集（列表与详情固定生成）
+                var actions = [];
+                if (data.api_save === '1' || data.api_save === 1) {
+                    actions.push('save');
+                }
+                if (data.api_update === '1' || data.api_update === 1) {
+                    actions.push('update');
+                }
+                if (data.api_remove === '1' || data.api_remove === 1) {
+                    actions.push('remove');
+                }
+                data.api_actions = actions.join(',');
                 data.table = row.table;
                 data.fields = JSON.stringify(fields);
                 data.joins = JSON.stringify(Gen.joins.collect());
@@ -345,7 +364,12 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request', 'admin/gen-shared'], function
      */
     function showResult(msg, data) {
         var lines = [];
+        var actionLabels = {save: '新增', update: '修改', remove: '删除'};
+        var actions = ['列表', '详情'].concat((data.api_actions || []).map(function (action) {
+            return actionLabels[action] || action;
+        }));
         lines.push('接口版本：' + FA.util.escape(data.api_version || '') + '（前缀 ' + FA.util.escape(data.prefix || '') + '）');
+        lines.push('接口动作：' + FA.util.escape(actions.join('、')));
         lines.push('接口地址：' + FA.util.escape(data.url || ''));
         lines.push('权限节点：' + FA.util.escape(data.sign || ''));
         lines.push('已存在的模型不会被覆盖；需要重新生成接口文件时勾选「覆盖已有接口文件」');

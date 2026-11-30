@@ -127,7 +127,7 @@ class ApiBuild extends BaseAdminController
             return $this->error('请求方式错误');
         }
 
-        $data  = $this->only(['app', 'table', 'controller', 'module', 'title', 'api_version', 'force', 'fields', 'joins']);
+        $data  = $this->only(['app', 'table', 'controller', 'module', 'title', 'api_version', 'api_actions', 'force', 'fields', 'joins']);
         $table = GenConfigService::normalizeTable((string) ($data['table'] ?? ''));
         if ($table === '') {
             return $this->error('请选择合法的数据表');
@@ -154,6 +154,15 @@ class ApiBuild extends BaseAdminController
             return $this->error('API 版本未登记：' . $apiVersion . '，请先在 config/freeadmin.php 的 api.versions 中配置');
         }
 
+        // 接口动作：列表/详情固定生成，增删改按勾选输出（空串表示仅生成查询接口）
+        $actionsRaw = strtolower(trim((string) ($data['api_actions'] ?? 'save,update,remove')));
+        $actions    = $actionsRaw === '' ? [] : array_values(array_unique(array_map('trim', explode(',', $actionsRaw))));
+        foreach ($actions as $action) {
+            if (!in_array($action, ['save', 'update', 'remove'], true)) {
+                return $this->error('接口动作不合法：' . $action . '（仅支持 save/update/remove）');
+            }
+        }
+
         // 字段配置与多表联查配置（与代码生成共用同一套校验/规范化逻辑）
         try {
             $fieldConfig = GenConfigService::normalizeFields((string) ($data['fields'] ?? ''));
@@ -167,6 +176,7 @@ class ApiBuild extends BaseAdminController
             '--app=' . $app,
             '--api-only=1',
             '--api-version=' . $apiVersion,
+            '--api-actions=' . implode(',', $actions),
             '--force=' . ((string) ($data['force'] ?? '0') === '1' ? '1' : '0'),
         ];
         foreach (['controller', 'module', 'title'] as $key) {
@@ -212,6 +222,7 @@ class ApiBuild extends BaseAdminController
             'table'       => $table,
             'controller'  => $ctrl,
             'api_version' => $apiVersion,
+            'api_actions' => $actions,
             'prefix'      => ApiRoutes::prefix($apiVersion),
             'url'         => ApiRoutes::prefix($apiVersion) . '/' . ApiRoutes::controller($ctrl) . '/list',
             'sign'        => ApiRoutes::sign(($apiVersion === ApiRoutes::defaultVersion() ? '' : $apiVersion . '/')
