@@ -103,10 +103,12 @@ class GenConfigService
      */
     public static function tableExists(string $table): bool
     {
+        $table = self::normalizeTable($table);
         if ($table === '') {
             return false;
         }
-        return Db::query('SHOW TABLES LIKE ?', [$table]) !== [];
+        // 表名已通过正则白名单校验；本项目 Db::query 不支持 ? 占位符绑定，直接拼接
+        return Db::query("SHOW TABLES LIKE '" . $table . "'") !== [];
     }
 
     /**
@@ -437,7 +439,7 @@ class GenConfigService
         $pk      = TableSchemaService::primaryKey($rows);
         $short   = self::shortName($table);
         $comment = '';
-        $status  = Db::query('SHOW TABLE STATUS LIKE ?', [$table]);
+        $status  = Db::query("SHOW TABLE STATUS LIKE '" . $table . "'");
         if ($status !== []) {
             $comment = (string) ($status[0]['Comment'] ?? '');
         }
