@@ -169,7 +169,7 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
         html += '<div class="layui-form-item" id="fa-app-auth-item"><label class="layui-form-label">权限体系</label><div class="layui-input-block">'
             + '<input type="radio" name="auth" value="inherit" title="继承总后台" lay-filter="fa-app-auth" checked>'
             + '<input type="radio" name="auth" value="independent" title="独立权限" lay-filter="fa-app-auth">'
-            + '<div class="fa-tip-inline" id="fa-app-auth-tip">继承：与总后台共用管理员、角色、部门表</div>'
+            + '<div class="fa-tip-inline" id="fa-app-auth-tip">继承：与总后台共用管理员、角色、部门、菜单等权限相关的表</div>'
             + '</div></div>';
 
         html += '<div class="layui-form-item" id="fa-app-subject-item"><label class="layui-form-label">绑定主体表</label><div class="layui-input-block">'
@@ -212,7 +212,7 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
                 FA.layui.form.on('radio(fa-app-auth)', function (data) {
                     $(layero).find('#fa-app-auth-tip').text(data.value === 'independent'
                         ? '独立：新建本应用专属管理员/部门/角色表，在应用内维护；菜单与权限节点由总后台统一管理'
-                        : '继承：与总后台共用管理员、角色、部门表');
+                        : '继承：与总后台共用管理员、角色、部门、菜单等权限相关的表');
                 });
                 // 主体绑定开关：展开主体表/主体名称/主键字段
                 FA.layui.form.on('switch(fa-app-subject)', function (data) {
