@@ -194,7 +194,18 @@
         var meta = store.meta;
         var html = [];
         html.push('<div class="doc-tips"><h2>调用说明</h2><dl>');
-        html.push('<dt>路由前缀</dt><dd>' + esc(meta.prefix) + '/{controller}/{action}</dd>');
+        var versions = meta.versions || [];
+        if (versions.length) {
+            html.push('<dt>版本前缀</dt><dd>' + versions.map(function (v) {
+                return esc(v.version) + '：' + esc(v.prefix) + (Number(v.default) === 1 ? '（默认）' : '');
+            }).join('；') + '</dd>');
+            html.push('<dt>路由规则</dt><dd>{版本前缀}/{controller}/{action}，如 '
+                + versions.map(function (v) {
+                    return esc(v.prefix) + '/{controller}/{action}';
+                }).join('、') + '</dd>');
+        } else {
+            html.push('<dt>路由前缀</dt><dd>' + esc(meta.prefix) + '/{controller}/{action}</dd>');
+        }
         html.push('<dt>加密模式</dt><dd>' + (meta.encrypt_enable ? '已开启（AES-256-CBC）' : '已关闭，仅白名单接口可用') + '</dd>');
         html.push('<dt>签名算法</dt><dd>' + esc(meta.crypto.sign_algo) + '，待签串：METHOD + LF + PATH + LF + TIMESTAMP + LF + NONCE + LF + MD5(BODY)</dd>');
         html.push('<dt>密文格式</dt><dd>' + esc(meta.crypto.body_format) + '</dd>');
@@ -264,6 +275,7 @@
         html.push('<span class="' + methodClass(item.method) + '">' + esc(item.method) + '</span>');
         html.push('<span class="name">' + esc(item.title) + '</span>');
         html.push('<span class="path">' + esc(item.path) + '</span>');
+        html.push('<span class="tag">' + esc(item.version || '') + '</span>');
         html.push('<span class="spacer"></span>');
         html.push('<span class="tag ' + (item.need_token ? 'yes' : 'no') + '">Token:' + (item.need_token ? '需要' : '免') + '</span>');
         html.push('<span class="tag ' + (item.need_encrypt ? 'yes' : 'no') + '">加密:' + (item.need_encrypt ? '需要' : '可明文') + '</span>');
@@ -422,7 +434,14 @@
         lines.push('# ' + meta_title() + ' 接口文档');
         lines.push('');
         lines.push('- Base URL：`' + (meta.base_url || '') + '`');
-        lines.push('- 路由规则：`' + (meta.prefix || '') + '/{controller}/{action}`');
+        if (meta.versions && meta.versions.length) {
+            lines.push('- 路由规则：`{版本前缀}/{controller}/{action}`');
+            lines.push('- 版本前缀：' + meta.versions.map(function (v) {
+                return (v.version || '') + '=`' + (v.prefix || '') + '`' + (Number(v.default) === 1 ? '（默认）' : '');
+            }).join('；'));
+        } else {
+            lines.push('- 路由规则：`' + (meta.prefix || '') + '/{controller}/{action}`');
+        }
         lines.push('- 加密算法：`' + meta.crypto.cipher + '`，报文格式 `' + meta.crypto.body_format + '`');
         lines.push('- 签名算法：`' + meta.crypto.sign_algo + '`，待签串 `' + meta.crypto.sign_string + '`');
         lines.push('- 防重放：' + meta.crypto.replay);

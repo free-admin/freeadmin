@@ -37,7 +37,8 @@ class ApiAuth
     public function handle($request, Closure $next): Response
     {
         $loc     = Node::locate($request);
-        $sign    = $loc['controller'] . '/' . $loc['action'];
+        // 多级目录控制器（如 v2/User.php）统一转成 v2/user，与白名单书写习惯一致
+        $sign    = str_replace('.', '/', $loc['controller']) . '/' . $loc['action'];
         $white   = array_map('strtolower', (array) Config::get('freeadmin.api.auth_whitelist', []));
 
         // 1) 免鉴权白名单

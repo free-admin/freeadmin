@@ -47,7 +47,8 @@ class ApiCrypt
 
         // 加密总开关关闭：仅允许白名单接口与调试 IP 走明文
         $loc     = Node::locate($request);
-        $sign    = $loc['controller'] . '/' . $loc['action'];
+        // 多级目录控制器（如 v2/User.php）统一转成 v2/user，与白名单书写习惯一致
+        $sign    = str_replace('.', '/', $loc['controller']) . '/' . $loc['action'];
         $isWhite = Node::inAllow($sign, array_map('strtolower', (array) ($config['crypt_whitelist'] ?? [])));
 
         if (!empty($config['enable_crypt'])) {

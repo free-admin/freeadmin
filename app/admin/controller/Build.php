@@ -8,6 +8,7 @@ declare(strict_types=1);
 
 namespace app\admin\controller;
 
+use app\api\support\ApiRoutes;
 use app\common\attribute\AuthNode;
 use app\common\base\BaseAdminController;
 use app\common\exception\ApiException;
@@ -85,6 +86,8 @@ class Build extends BaseAdminController
             'list'   => $list,
             'prefix' => $prefix,
             'apps'   => $this->appList(),
+            // API 版本清单（生成弹窗下拉，默认版本控制器写 api/controller 顶层）
+            'api_versions' => $this->apiVersions(),
         ]);
     }
 
@@ -99,7 +102,7 @@ class Build extends BaseAdminController
             return $this->error('请求方式错误');
         }
 
-        $data  = $this->only(['app', 'table', 'controller', 'module', 'title', 'api', 'soft', 'page', 'export', 'import', 'batch', 'inline', 'tab', 'tree', 'tree_pid', 'force', 'fields']);
+        $data  = $this->only(['app', 'table', 'controller', 'module', 'title', 'api', 'api_version', 'soft', 'page', 'export', 'import', 'batch', 'inline', 'tab', 'tree', 'tree_pid', 'force', 'fields']);
         $table = strtolower(trim((string) ($data['table'] ?? '')));
         if ($table === '' || preg_match('/^[a-z][a-z0-9_]*$/', $table) !== 1) {
             return $this->error('请选择合法的数据表');
@@ -125,6 +128,14 @@ class Build extends BaseAdminController
         }
 
         $params = ['--table=' . $table, '--app=' . $app];
+        // API 版本：仅开启 API 时校验并传递（默认取 freeadmin.api.prefix 的版本段）
+        if ((string) ($data['api'] ?? '0') === '1') {
+            $apiVersion = strtolower(trim((string) ($data['api_version'] ?? ''))) ?: ApiRoutes::defaultVersion();
+            if (!isset(ApiRoutes::versions()[$apiVersion])) {
+                return $this->error('API 版本未登记：' . $apiVersion . '，请先在 config/freeadmin.php 的 api.versions 中配置');
+            }
+            $params[] = '--api-version=' . $apiVersion;
+        }
         foreach (['controller', 'module', 'title'] as $key) {
             $value = trim((string) ($data[$key] ?? ''));
             if ($value !== '') {
@@ -476,6 +487,24 @@ class Build extends BaseAdminController
         }
 
         return $this->success($stat, $msg);
+    }
+
+    /**
+     * API 版本清单（供生成弹窗下拉选择）
+     * @return array<int,array{version:string,prefix:string,default:int}>
+     */
+    protected function apiVersions(): array
+    {
+        $default = ApiRoutes::defaultVersion();
+        $list    = [];
+        foreach (ApiRoutes::versions() as $version => $prefix) {
+            $list[] = [
+                'version' => $version,
+                'prefix'  => $prefix,
+                'default' => $version === $default ? 1 : 0,
+            ];
+        }
+        return $list;
     }
 
     /**

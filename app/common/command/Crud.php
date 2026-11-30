@@ -8,6 +8,8 @@ declare(strict_types=1);
 
 namespace app\common\command;
 
+use app\api\support\ApiRoutes;
+use app\common\library\Node;
 use app\common\service\AppProfile;
 use app\common\service\NodeService;
 use app\common\service\TableSchemaService;
@@ -42,6 +44,8 @@ class Crud extends Command
     protected string $title = '';
     protected string $pk = 'id';
     protected bool $withApi = false;
+    /** API 版本（默认版本控制器在 app/api/controller 顶层，其余版本在 controller/{版本} 子目录） */
+    protected string $apiVersion = '';
     protected bool $softDelete = false;
     protected bool $withPage = true;
     protected bool $withExport = true;
@@ -84,6 +88,7 @@ class Crud extends Command
             ->addOption('module', null, Option::VALUE_OPTIONAL, '模块分组（权限节点 module）', '')
             ->addOption('title', null, Option::VALUE_OPTIONAL, '模块中文名', '')
             ->addOption('api', null, Option::VALUE_OPTIONAL, '同时生成 API 接口代码 1/0', '0')
+            ->addOption('api-version', null, Option::VALUE_OPTIONAL, 'API 版本（v1/v2...，默认取 freeadmin.api.prefix 的版本段）', '')
             ->addOption('soft', null, Option::VALUE_OPTIONAL, '启用软删除/回收站 1/0（默认按表结构判断）', '')
             ->addOption('page', null, Option::VALUE_OPTIONAL, '列表分页 1/0', '1')
             ->addOption('export', null, Option::VALUE_OPTIONAL, '生成导出 1/0', '1')
@@ -148,11 +153,14 @@ class Crud extends Command
             $output->writeln('<error>  ! 控制器加载失败已跳过：' . $error . '</error>');
         }
         $output->writeln('<comment>下一步操作指引：</comment>');
-        $output->writeln('  1) 到「菜单管理」新增菜单，绑定节点 ' . $this->targetApp . '/' . $this->controllerLower . '/index');
-        $output->writeln('  2) 到「角色管理」为角色勾选 ' . $this->targetApp . '/' . $this->controllerLower . '/* 节点后分配给管理员');
+        $output->writeln('  1) 到「菜单管理」新增菜单，绑定节点 ' . Node::sign($this->targetApp, $this->controller, 'index'));
+        $output->writeln('  2) 到「角色管理」为角色勾选 ' . $this->targetApp . '/' . Node::controller($this->controller) . '/* 节点后分配给管理员');
         $output->writeln('  3) 访问 /' . $this->targetApp . '/' . $this->controllerLower . '/index 验证增删改查');
         if ($this->withApi) {
-            $output->writeln('  4) API 接口：/api/v1/' . $this->controllerLower . '/list（需 Token 与签名）');
+            $apiName = ($this->apiVersion === ApiRoutes::defaultVersion() ? '' : $this->apiVersion . '/')
+                . $this->controllerLower . '/list';
+            $output->writeln('  4) API 接口（' . $this->apiVersion . '）：' . ApiRoutes::prefix($this->apiVersion)
+                . '/' . $this->controllerLower . '/list（需 Token 与签名，权限节点 ' . ApiRoutes::sign($apiName) . '）');
         }
         return 0;
     }
@@ -175,6 +183,7 @@ class Crud extends Command
         $this->module   = trim((string) $input->getOption('module'));
         $this->title    = trim((string) $input->getOption('title'));
         $this->withApi    = $this->boolOpt($input, 'api');
+        $this->apiVersion = strtolower(trim((string) $input->getOption('api-version'))) ?: ApiRoutes::defaultVersion();
         $this->withPage   = $this->boolOpt($input, 'page');
         $this->withExport = $this->boolOpt($input, 'export');
         $this->withImport = $this->boolOpt($input, 'import');
@@ -201,6 +210,13 @@ class Crud extends Command
 
         if ($this->targetApp === 'common' || $this->targetApp === 'api') {
             $output->writeln('<error>--app 不能为 common 或 api，请指定 admin 或业务应用</error>');
+            return false;
+        }
+        if (preg_match('/^v\d+$/', $this->apiVersion) !== 1
+            || !isset(ApiRoutes::versions()[$this->apiVersion])) {
+            $output->writeln('<error>--api-version 未登记：' . $this->apiVersion
+                . '，请在 config/freeadmin.php 的 api.versions 中配置，当前可用：'
+                . implode(', ', array_keys(ApiRoutes::versions())) . '</error>');
             return false;
         }
         if (!is_dir(root_path('app') . $this->targetApp . DIRECTORY_SEPARATOR . 'controller')) {
@@ -797,9 +813,8 @@ class Crud extends Command
             $files[] = $viewDir . 'import.html';
         }
         if ($this->withApi) {
-            $apiDir  = root_path('app') . 'api' . DIRECTORY_SEPARATOR;
-            $files[] = $apiDir . 'controller' . DIRECTORY_SEPARATOR . $this->controller . '.php';
-            $files[] = $apiDir . 'validate' . DIRECTORY_SEPARATOR . $this->controller . 'Validate.php';
+            $files[] = $this->apiControllerDir() . $this->controller . '.php';
+            $files[] = $this->apiValidateDir() . $this->controller . 'Validate.php';
         }
         return $files;
     }
@@ -826,10 +841,53 @@ class Crud extends Command
             $this->writeFile($viewDir . 'import.html', $this->importViewCode());
         }
         if ($this->withApi) {
-            $apiDir = root_path('app') . 'api' . DIRECTORY_SEPARATOR;
-            $this->writeFile($apiDir . 'controller' . DIRECTORY_SEPARATOR . $this->controller . '.php', $this->apiControllerCode());
-            $this->writeFile($apiDir . 'validate' . DIRECTORY_SEPARATOR . $this->controller . 'Validate.php', $this->apiValidateCode());
+            $this->writeFile($this->apiControllerDir() . $this->controller . '.php', $this->apiControllerCode());
+            $this->writeFile($this->apiValidateDir() . $this->controller . 'Validate.php', $this->apiValidateCode());
         }
+    }
+
+    /**
+     * API 控制器输出目录：默认版本写顶层，其余版本写 controller/{版本}/
+     * @return string
+     */
+    protected function apiControllerDir(): string
+    {
+        $dir = root_path('app') . 'api' . DIRECTORY_SEPARATOR . 'controller' . DIRECTORY_SEPARATOR;
+        return $this->apiVersion === ApiRoutes::defaultVersion()
+            ? $dir
+            : $dir . $this->apiVersion . DIRECTORY_SEPARATOR;
+    }
+
+    /**
+     * API 验证器输出目录（与控制器版本目录保持一致，避免同名类冲突）
+     * @return string
+     */
+    protected function apiValidateDir(): string
+    {
+        $dir = root_path('app') . 'api' . DIRECTORY_SEPARATOR . 'validate' . DIRECTORY_SEPARATOR;
+        return $this->apiVersion === ApiRoutes::defaultVersion()
+            ? $dir
+            : $dir . $this->apiVersion . DIRECTORY_SEPARATOR;
+    }
+
+    /**
+     * API 控制器命名空间
+     * @return string
+     */
+    protected function apiControllerNamespace(): string
+    {
+        return 'app\\api\\controller'
+            . ($this->apiVersion === ApiRoutes::defaultVersion() ? '' : '\\' . $this->apiVersion);
+    }
+
+    /**
+     * API 验证器命名空间
+     * @return string
+     */
+    protected function apiValidateNamespace(): string
+    {
+        return 'app\\api\\validate'
+            . ($this->apiVersion === ApiRoutes::defaultVersion() ? '' : '\\' . $this->apiVersion);
     }
 
     /**
@@ -1634,12 +1692,8 @@ PHP;
         $hidden = [];
         foreach ($this->fields as $field) {
             $name = $field['name'];
-            $cast = match (true) {
-                in_array($field['db_type'], ['int', 'bigint', 'mediumint', 'smallint', 'year'], true) => 'integer',
-                in_array($field['db_type'], ['decimal', 'float', 'double'], true) => 'float',
-                $field['db_type'] === 'json' => 'json',
-                default => '',
-            };
+            // 直接复用字段分析结果：tinyint/布尔也映射为 integer，避免开关字段以字符串返回
+            $cast = in_array($field['cast'], ['integer', 'float', 'json'], true) ? $field['cast'] : '';
             if ($cast !== '' && !$field['is_system']) {
                 $type[] = "'" . $name . "' => '" . $cast . "'";
             }
@@ -1680,6 +1734,28 @@ PHP;
         }
         $properties .= "    /** 数据表名（不含前缀） */\n    protected \$name = '" . $this->tableShort . "';\n\n";
         $properties .= "    /** 主键 */\n    protected \$pk = '" . $this->pk . "';\n\n";
+        // 自动时间戳按表内真实字段类型生成：int 时间戳表用 int，datetime 表用 datetime；
+        // 表内没有 create_time/update_time 时关闭自动写入，避免写入不存在的字段
+        $hasCreate = isset($this->fields['create_time']);
+        $hasUpdate = isset($this->fields['update_time']);
+        if ($hasCreate || $hasUpdate) {
+            $intTime = true;
+            foreach (['create_time', 'update_time'] as $timeField) {
+                if (isset($this->fields[$timeField])
+                    && !in_array($this->fields[$timeField]['db_type'], ['int', 'bigint', 'mediumint', 'smallint'], true)) {
+                    $intTime = false;
+                }
+            }
+            $properties .= "    /** 自动写入时间戳（与字段类型一致） */\n    protected \$autoWriteTimestamp = '" . ($intTime ? 'int' : 'datetime') . "';\n\n";
+            if (!$hasCreate) {
+                $properties .= "    /** 表内无 create_time 字段 */\n    protected \$createTime = false;\n\n";
+            }
+            if (!$hasUpdate) {
+                $properties .= "    /** 表内无 update_time 字段 */\n    protected \$updateTime = false;\n\n";
+            }
+        } else {
+            $properties .= "    /** 表内无时间戳字段 */\n    protected \$autoWriteTimestamp = false;\n\n";
+        }
         if ($type !== []) {
             $properties .= "    /** 字段类型映射（数据库字段 =>  PHP 类型） */\n    protected \$type = [\n        " . implode(",\n        ", $type) . ",\n    ];\n\n";
         }
@@ -1824,7 +1900,7 @@ PHP;
      * 组装验证器（后台与 API 共用）
      * @param string $namespace
      * @param string $class
-     * @param bool   $unique 是否启用唯一性校验（API 关闭，避免暴露表名）
+     * @param bool   $unique 是否启用唯一性校验（提示语为字段注释，不向前端暴露表名）
      * @return string
      */
     protected function buildValidate(string $namespace, string $class, bool $unique = true): string
@@ -1870,7 +1946,7 @@ PHP;
             $lines = [];
             foreach ($uniqueFields as $name) {
                 $lines[] = "            ->append('" . $name . "', 'unique:" . $this->tableShort . "')";
-                $messages[] = "        '" . $name . ".unique' => '" . $this->escape($this->fields[$name]['comment']) . "已存在，请更换";
+                $messages[] = "        '" . $name . ".unique' => '" . $this->escape($this->fields[$name]['comment']) . "已存在，请更换',";
             }
             $appendAdd  = "\n" . implode("\n", $lines);
             $appendEdit = "\n" . implode("\n", $lines);
@@ -2338,7 +2414,8 @@ HTML;
      */
     protected function rowExpr(string $name): string
     {
-        return '{$row.' . $name . '|default=\'\'' . '}';
+        // 统一 HTML 转义，避免字段内容含引号/标签时破坏表单或造成 XSS
+        return '{$row.' . $name . '|htmlentities}';
     }
 
     /**
@@ -2887,6 +2964,10 @@ JS;
             '__PK__'            => $this->pk,
             '__TIME__'          => date('Y-m-d H:i:s'),
             '__ROUTE__'         => $this->controllerLower,
+            '__API_NS__'        => $this->apiControllerNamespace(),
+            '__API_VALIDATE_NS__' => $this->apiValidateNamespace(),
+            '__API_PREFIX__'    => ApiRoutes::prefix($this->apiVersion),
+            '__API_VERSION__'   => $this->apiVersion,
             '__MODEL_NS__'      => 'app\\' . $this->targetApp . '\\model\\' . $this->modelClass(),
             '__MODEL__'         => $this->modelClass() . 'Model',
             '__VALIDATE__'      => $this->controller . 'Validate',
@@ -2903,7 +2984,7 @@ JS;
             '__PARAM_SAVE__'    => $this->jsEscape($this->apiSaveParam()),
             '__FORMAT_LINES__'  => $this->formatLines() === []
                 ? ''
-                : "        foreach (\$out as &\$item) {\n" . implode("\n", $this->formatLines()) . "\n        }\n        unset(\$item);",
+                : "        foreach (\$out as &\$row) {\n" . implode("\n", $this->formatLines()) . "\n        }\n        unset(\$row);",
         ]);
     }
 
@@ -2916,19 +2997,19 @@ JS;
         return <<<'PHP'
 <?php
 // +----------------------------------------------------------------------
-// | FreeAdmin CRUD 生成的 API 接口（php think freeadmin:build --api=1）
+// | FreeAdmin CRUD 生成的 API 接口（php think freeadmin:build --api=1 --api-version=__API_VERSION__）
 // | 数据表：__TABLE__    主键：__PK__    生成时间：__TIME__
-// | 访问路径：/api/v1/__ROUTE__/{action}（Token 鉴权 + 签名由中间件处理）
+// | 访问路径：__API_PREFIX__/__ROUTE__/{action}（Token 鉴权 + 签名由中间件处理）
 // +----------------------------------------------------------------------
 
 declare(strict_types=1);
 
-namespace app\api\controller;
+namespace __API_NS__;
 
 use app\common\attribute\ApiDoc;
 use app\common\attribute\AuthNode;
 use app\common\base\BaseApiController;
-use app\api\validate\__VALIDATE__;
+use __API_VALIDATE_NS__\__VALIDATE__;
 use __MODEL_NS__ as __MODEL__;
 use think\App;
 use think\db\BaseQuery;
@@ -2976,6 +3057,7 @@ class __CONTROLLER__ extends BaseApiController
     #[AuthNode(title: 'API-__TITLE__列表', module: '__MODULE__', app: 'api')]
     public function list(): Response
     {
+        $this->needNode();
         [$page, $limit] = $this->pageParam();
         $params = $this->only(self::FILTER_FIELDS);
         $count  = $this->buildQuery($params)->count();
@@ -2992,6 +3074,7 @@ class __CONTROLLER__ extends BaseApiController
     #[AuthNode(title: 'API-__TITLE__详情', module: '__MODULE__', app: 'api')]
     public function detail(): Response
     {
+        $this->needNode();
         $id  = (int) $this->request->param('__PK__', 0);
         $row = __MODEL__::find($id);
         if ($row === null) {
@@ -3009,6 +3092,7 @@ class __CONTROLLER__ extends BaseApiController
     #[AuthNode(title: 'API-新增__TITLE__', module: '__MODULE__', app: 'api')]
     public function save(): Response
     {
+        $this->needNode();
         $data = $this->filterForm($this->only(self::FORM_FIELDS));
         $this->validate(__VALIDATE__::class, $data, 'add');
 
@@ -3028,6 +3112,7 @@ class __CONTROLLER__ extends BaseApiController
     #[AuthNode(title: 'API-修改__TITLE__', module: '__MODULE__', app: 'api')]
     public function update(): Response
     {
+        $this->needNode();
         $id  = (int) $this->request->param('__PK__', 0);
         $row = __MODEL__::find($id);
         if ($row === null) {
@@ -3050,6 +3135,7 @@ class __CONTROLLER__ extends BaseApiController
     #[AuthNode(title: 'API-删除__TITLE__', module: '__MODULE__', app: 'api')]
     public function remove(): Response
     {
+        $this->needNode();
         $ids = $this->idParam();
         if ($ids === []) {
             return $this->apiError('请选择要删除的数据');
@@ -3144,6 +3230,12 @@ __FORMAT_LINES__
      */
     protected function filterForm(array $data): array
     {
+        // 多选字段兼容数组提交（客户端传 ["a","b"] 时按逗号分隔入库）
+        foreach ($data as $key => $value) {
+            if (is_array($value)) {
+                $data[$key] = implode(',', array_map('strval', $value));
+            }
+        }
         foreach (self::INT_TIME_FIELDS as $field) {
             if (!array_key_exists($field, $data)) {
                 continue;
@@ -3168,7 +3260,7 @@ PHP;
     {
         $items = ['page:int:否:页码', 'limit:int:否:每页数量', 'keyword:string:否:关键字'];
         foreach ($this->filterFields() as $field) {
-            $type  = in_array($field['db_type'], ['int', 'bigint', 'mediumint', 'smallint', 'decimal', 'float', 'double'], true)
+            $type  = in_array($field['db_type'], ['int', 'bigint', 'mediumint', 'smallint', 'tinyint', 'decimal', 'float', 'double'], true)
                 ? 'int'
                 : 'string';
             $title = $field['comment'];
@@ -3204,11 +3296,11 @@ PHP;
     }
 
     /**
-     * 生成 API 验证器（关闭 unique 规则，避免向前端暴露表名）
+     * 生成 API 验证器（唯一性校验与后台一致，击中唯一键时返回友好提示而非数据库异常）
      * @return string
      */
     protected function apiValidateCode(): string
     {
-        return $this->buildValidate('app\\api\\validate', $this->controller . 'Validate', false);
+        return $this->buildValidate($this->apiValidateNamespace(), $this->controller . 'Validate', true);
     }
 }

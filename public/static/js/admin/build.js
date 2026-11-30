@@ -19,6 +19,7 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
     var apps = [];
     var appRows = [];
     var allRows = [];
+    var apiVersions = [];
     var appRendered = false;
     var isSuper = Number(FA.config.isSuper) === 1;
 
@@ -788,6 +789,7 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
         FA.request.get(base + '/tables', {}, function (data) {
             allRows = data.list || [];
             apps = data.apps || [];
+            apiVersions = data.api_versions || [];
             renderTable();
             if (done) {
                 done();
@@ -807,6 +809,21 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
         return '<input type="checkbox" name="' + name + '" value="1" lay-skin="primary" title="' + title + '"'
             + (filter ? ' lay-filter="' + filter + '"' : '')
             + (checked ? ' checked' : '') + '>';
+    }
+
+    /**
+     * API 版本下拉选项（默认版本标注并选中）
+     * @returns {string}
+     */
+    function apiVersionOptions() {
+        var list = apiVersions.length ? apiVersions : [{version: 'v1', prefix: '/api/v1', default: 1}];
+        var html = '';
+        list.forEach(function (item) {
+            html += '<option value="' + FA.util.escape(item.version) + '"' + (Number(item.default) === 1 ? ' selected' : '') + '>'
+                + FA.util.escape(item.version) + '（' + FA.util.escape(item.prefix) + '）'
+                + (Number(item.default) === 1 ? ' - 默认' : '') + '</option>';
+        });
+        return html;
     }
 
     /**
@@ -847,11 +864,16 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
             + switchHtml('export', 'Excel 导出', true)
             + switchHtml('batch', '批量操作', true)
             + switchHtml('import', 'Excel 导入', false)
-            + switchHtml('api', 'API 接口', false)
+            + switchHtml('api', 'API 接口', false, 'fa-api-switch')
             + switchHtml('inline', '行内编辑', false)
             + switchHtml('tab', '表单 Tab 分组', false)
             + switchHtml('tree', '树状数据', false, 'fa-tree-switch')
             + switchHtml('force', '覆盖已有文件', false)
+            + '</div></div>';
+
+        html += '<div class="layui-form-item" id="fa-api-version-item" style="display:none"><label class="layui-form-label">API 版本</label><div class="layui-input-block">'
+            + '<select name="api_version" id="fa-api-version">' + apiVersionOptions() + '</select>'
+            + '<div class="fa-tip-inline">默认版本控制器写入 api/controller 顶层（访问 /api/v1/...），v2+ 写入 api/controller/{版本} 子目录（访问 /api/v2/...），权限节点按版本独立授权</div>'
             + '</div></div>';
 
         html += '<div class="layui-form-item" id="fa-tree-pid-item" style="display:none"><label class="layui-form-label">上级字段</label><div class="layui-input-block">'
@@ -909,6 +931,10 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
                 FA.layui.form.on('checkbox(fa-tree-switch)', function (data) {
                     $(layero).find('#fa-tree-pid-item').toggle(data.elem.checked);
                 });
+                // API 开关：展开版本下拉
+                FA.layui.form.on('checkbox(fa-api-switch)', function (data) {
+                    $(layero).find('#fa-api-version-item').toggle(data.elem.checked);
+                });
                 // 控制器或目标应用变化时重新读取已保存的字段配置
                 $(layero).find('#fa-build-form input[name="controller"], #fa-build-form select[name="app"]').on('change', function () {
                     var controller = String($('#fa-build-form input[name="controller"]').val() || '').trim();
@@ -932,6 +958,10 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
                 if (data.tree === '1' && !data.tree_pid) {
                     FA.modal.msg('请选择树状数据的上级 ID 字段', {icon: 2});
                     return;
+                }
+                data.api = (data.api === '1' || data.api === 1) ? '1' : '0';
+                if (data.api === '0') {
+                    data.api_version = '';
                 }
                 data.table = row.table;
                 data.fields = JSON.stringify(fields);

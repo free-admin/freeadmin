@@ -30,7 +30,7 @@ FreeAdmin 的接口能力是「后台的一部分，但完全独立运行」：
 | --- | --- |
 | 独立应用 | `app/api/` 与 `app/admin/` 平级，互不影响；后台升级不会破坏接口 |
 | 独立鉴权 | 不读后台 Session，使用 `Authorization: Bearer {token}`，天然适合 App / 小程序 / 服务端调用 |
-| 统一入口 | 所有接口都是 `/api/v1/{controller}/{action}`，没有散落的路由文件 |
+| 统一入口 | 所有接口都是 `/api/{版本}/{controller}/{action}`（默认 `/api/v1/...`，多版本见第六章 6.4），没有散落的路由文件 |
 | 自动注册 | 控制器方法加 `#[ApiDoc]` 即自动注册路由、自动出现在在线文档 |
 | 与后台同一套模型/验证器 | 后台和接口复用 `app/common/model`、`app/common/service`，不做重复建设 |
 | 安全内建 | 客户端凭证、Token、AES 报文加密、HMAC 签名防重放、限流、日志全部内置 |
@@ -44,10 +44,12 @@ app/api/                          # 接口应用
 ├── controller/                   # 接口控制器（Auth、User、Doc + CRUD 生成）
 │   ├── Auth.php                  # 令牌接口（登录/刷新/注销/自检）
 │   ├── User.php                  # 管理员接口（信息/列表）
-│   └── Doc.php                   # 在线接口文档
+│   ├── Doc.php                   # 在线接口文档
+│   └── v2/                       # 非默认版本控制器（v2+，按需创建）
 ├── validate/                     # 接口验证器（与后台验证器分开维护）
+│   └── v2/                       # 非默认版本验证器
 ├── route/app.php                 # 唯一路由文件：遍历 ApiRoutes 自动注册
-├── support/ApiRoutes.php         # 接口注册表：内置清单 + 注解自动发现
+├── support/ApiRoutes.php         # 接口注册表：内置清单 + 注解自动发现（含多版本）
 └── view/doc.html                 # 在线接口文档页面
 
 app/common/
@@ -749,17 +751,18 @@ page:int:否:页码，默认1|limit:int:否:每页条数|keyword:string:否:关�
 
 1. `app/api/route/app.php` 遍历 `ApiRoutes::all()` 注册路由；
 2. `ApiRoutes::all()` = 内置接口 + `discovered()`；
-3. `discovered()` 反射扫描 `app/api/controller/*.php`：
+3. `discovered()` 按版本扫描控制器目录（默认版本为 `app/api/controller/`，`v2` 为 `app/api/controller/v2/`，以此类推）：
    - 必须是 `BaseApiController` 子类、非抽象类；
    - 只认**本类声明**的 public 方法，且方法上有 `#[ApiDoc]`；
-   - 路由名 = `小写类名/小写方法名`，如 `Notice::list` → `notice/list`；
-4. 扫描结果缓存 86400 秒（键 `fa_api_routes_discovered`），改完控制器执行：
+   - 路由名：默认版本 `notice/list`，v2 为 `v2/notice/list`；
+   - 控制器段统一转蛇形小写：`Notice` → `notice`、`AuditDemo` → `audit_demo`；权限节点 sign 再统一去下划线：`api/auditdemo/list`、`api/v2/auditdemo/list`；
+4. 扫描结果缓存 86400 秒（键 `fa_api_routes_discovered_v2`），改完控制器执行：
 
 ```bash
 php think clear
 ```
 
-> 不需要改 `route/app.php`，也不需要手工登记接口清单。
+> 不需要改 `route/app.php`，也不需要手工登记接口清单。新增版本只需在 `config/freeadmin.php` 的 `api.versions` 登记版本与路由前缀。
 
 ### 5.5 `BaseApiController` 常用方法
 
@@ -797,20 +800,28 @@ php think clear
 ### 6.1 一条命令生成
 
 ```bash
+# 生成后台 CRUD + 默认版本（v1）接口
 php think freeadmin:build --table=fa_notice --controller=Notice --title=公告 --api=1
+
+# 指定版本：v2 已登记时，接口落到 app/api/controller/v2 与 app/api/validate/v2
+php think freeadmin:build --table=fa_notice --controller=Notice --title=公告 --api=1 --api-version=v2
 ```
 
 生成/追加文件：
 
 | 文件 | 说明 |
 | --- | --- |
-| `app/api/controller/Notice.php` | 接口控制器（list/detail/save/update/remove） |
-| `app/api/validate/NoticeValidate.php` | 接口验证器 |
+| `app/api/controller/Notice.php` | 默认版本接口控制器（list/detail/save/update/remove） |
+| `app/api/validate/NoticeValidate.php` | 默认版本接口验证器 |
+| `app/api/controller/v2/Notice.php` | v2 接口控制器（`--api-version=v2` 时生成） |
+| `app/api/validate/v2/NoticeValidate.php` | v2 接口验证器 |
 | `app/admin/...` | 后台控制器、模型、视图等（与 `--api` 无关，照常生成） |
 
-生成时会自动执行节点扫描（含 `api` 应用），无需再手动 `freeadmin:node`。
+生成时会自动执行节点扫描（含 `api` 应用），无需再手动 `freeadmin:node`。后台「代码生成」页面开启「API 接口」后会显示版本下拉，可选版本来自 `config/freeadmin.php` 的 `api.versions`。
 
 ### 6.2 生成接口一览
+
+下表为默认版本（v1）；指定 `--api-version=v2` 时把 `/api/v1` 换成 `/api/v2`，方法签名与参数完全一致。
 
 | 方法 | 路径 | 动作 | 说明 |
 | --- | --- | --- | --- |
@@ -825,15 +836,74 @@ php think freeadmin:build --table=fa_notice --controller=Notice --title=公告 -
 - `FILTER_FIELDS` / `FORM_FIELDS` / `SORT_FIELDS` / `VISIBLE_FIELDS` 四组白名单，防越权字段；
 - 列表查询统一走模型的 `scopeSearch()`，与后台筛选逻辑一致；
 - 删除复用模型软删除，自动进入回收站（可恢复）；
-- 每个方法都带 `#[ApiDoc]` + `#[AuthNode(app: 'api')]`，自动进文档与权限树。
+- 每个方法都带 `#[ApiDoc]` + `#[AuthNode(app: 'api')]`，自动进文档与权限树；
+- 每个方法开头 `$this->needNode()`，令牌绑定管理员时真正参与 RBAC（纯客户端令牌放行）；
+- 接口验证器与后台一致启用 `unique` 规则，重复提交返回「XX已存在，请更换」而非数据库异常。
 
 ### 6.3 生成后还要做什么
 
-1. 后台 → 角色 → 勾选「接口服务」下新生成的节点；
-2. 打开在线文档确认接口出现；
+1. 后台 → 角色 → 勾选「接口服务」下新生成的节点（v1 节点为 `api/notice/*`，v2 为 `api/v2/notice/*`）；
+2. 打开在线文档确认接口出现（顶部可切换版本）；
 3. 用第七章的客户端类联调即可。
 
 > 生成器产出的接口默认「需 Token + 需签名」，不满足条件的请求会被中间件直接拦下，无需额外写安全代码。
+
+### 6.4 多版本接口（v2 / v3 …）
+
+#### 6.4.1 版本约定
+
+| 概念 | 规则 |
+| --- | --- |
+| 版本登记 | `config/freeadmin.php` → `api.versions`（版本 => 路由前缀） |
+| 默认版本 | `api.prefix` 的最后一段（默认 `v1`）；控制器固定位于 `app/api/controller/` 顶层，内置接口（登录/文档等）只挂在该版本 |
+| 非默认版本 | 控制器位于 `app/api/controller/{version}/`，验证器位于 `app/api/validate/{version}/`，命名空间带版本段 |
+| 路由 name | v1：`notice/list`；v2：`v2/notice/list` |
+| 访问地址 | v1：`/api/v1/notice/list`；v2：`/api/v2/notice/list`（前缀取自 `api.versions`） |
+| 权限节点 sign | v1：`api/notice/list`；v2：`api/v2/notice/list`（控制器段去下划线，与扫描口径一致） |
+
+```php
+// config/freeadmin.php
+'api' => [
+    'prefix'   => '/api/v1',
+    'versions' => [
+        'v1' => '/api/v1',
+        'v2' => '/api/v2',
+    ],
+],
+```
+
+#### 6.4.2 新增版本与生成
+
+1. 在 `api.versions` 登记，如 `'v3' => '/api/v3'`；
+2. 后台「代码生成」开启「API 接口」后选择版本，或 CLI 传 `--api-version=v3`；
+3. 生成器自动创建 `controller/v3`、`validate/v3` 目录，写入带版本命名空间的代码；
+4. 重新打开在线文档即可看到 v3 分组（路由缓存已随生成自动清除）。
+
+> 不需要新建路由文件，也不需要动 `route/app.php`；版本目录由 `ApiRoutes` 自动扫描。
+
+#### 6.4.3 访问不同版本
+
+同一条数据、同一套 Token 与客户端凭证，只需换地址：
+
+```bash
+# v1
+curl.exe "http://127.0.0.1:8000/api/v1/notice/list" -H "Authorization: Bearer {token}"
+
+# v2
+curl.exe "http://127.0.0.1:8000/api/v2/notice/list" -H "Authorization: Bearer {token}"
+```
+
+签名注意事项（与单版本完全一致，只是路径变了）：
+
+- 待签串中的 PATH 是**实际请求路径**（含 `/api/v2`），不含 query，如 `/api/v2/notice/list`；
+- GET 的 BODY_MD5 为空字符串；POST 对原始 JSON 报文做 md5；
+- 时间戳、nonce 规则不变；v1 与 v2 互不影响。
+
+#### 6.4.4 文档、调试与白名单
+
+- 在线文档顶部有版本标签，条目卡片带 `version`；`GET /api/v1/doc/data?version=v2` 可按版本过滤，`meta.versions` 返回全部已登记版本；
+- 在线调试直接选择 v2 的条目即可（内部按 `v2/notice/list` 转发到 `app\api\controller\v2\Notice`）；
+- 如某个 v2 接口需要免签/免登录，白名单写法为 `v2/notice/list`（多级目录控制器统一用斜杠分隔）。
 
 ---
 
@@ -1147,13 +1217,23 @@ curl.exe "http://127.0.0.1:8000/api/v1/doc/data"
 
 ```json
 {
-  "meta": { "version": "1.0.0", "prefix": "/api/v1" },
+  "meta": {
+    "version": "1.0.0",
+    "prefix": "/api/v1",
+    "default_version": "v1",
+    "versions": [
+      { "version": "v1", "prefix": "/api/v1", "default": true },
+      { "version": "v2", "prefix": "/api/v2", "default": false }
+    ]
+  },
   "headers": [ { "name": "X-Client-Id", "desc": "客户端标识" } ],
   "groups": [
-    { "name": "鉴权", "items": [ { "title": "获取访问令牌", "method": "POST", "path": "/api/v1/auth/login" } ] }
+    { "name": "鉴权", "items": [ { "title": "获取访问令牌", "method": "POST", "path": "/api/v1/auth/login", "version": "v1" } ] }
   ]
 }
 ```
+
+`GET /api/v1/doc/data?version=v2` 只返回 v2 条目（分组为空时自动隐藏）；条目上的 `version` 字段可用于自建文档站分组。
 
 可用于自建文档站、生成 SDK 或做接口监控。
 
@@ -1168,7 +1248,8 @@ curl.exe "http://127.0.0.1:8000/api/v1/doc/data"
 安全设计：
 
 - 文档与调试输出**永远不返回** `aes_key` / `sign_secret` / `client_secret` 原文；
-- 生产环境关闭调试后，该接口直接返回 403。
+- 生产环境关闭调试后，该接口直接返回 403；
+- 调试 v2 条目时请求参数传 `api=v2/notice/list`，文档页已自动携带。
 
 ---
 
@@ -1197,6 +1278,8 @@ curl.exe "http://127.0.0.1:8000/api/v1/doc/data"
 | 现象 | 原因 | 解决 |
 | --- | --- | --- |
 | `code=404`「接口不存在」 | 控制器未加 `#[ApiDoc]`、类名/方法名大小写不符，或路由缓存未更新 | 确认继承 `BaseApiController`，执行 `php think clear` |
+| v2 地址 404 / 文档无 v2 条目 | `api.versions` 未登记 v2、控制器未放在 `controller/v2`，或缓存未刷新 | 登记 `api.versions`，重新生成或移动文件后 `php think clear` |
+| v2 签名失败 | 签名路径只写了 `/api/v1/...`，或把 query 算进待签串 | PATH 用实际请求路径（含 `/api/v2`），不含 query |
 | `401`「缺少访问令牌」 | 未带 `Authorization: Bearer` 且非白名单 | 登录获取 Token 后携带 |
 | `401`「访问令牌无效或已过期」 | 令牌过期 / 已注销 / 管理员被禁用 | 用 refresh_token 刷新或重新登录 |
 | `403`「客户端标识未注册」 | `X-Client-Id` 不在 `api.clients` 或 `api_clients` 中 | 后台接口设置中新增客户端 |

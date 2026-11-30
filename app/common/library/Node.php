@@ -28,12 +28,25 @@ class Node
      */
     public static function sign(string $app, string $controller, string $action): string
     {
-        // 控制器统一转小写并把驼峰转为下划线，保证扫描结果与请求结果一致
-        $controller = str_replace('.', '/', strtolower(trim($controller)));
+        // 控制器统一转小写、多级目录用 / 分隔，并去掉下划线：
+        // 同一控制器的 URL 段（audit_demo）与类名（AuditDemo）在权限口径上统一为 auditdemo，
+        // 保证节点扫描结果与请求 pathinfo 推导结果一致
+        $controller = self::controller($controller);
         $action     = self::normalize($action);
         $app        = strtolower(trim($app));
 
         return $app . '/' . $controller . '/' . $action;
+    }
+
+    /**
+     * 控制器段归一化：去等级目录转斜杠、去下划线、转小写
+     * audit_demo / AuditDemo / v2.AuditDemo → auditdemo / v2/auditdemo
+     * @param string $controller
+     * @return string
+     */
+    public static function controller(string $controller): string
+    {
+        return strtolower(str_replace(['_', '.'], ['', '/'], trim($controller)));
     }
 
     /**
