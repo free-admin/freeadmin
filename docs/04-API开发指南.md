@@ -805,6 +805,9 @@ php think freeadmin:build --table=fa_notice --controller=Notice --title=公告 -
 
 # 指定版本：v2 已登记时，接口落到 app/api/controller/v2 与 app/api/validate/v2
 php think freeadmin:build --table=fa_notice --controller=Notice --title=公告 --api=1 --api-version=v2
+
+# 只生成接口（后台「接口服务 → 接口管理」的等价命令）：不产出后台控制器/视图/JS
+php think freeadmin:build --table=fa_notice --controller=Notice --api-only=1 --api-version=v2
 ```
 
 生成/追加文件：
@@ -818,6 +821,8 @@ php think freeadmin:build --table=fa_notice --controller=Notice --title=公告 -
 | `app/admin/...` | 后台控制器、模型、视图等（与 `--api` 无关，照常生成） |
 
 生成时会自动执行节点扫描（含 `api` 应用），无需再手动 `freeadmin:node`。后台「代码生成」页面开启「API 接口」后会显示版本下拉，可选版本来自 `config/freeadmin.php` 的 `api.versions`。
+
+后台「接口服务 → 接口管理」是接口生成专用入口，与「代码生成」共用同一份字段与多表联查配置（`runtime/build/{应用}/{控制器}.json`），但只产出指定版本的 API 控制器与验证器：模型已存在时只复用不覆盖，缺少时按需补生成。
 
 ### 6.2 生成接口一览
 
@@ -845,6 +850,8 @@ php think freeadmin:build --table=fa_notice --controller=Notice --title=公告 -
 1. 后台 → 角色 → 勾选「接口服务」下新生成的节点（v1 节点为 `api/notice/*`，v2 为 `api/v2/notice/*`）；
 2. 打开在线文档确认接口出现（顶部可切换版本）；
 3. 用第七章的客户端类联调即可。
+
+> 通过「接口管理」生成的接口同样会自动注册节点并出现在在线文档中，无需额外操作。
 
 > 生成器产出的接口默认「需 Token + 需签名」，不满足条件的请求会被中间件直接拦下，无需额外写安全代码。
 
@@ -875,7 +882,7 @@ php think freeadmin:build --table=fa_notice --controller=Notice --title=公告 -
 #### 6.4.2 新增版本与生成
 
 1. 在 `api.versions` 登记，如 `'v3' => '/api/v3'`；
-2. 后台「代码生成」开启「API 接口」后选择版本，或 CLI 传 `--api-version=v3`；
+2. 后台「接口服务 → 接口管理」或「代码生成」开启「API 接口」后选择版本，或 CLI 传 `--api-version=v3`；
 3. 生成器自动创建 `controller/v3`、`validate/v3` 目录，写入带版本命名空间的代码；
 4. 重新打开在线文档即可看到 v3 分组（路由缓存已随生成自动清除）。
 
@@ -904,6 +911,24 @@ curl.exe "http://127.0.0.1:8000/api/v2/notice/list" -H "Authorization: Bearer {t
 - 在线文档顶部有版本标签，条目卡片带 `version`；`GET /api/v1/doc/data?version=v2` 可按版本过滤，`meta.versions` 返回全部已登记版本；
 - 在线调试直接选择 v2 的条目即可（内部按 `v2/notice/list` 转发到 `app\api\controller\v2\Notice`）；
 - 如某个 v2 接口需要免签/免登录，白名单写法为 `v2/notice/list`（多级目录控制器统一用斜杠分隔）。
+
+### 6.5 多表联查接口
+
+接口生成前可勾选「启用多表联查」（代码生成与接口管理两个入口都支持，最多 5 张联查表），生成的接口自动带上联查输出与搜索：
+
+- 主表别名 `t`，联查表别名 `j1`~`j5`，输出字段命名为 `{别名}_{字段}`（如 `j1_title`），只读输出；
+- 联查字段自动进入 `VISIBLE_FIELDS`、`SORT_FIELDS` 与列表/详情返回，关键字搜索包含联查文本字段；
+- `LEFT JOIN` 允许主表记录无关联数据；`INNER JOIN` 仅返回存在关联的数据；联查表本身是软删除表时自动追加 `delete_time IS NULL`；
+- 生成代码显式 `removeOption('soft_delete')` 后按主表别名过滤 `t.delete_time`，避免联查后误删主表条件；
+- 新增/修改接口仍只写主表字段，联查字段不会进入 `FORM_FIELDS` 与验证器。
+
+```bash
+# 联查分类表：输出分类名称与排序，名称支持 like 搜索
+php think freeadmin:build --table=fa_goods --controller=Goods --api-only=1 --api-version=v2 \
+  --joins='{"tables":[{"table":"fa_cate","type":"left","main_field":"cate_id","join_field":"id","fields":[{"name":"title","search":"like"},{"name":"sort"}]}]}'
+```
+
+> 联查配置与字段配置保存在同一个 `runtime/build/{应用}/{控制器}.json`，两个生成入口自动回填；后台页面操作无需手写 JSON。
 
 ---
 

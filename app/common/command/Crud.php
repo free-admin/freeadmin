@@ -11,6 +11,7 @@ namespace app\common\command;
 use app\api\support\ApiRoutes;
 use app\common\library\Node;
 use app\common\service\AppProfile;
+use app\common\service\JoinConfigService;
 use app\common\service\NodeService;
 use app\common\service\TableSchemaService;
 use think\console\Command;
@@ -26,6 +27,8 @@ use think\facade\Db;
  *   php think freeadmin:build --table=fa_category --controller=Category --title=分类 --tree=1 --tree-pid=pid
  * 生成：控制器、模型、验证器、view（index/add/edit）、public/static/js/{app}/{controller}.js
  * 可选：--api=1 追加 API 控制器与验证器
+ * 可选：--api-only=1 仅生成 API 代码（接口管理页使用；模型不存在时补生成，已存在不覆盖）
+ * 可选：--joins=JSON 多表联查（主表别名 t，联查表 j1..j5，联查字段只读）
  * 树状数据：--tree=1 --tree-pid=上级字段（列表树形展示、表单上级下拉、删除前校验子级）
  * 生成完成后自动扫描权限节点
  */
@@ -46,6 +49,13 @@ class Crud extends Command
     protected bool $withApi = false;
     /** API 版本（默认版本控制器在 app/api/controller 顶层，其余版本在 controller/{版本} 子目录） */
     protected string $apiVersion = '';
+
+    /** 仅生成 API 控制器/验证器（模型不存在时补生成，已存在不覆盖） */
+    protected bool $apiOnly = false;
+
+    /** 多表联查配置（JoinConfigService::normalize 结果） */
+    protected array $joinConfig = ['enabled' => false, 'tables' => []];
+
     protected bool $softDelete = false;
     protected bool $withPage = true;
     protected bool $withExport = true;
@@ -88,7 +98,9 @@ class Crud extends Command
             ->addOption('module', null, Option::VALUE_OPTIONAL, '模块分组（权限节点 module）', '')
             ->addOption('title', null, Option::VALUE_OPTIONAL, '模块中文名', '')
             ->addOption('api', null, Option::VALUE_OPTIONAL, '同时生成 API 接口代码 1/0', '0')
+            ->addOption('api-only', null, Option::VALUE_OPTIONAL, '仅生成 API 控制器与验证器 1/0（模型不存在时补生成）', '0')
             ->addOption('api-version', null, Option::VALUE_OPTIONAL, 'API 版本（v1/v2...，默认取 freeadmin.api.prefix 的版本段）', '')
+            ->addOption('joins', null, Option::VALUE_OPTIONAL, '多表联查配置 JSON（主表别名 t，联查表 j1..j5）', '')
             ->addOption('soft', null, Option::VALUE_OPTIONAL, '启用软删除/回收站 1/0（默认按表结构判断）', '')
             ->addOption('page', null, Option::VALUE_OPTIONAL, '列表分页 1/0', '1')
             ->addOption('export', null, Option::VALUE_OPTIONAL, '生成导出 1/0', '1')
@@ -123,6 +135,16 @@ class Crud extends Command
         $output->writeln('<info>FreeAdmin CRUD 生成器</info>');
         $output->writeln('  应用：' . $this->targetApp . '    数据表：' . $this->table . '    控制器：' . $this->controller);
         $output->writeln('  字段：' . count($this->fields) . ' 个，其中表单字段 ' . count($this->formFields()) . ' 个');
+        if ($this->hasJoins()) {
+            $names = [];
+            foreach ($this->joinTables() as $table) {
+                $names[] = $table['alias'] . '=' . $table['table'];
+            }
+            $output->writeln('  多表联查：' . count($names) . ' 张（' . implode('，', $names) . '）');
+        }
+        if ($this->apiOnly) {
+            $output->writeln('  生成模式：仅 API（' . $this->apiVersion . '，已有模型不覆盖）');
+        }
 
         try {
             $this->assertWritable($output);
@@ -133,14 +155,18 @@ class Crud extends Command
             return 1;
         }
 
-        // 自动节点扫描（生成 API 代码时一并扫描 api 应用节点）
-        $scan = NodeService::scan($this->targetApp);
-        if ($this->withApi) {
-            $apiScan = NodeService::scan('api');
-            foreach (['add', 'update', 'enable', 'none', 'disable', 'skip'] as $key) {
-                $scan[$key] = (int) ($scan[$key] ?? 0) + (int) ($apiScan[$key] ?? 0);
+        // 自动节点扫描（仅 API 时只扫描 api；常规生成时一并扫描 api 节点）
+        if ($this->apiOnly) {
+            $scan = NodeService::scan('api');
+        } else {
+            $scan = NodeService::scan($this->targetApp);
+            if ($this->withApi) {
+                $apiScan = NodeService::scan('api');
+                foreach (['add', 'update', 'enable', 'none', 'disable', 'skip'] as $key) {
+                    $scan[$key] = (int) ($scan[$key] ?? 0) + (int) ($apiScan[$key] ?? 0);
+                }
+                $scan['errors'] = array_merge($scan['errors'], $apiScan['errors']);
             }
-            $scan['errors'] = array_merge($scan['errors'], $apiScan['errors']);
         }
         NodeService::clearCache();
 
@@ -153,6 +179,14 @@ class Crud extends Command
             $output->writeln('<error>  ! 控制器加载失败已跳过：' . $error . '</error>');
         }
         $output->writeln('<comment>下一步操作指引：</comment>');
+        if ($this->apiOnly) {
+            $apiName = ($this->apiVersion === ApiRoutes::defaultVersion() ? '' : $this->apiVersion . '/')
+                . $this->controllerLower . '/list';
+            $output->writeln('  1) 接口地址：' . ApiRoutes::prefix($this->apiVersion) . '/' . $this->controllerLower . '/list（需 Token 与签名）');
+            $output->writeln('  2) 权限节点：' . ApiRoutes::sign($apiName) . '（到「角色管理」勾选后即可访问）');
+            $output->writeln('  3) 接口说明：打开「接口管理 / 接口文档」查看入参与返回定义');
+            return 0;
+        }
         $output->writeln('  1) 到「菜单管理」新增菜单，绑定节点 ' . Node::sign($this->targetApp, $this->controller, 'index'));
         $output->writeln('  2) 到「角色管理」为角色勾选 ' . $this->targetApp . '/' . Node::controller($this->controller) . '/* 节点后分配给管理员');
         $output->writeln('  3) 访问 /' . $this->targetApp . '/' . $this->controllerLower . '/index 验证增删改查');
@@ -183,6 +217,11 @@ class Crud extends Command
         $this->module   = trim((string) $input->getOption('module'));
         $this->title    = trim((string) $input->getOption('title'));
         $this->withApi    = $this->boolOpt($input, 'api');
+        $this->apiOnly    = $this->boolOpt($input, 'api-only');
+        // 仅生成 API 时必然包含 API 控制器与验证器
+        if ($this->apiOnly) {
+            $this->withApi = true;
+        }
         $this->apiVersion = strtolower(trim((string) $input->getOption('api-version'))) ?: ApiRoutes::defaultVersion();
         $this->withPage   = $this->boolOpt($input, 'page');
         $this->withExport = $this->boolOpt($input, 'export');
@@ -238,6 +277,14 @@ class Crud extends Command
             return false;
         }
         $this->tableShort = substr($this->table, strlen($prefix));
+
+        // 多表联查配置（表名已补前缀，主表字段在此处校验）
+        try {
+            $this->joinConfig = JoinConfigService::normalize((string) $input->getOption('joins'), $this->table);
+        } catch (\InvalidArgumentException $e) {
+            $output->writeln('<error>' . $e->getMessage() . '</error>');
+            return false;
+        }
 
         if ($controller === '') {
             $controller = $this->studly($this->tableShort);
@@ -691,6 +738,14 @@ class Crud extends Command
             }
             $names[] = $field['name'];
         }
+        foreach ($this->joinFilterFields() as $field) {
+            if ($field['search'] === 'range') {
+                $names[] = $field['as'] . '_start';
+                $names[] = $field['as'] . '_end';
+                continue;
+            }
+            $names[] = $field['as'];
+        }
         return array_values(array_unique($names));
     }
 
@@ -739,6 +794,9 @@ class Crud extends Command
                 $list[] = $field['name'];
             }
         }
+        foreach ($this->joinFields() as $field) {
+            $list[] = $field['as'];
+        }
         return array_values(array_unique($list));
     }
 
@@ -753,6 +811,276 @@ class Crud extends Command
         }
 
         return isset($this->fields['sort']) ? 'sort asc, ' . $this->pk . ' desc' : $this->pk . ' desc';
+    }
+
+    // ------------------------------------------------------------------
+    // 多表联查（主表别名 t，联查表 j1..j5，联查字段只读）
+    // ------------------------------------------------------------------
+
+    /**
+     * 是否启用多表联查
+     * @return bool
+     */
+    protected function hasJoins(): bool
+    {
+        return JoinConfigService::enabled($this->joinConfig);
+    }
+
+    /**
+     * 联查表配置
+     * @return array<int,array>
+     */
+    protected function joinTables(): array
+    {
+        return $this->hasJoins() ? $this->joinConfig['tables'] : [];
+    }
+
+    /**
+     * 联查字段（附加所属表别名）
+     * @return array<int,array>
+     */
+    protected function joinFields(): array
+    {
+        $list = [];
+        foreach ($this->joinTables() as $table) {
+            foreach ($table['fields'] as $field) {
+                $field['alias'] = $table['alias'];
+                $list[] = $field;
+            }
+        }
+
+        return $list;
+    }
+
+    /**
+     * 联查字段中需要独立搜索表单项的字段（精确匹配 / 时间区间）
+     * @return array<int,array>
+     */
+    protected function joinFilterFields(): array
+    {
+        return array_values(array_filter(
+            $this->joinFields(),
+            static fn(array $field): bool => in_array($field['search'], ['equal', 'range'], true)
+        ));
+    }
+
+    /**
+     * 关键字模糊匹配列（联查场景带表别名）
+     * @return array<string>
+     */
+    protected function keywordColumns(): array
+    {
+        $columns = [];
+        foreach ($this->searchFields() as $name) {
+            $columns[] = 't.' . $name;
+        }
+        foreach ($this->joinFields() as $field) {
+            if ($field['search'] === 'like') {
+                $columns[] = $field['alias'] . '.' . $field['name'];
+            }
+        }
+
+        return $columns;
+    }
+
+    /**
+     * 联查输出字段（主表全部 + 联查字段统一输出为 {别名}_{字段}）
+     * @return string
+     */
+    protected function selectFieldList(): string
+    {
+        $fields = ['t.*'];
+        foreach ($this->joinFields() as $field) {
+            $fields[] = $field['alias'] . '.' . $field['name'] . ' AS ' . $field['as'];
+        }
+
+        return implode(', ', $fields);
+    }
+
+    /**
+     * 联查场景默认排序（主表字段限定别名）
+     * @return string
+     */
+    protected function defaultOrderQualified(): string
+    {
+        if ($this->tree) {
+            return isset($this->fields['sort']) ? 't.sort desc, t.' . $this->pk . ' asc' : 't.' . $this->pk . ' asc';
+        }
+
+        return isset($this->fields['sort']) ? 't.sort asc, t.' . $this->pk . ' desc' : 't.' . $this->pk . ' desc';
+    }
+
+    /**
+     * 当前生成模式的默认排序
+     * @return string
+     */
+    protected function orderDefault(): string
+    {
+        return $this->hasJoins() ? $this->defaultOrderQualified() : $this->defaultOrder();
+    }
+
+    /**
+     * 排序字段映射（前端字段 => 实际查询列，联查场景生成 SORT_MAP 常量）
+     * @return string
+     */
+    protected function sortMapCode(): string
+    {
+        $pairs = [];
+        foreach ($this->sortFields() as $name) {
+            if (isset($this->fields[$name])) {
+                $pairs[] = "'" . $name . "' => 't." . $name . "'";
+                continue;
+            }
+            foreach ($this->joinFields() as $field) {
+                if ($field['as'] === $name) {
+                    $pairs[] = "'" . $name . "' => '" . $field['alias'] . '.' . $field['name'] . "'";
+                    break;
+                }
+            }
+        }
+
+        return implode(', ', $pairs);
+    }
+
+    /**
+     * 联查专用常量（SELECT_FIELDS / SORT_MAP），非联查返回空
+     * @return string
+     */
+    protected function joinConstCode(): string
+    {
+        if (!$this->hasJoins()) {
+            return '';
+        }
+
+        return "\n    /** 多表联查输出字段（联查字段以 {别名}_{字段} 命名，只读） */\n    protected const SELECT_FIELDS = '"
+            . $this->escape($this->selectFieldList()) . "';\n"
+            . "\n    /** 排序字段映射（前端字段 => 实际查询列） */\n    protected const SORT_MAP = [" . $this->sortMapCode() . "];\n";
+    }
+
+    /**
+     * sortParam 返回值表达式（联查时经 SORT_MAP 转换为限定列）
+     * @return string
+     */
+    protected function sortParamReturn(): string
+    {
+        return $this->hasJoins()
+            ? "(self::SORT_MAP[\$field] ?? \$field) . ' ' . \$dir"
+            : "\$field . ' ' . \$dir";
+    }
+
+    /**
+     * 是否需要控制器级时间区间方法（联查时不走模型 scopeSearch）
+     * @return bool
+     */
+    protected function needsRangeMethod(): bool
+    {
+        foreach (array_merge($this->filterFields(), $this->joinFilterFields()) as $field) {
+            if ($field['search'] === 'range') {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * 构造列表查询方法体
+     * 非联查：条件统一交给模型 scopeSearch；联查：主表别名 t，条件全部限定别名
+     * @param bool $withSubject 是否追加主体隔离（API 控制器不生成主体方法）
+     * @return string
+     */
+    protected function buildQueryBody(bool $withSubject = true): string
+    {
+        $subject = $this->subjectInject();
+        if (!$this->hasJoins()) {
+            if (!$withSubject) {
+                return "        return \$this->model->scopeSearch(\$this->model->db(), \$params);\n";
+            }
+            return "        \$query = \$this->model->scopeSearch(\$this->model->db(), \$params);\n" . $subject['scope'];
+        }
+
+        $lines   = [];
+        $lines[] = "        \$query = \$this->model->db()->alias('t');";
+        if ($this->softDelete) {
+            $lines[] = "        // 模型默认软删除条件带真实表名，联查后需移除并按别名显式追加";
+            $lines[] = "        \$query->removeOption('soft_delete');";
+        }
+        foreach ($this->joinTables() as $table) {
+            $on = $table['alias'] . '.' . $table['join_field'] . ' = t.' . $table['main_field'];
+            if ($table['soft_delete']) {
+                $on .= ' AND ' . $table['alias'] . '.delete_time IS NULL';
+            }
+            $join = $table['table'] . ' ' . $table['alias'];
+            $lines[] = $table['type'] === 'inner'
+                ? "        \$query->join('" . $join . "', '" . $on . "', 'INNER');"
+                : "        \$query->leftJoin('" . $join . "', '" . $on . "');";
+        }
+        if ($this->softDelete) {
+            $lines[] = "        \$query->whereNull('t.delete_time');";
+        }
+        foreach ($this->joinConditionLines($withSubject ? $subject['scope_join'] : '') as $line) {
+            $lines[] = $line;
+        }
+
+        return implode("\n", $lines) . "\n        return \$query;\n";
+    }
+
+    /**
+     * 联查查询条件语句（关键字 / 精确 / 时间区间 / 主体隔离）
+     * @param string $subjectScope 主体隔离片段
+     * @return array<string>
+     */
+    protected function joinConditionLines(string $subjectScope = ''): array
+    {
+        $lines = [];
+
+        $keywords = $this->keywordColumns();
+        if ($keywords !== []) {
+            $lines[] = "        \$keyword = trim((string) (\$params['keyword'] ?? ''));";
+            $lines[] = "        if (\$keyword !== '') {";
+            $lines[] = "            \$like = '%' . str_replace(['%', '_'], ['\\%', '\\_'], \$keyword) . '%';";
+            $lines[] = "            \$query->where(function (\$q) use (\$like) {";
+            foreach ($keywords as $index => $column) {
+                $lines[] = "                \$q->" . ($index === 0 ? 'where' : 'whereOr') . "('" . $column . "', 'like', \$like);";
+            }
+            $lines[] = "            });";
+            $lines[] = "        }";
+        }
+
+        foreach ($this->filterFields() as $field) {
+            $name = $field['name'];
+            if ($field['search'] === 'equal') {
+                $lines[] = "        \$value = trim((string) (\$params['" . $name . "'] ?? ''));";
+                $lines[] = "        if (\$value !== '') {";
+                $lines[] = "            \$query->where('t." . $name . "', '=', \$value);";
+                $lines[] = "        }";
+            } elseif ($field['search'] === 'range') {
+                $lines[] = "        \$this->applyRange(\$query, 't." . $name . "', " . ($field['is_int_time'] ? 'true' : 'false') . ',';
+                $lines[] = "            trim((string) (\$params['" . $name . "_start'] ?? '')),";
+                $lines[] = "            trim((string) (\$params['" . $name . "_end'] ?? '')));";
+            }
+        }
+        foreach ($this->joinFilterFields() as $field) {
+            $param  = $field['as'];
+            $column = $field['alias'] . '.' . $field['name'];
+            if ($field['search'] === 'equal') {
+                $lines[] = "        \$value = trim((string) (\$params['" . $param . "'] ?? ''));";
+                $lines[] = "        if (\$value !== '') {";
+                $lines[] = "            \$query->where('" . $column . "', '=', \$value);";
+                $lines[] = "        }";
+            } else {
+                $lines[] = "        \$this->applyRange(\$query, '" . $column . "', " . ($field['is_int_time'] ? 'true' : 'false') . ',';
+                $lines[] = "            trim((string) (\$params['" . $param . "_start'] ?? '')),";
+                $lines[] = "            trim((string) (\$params['" . $param . "_end'] ?? '')));";
+            }
+        }
+        foreach (explode("\n", rtrim($subjectScope, "\n")) as $line) {
+            if (trim($line) !== '') {
+                $lines[] = $line;
+            }
+        }
+
+        return $lines;
     }
 
     /**
@@ -800,6 +1128,17 @@ class Crud extends Command
         $viewDir = $appDir . 'view' . DIRECTORY_SEPARATOR . $this->controllerLower . DIRECTORY_SEPARATOR;
         $jsDir   = $this->jsDir();
 
+        if ($this->apiOnly) {
+            // 接口管理：仅输出 API 控制器与验证器；模型不存在时补生成（已有模型绝不覆盖）
+            $files = [];
+            if (!is_file($this->modelFile())) {
+                $files[] = $this->modelFile();
+            }
+            $files[] = $this->apiControllerDir() . $this->controller . '.php';
+            $files[] = $this->apiValidateDir() . $this->controller . 'Validate.php';
+            return $files;
+        }
+
         $files = [
             $appDir . 'controller' . DIRECTORY_SEPARATOR . $this->controller . '.php',
             $appDir . 'model' . DIRECTORY_SEPARATOR . $this->modelClass() . '.php',
@@ -829,6 +1168,16 @@ class Crud extends Command
         $viewDir = $appDir . 'view' . DIRECTORY_SEPARATOR . $this->controllerLower . DIRECTORY_SEPARATOR;
         $jsDir   = $this->jsDir();
 
+        if ($this->apiOnly) {
+            // 已有模型不覆盖，仅补缺失模型，避免接口升级回写业务模型
+            if (!is_file($this->modelFile())) {
+                $this->writeFile($this->modelFile(), $this->modelCode());
+            }
+            $this->writeFile($this->apiControllerDir() . $this->controller . '.php', $this->apiControllerCode());
+            $this->writeFile($this->apiValidateDir() . $this->controller . 'Validate.php', $this->apiValidateCode());
+            return;
+        }
+
         $this->writeFile($appDir . 'controller' . DIRECTORY_SEPARATOR . $this->controller . '.php', $this->controllerCode());
         $this->writeFile($appDir . 'model' . DIRECTORY_SEPARATOR . $this->modelClass() . '.php', $this->modelCode());
         $this->writeFile($appDir . 'validate' . DIRECTORY_SEPARATOR . $this->validateClass() . '.php', $this->validateCode());
@@ -844,6 +1193,15 @@ class Crud extends Command
             $this->writeFile($this->apiControllerDir() . $this->controller . '.php', $this->apiControllerCode());
             $this->writeFile($this->apiValidateDir() . $this->controller . 'Validate.php', $this->apiValidateCode());
         }
+    }
+
+    /**
+     * 模型文件路径
+     * @return string
+     */
+    protected function modelFile(): string
+    {
+        return root_path('app') . $this->targetApp . DIRECTORY_SEPARATOR . 'model' . DIRECTORY_SEPARATOR . $this->modelClass() . '.php';
     }
 
     /**
@@ -969,6 +1327,14 @@ class Crud extends Command
             }
         }
         $exportCols = array_merge($exportCols, $systemCols);
+        // 联查字段导出列（只读输出）
+        if ($this->hasJoins()) {
+            $joinCols = [];
+            foreach ($this->joinFields() as $field) {
+                $joinCols[] = "'" . $field['as'] . "' => '" . $this->escape($field['title']) . "'";
+            }
+            $exportCols = array_merge(array_slice($exportCols, 0, count($exportCols) - count($systemCols)), $joinCols, $systemCols);
+        }
         if ($exportCols === []) {
             $exportCols = ["'" . $this->pk . "' => 'ID'"];
         }
@@ -993,7 +1359,11 @@ class Crud extends Command
             '__FILTER_FIELDS__'  => $this->quoteList($this->filterParamNames()),
             '__INT_TIME_FIELDS__' => $this->quoteList($intTime),
             '__EXPORT_COLUMNS__' => implode(', ', $exportCols),
-            '__SORT_DEFAULT__'   => $this->defaultOrder(),
+            '__SELECT_FIELD_CONST__' => $this->joinConstCode(),
+            '__SORT_RETURN__'    => $this->sortParamReturn(),
+            '__BUILD_QUERY_BODY__' => $this->buildQueryBody(),
+            '__RANGE_METHOD__'   => $this->hasJoins() && $this->needsRangeMethod() ? $this->rangeMethodCode() : '',
+            '__SORT_DEFAULT__'   => $this->orderDefault(),
             '__INDEX_QUERY__'    => $this->indexQueryCode(),
             '__TREE_USE__'       => $this->tree ? "use app\\common\\library\\Tree;\n" : '',
             '__TREE_CONST__'     => $this->tree
@@ -1027,16 +1397,17 @@ class Crud extends Command
      */
     protected function indexQueryCode(): string
     {
+        $field = $this->hasJoins() ? '->field(self::SELECT_FIELDS)' : '';
         if ($this->tree) {
             return "        \$params = \$this->only(self::FILTER_FIELDS);\n"
-                . "        \$list   = \$this->buildQuery(\$params)->order(\$this->sortParam())->select()->toArray();\n\n"
+                . "        \$list   = \$this->buildQuery(\$params)" . $field . "->order(\$this->sortParam())->select()->toArray();\n\n"
                 . "        return \$this->table(\$list, count(\$list));";
         }
 
         return "        [\$page, \$limit] = \$this->pageParam();\n"
             . "        \$params = \$this->only(self::FILTER_FIELDS);\n"
             . "        \$count  = \$this->buildQuery(\$params)->count();\n"
-            . "        \$list   = \$this->buildQuery(\$params)->order(\$this->sortParam())->page(\$page, \$limit)->select()->toArray();\n\n"
+            . "        \$list   = \$this->buildQuery(\$params)" . $field . "->order(\$this->sortParam())->page(\$page, \$limit)->select()->toArray();\n\n"
             . "        return \$this->table(\$list, \$count);";
     }
 
@@ -1148,6 +1519,7 @@ PHP;
                 'fill_import'  => '',
                 'guard_inline' => '',
                 'scope_status' => '',
+                'scope_join'   => '',
                 'methods'      => '',
             ];
         }
@@ -1231,6 +1603,7 @@ PHP;
             'fill_import'  => "                \$data = \$this->fillSubject(\$data);\n",
             'guard_inline' => "        \$this->assertSubjectRow(\$row);\n",
             'scope_status' => "        \$this->applySubjectScope(\$query);\n",
+            'scope_join'   => "        if (!\$this->subjectFree()) {\n            \$query->where('t.subject_id', \$this->subjectId());\n        }\n",
             'methods'      => str_replace('__APP__', $this->targetApp, $methods) . "\n",
         ];
     }
@@ -1299,7 +1672,7 @@ class __CONTROLLER__ extends BaseAdminController
 
     /** 导出列定义 [字段 => 标题] */
     protected const EXPORT_COLUMNS = [__EXPORT_COLUMNS__];
-
+__SELECT_FIELD_CONST__
     /** 允许导入的字段（含主键，主键存在则更新） */
     protected const IMPORT_FIELDS = [__IMPORT_FIELDS__];
 __TREE_CONST____SUBJECT_CONST__
@@ -1393,14 +1766,13 @@ __SUBJECT_GUARD_DEL__            TrashService::delete('__TABLE__', $row, $row['_
     }
 __STATUS_METHOD____EXPORT_METHOD____IMPORT_METHOD____INLINE_METHOD__
     /**
-     * 构造列表查询（条件统一交给模型 scopeSearch，禁止拼接 SQL）
+     * 构造列表查询（非联查交给模型 scopeSearch；联查时主表别名 t，条件统一限定别名）
      * @param array $params
      * @return BaseQuery
      */
     protected function buildQuery(array $params): BaseQuery
     {
-        $query = $this->model->scopeSearch($this->model->db(), $params);
-__SUBJECT_SCOPE__    }
+__BUILD_QUERY_BODY__    }
 
     /**
      * 排序参数（字段白名单，非法值使用默认排序）
@@ -1411,7 +1783,7 @@ __SUBJECT_SCOPE__    }
         $field = trim((string) $this->request->param('field', ''));
         $dir   = strtolower((string) $this->request->param('order', '')) === 'asc' ? 'asc' : 'desc';
         if ($field !== '' && in_array($field, self::SORT_FIELDS, true)) {
-            return $field . ' ' . $dir;
+            return __SORT_RETURN__;
         }
 
         return '__SORT_DEFAULT__';
@@ -1443,7 +1815,7 @@ __SUBJECT_SCOPE__    }
 
         return $data;
     }
-__SUBJECT_METHODS____TREE_METHODS__}
+__SUBJECT_METHODS____RANGE_METHOD____TREE_METHODS__}
 
 PHP;
     }
@@ -1504,7 +1876,7 @@ PHP;
     public function export(): Response
     {
         $params = $this->only(self::FILTER_FIELDS);
-        $rows   = $this->buildQuery($params)->limit(Excel::MAX_EXPORT)->order('__SORT_DEFAULT__')->select()->toArray();
+        $rows   = $this->buildQuery($params)__FIELD__->limit(Excel::MAX_EXPORT)->order('__SORT_DEFAULT__')->select()->toArray();
 __FORMAT_BLOCK__
         return Excel::export($rows, self::EXPORT_COLUMNS, '__TITLE__数据');
     }
@@ -1513,7 +1885,8 @@ PHP;
         return strtr($tpl, [
             '__TITLE__'       => $this->title,
             '__MODULE__'      => $this->module,
-            '__SORT_DEFAULT__' => $this->defaultOrder(),
+            '__FIELD__'       => $this->hasJoins() ? '->field(self::SELECT_FIELDS)' : '',
+            '__SORT_DEFAULT__' => $this->orderDefault(),
             '__FORMAT_BLOCK__' => $this->formatBlock(),
         ]);
     }
@@ -1540,22 +1913,38 @@ PHP;
     {
         $lines = [];
         foreach ($this->fields as $field) {
-            $name = $field['name'];
-            if ($field['component'] === 'checkbox' && $field['options'] !== []) {
-                $map = [];
-                foreach ($field['options'] as $opt) {
-                    $map[] = "'" . $opt['value'] . "' => '" . $this->escape($opt['label']) . "'";
-                }
-                $lines[] = "            \$row['" . $name . "'] = implode(',', array_map(static fn (\$v) => [" . implode(', ', $map) . "][\$v] ?? \$v, array_filter(explode(',', (string) \$row['" . $name . "']), static fn (\$v) => \$v !== '')));";
-            } elseif ($field['is_int_time']) {
-                $lines[] = "            \$row['" . $name . "'] = empty(\$row['" . $name . "']) ? '' : date('Y-m-d H:i:s', (int) \$row['" . $name . "']);";
-            } elseif ($field['options'] !== []) {
-                $map = [];
-                foreach ($field['options'] as $opt) {
-                    $map[] = "'" . $opt['value'] . "' => '" . $this->escape($opt['label']) . "'";
-                }
-                $lines[] = "            \$row['" . $name . "'] = [" . implode(', ', $map) . "][\$row['" . $name . "']] ?? \$row['" . $name . "'];";
+            $lines = array_merge($lines, $this->formatFieldLines($field['name'], $field));
+        }
+        foreach ($this->joinFields() as $field) {
+            $lines = array_merge($lines, $this->formatFieldLines($field['as'], $field));
+        }
+
+        return $lines;
+    }
+
+    /**
+     * 单字段格式化语句（导出与 API 输出共用）
+     * @param string $name  输出字段名（联查字段为 {别名}_{字段}）
+     * @param array  $field 字段定义
+     * @return array<string>
+     */
+    protected function formatFieldLines(string $name, array $field): array
+    {
+        $lines = [];
+        if ($field['component'] === 'checkbox' && $field['options'] !== []) {
+            $map = [];
+            foreach ($field['options'] as $opt) {
+                $map[] = "'" . $opt['value'] . "' => '" . $this->escape($opt['label']) . "'";
             }
+            $lines[] = "            \$row['" . $name . "'] = implode(',', array_map(static fn (\$v) => [" . implode(', ', $map) . "][\$v] ?? \$v, array_filter(explode(',', (string) \$row['" . $name . "']), static fn (\$v) => \$v !== '')));";
+        } elseif ($field['is_int_time']) {
+            $lines[] = "            \$row['" . $name . "'] = empty(\$row['" . $name . "']) ? '' : date('Y-m-d H:i:s', (int) \$row['" . $name . "']);";
+        } elseif ($field['options'] !== []) {
+            $map = [];
+            foreach ($field['options'] as $opt) {
+                $map[] = "'" . $opt['value'] . "' => '" . $this->escape($opt['label']) . "'";
+            }
+            $lines[] = "            \$row['" . $name . "'] = [" . implode(', ', $map) . "][\$row['" . $name . "']] ?? \$row['" . $name . "'];";
         }
 
         return $lines;
@@ -2148,35 +2537,46 @@ HTML;
     {
         $items = [];
         foreach ($this->filterFields() as $field) {
-            $name  = $field['name'];
-            $title = $this->escape($field['comment']);
-            if ($field['search'] === 'range') {
-                $items[] = strtr($this->searchRangeItem(), [
-                    '__NAME__'  => $name,
-                    '__LABEL__' => $title,
-                ]);
-                continue;
-            }
-            // 精确匹配：下拉 / 文本
-            $isText = in_array($field['component'], ['text', 'textarea', 'number'], true)
-                && $field['options'] === [] && $field['dict'] === '';
-            if ($isText) {
-                $items[] = strtr($this->searchTextItem(), ['__NAME__' => $name, '__LABEL__' => $title]);
-                continue;
-            }
-
-            $options = ['<option value="">全部</option>'];
-            if ($field['options'] !== []) {
-                foreach ($field['options'] as $opt) {
-                    $options[] = '<option value="' . $this->escape($opt['value']) . '">' . $this->escape($opt['label']) . '</option>';
-                }
-            } elseif ($field['component'] === 'switch') {
-                $options[] = '<option value="1">启用</option>';
-                $options[] = '<option value="0">禁用</option>';
-            }
-            $items[] = $this->searchSelectItem($name, $title, $field['dict'], $options);
+            $items[] = $this->searchItemCode($field['name'], $field);
+        }
+        foreach ($this->joinFilterFields() as $field) {
+            $items[] = $this->searchItemCode($field['as'], ['comment' => $field['title']] + $field);
         }
         return $items === [] ? '' : implode("\n", $items) . "\n";
+    }
+
+    /**
+     * 单个搜索表单项（按字段搜索方式生成）
+     * @param string $name  提交参数名（联查字段为 {别名}_{字段}）
+     * @param array  $field 字段定义
+     * @return string
+     */
+    protected function searchItemCode(string $name, array $field): string
+    {
+        $title = $this->escape($field['comment']);
+        if ($field['search'] === 'range') {
+            return strtr($this->searchRangeItem(), [
+                '__NAME__'  => $name,
+                '__LABEL__' => $title,
+            ]);
+        }
+        // 精确匹配：下拉 / 文本
+        $isText = in_array($field['component'], ['text', 'textarea', 'number'], true)
+            && $field['options'] === [] && $field['dict'] === '';
+        if ($isText) {
+            return strtr($this->searchTextItem(), ['__NAME__' => $name, '__LABEL__' => $title]);
+        }
+
+        $options = ['<option value="">全部</option>'];
+        if ($field['options'] !== []) {
+            foreach ($field['options'] as $opt) {
+                $options[] = '<option value="' . $this->escape($opt['value']) . '">' . $this->escape($opt['label']) . '</option>';
+            }
+        } elseif ($field['component'] === 'switch') {
+            $options[] = '<option value="1">启用</option>';
+            $options[] = '<option value="0">禁用</option>';
+        }
+        return $this->searchSelectItem($name, $title, $field['dict'], $options);
     }
 
     /**
@@ -2894,11 +3294,78 @@ JS;
             $lines[] = '        {' . implode(', ', $atts) . '}';
         }
 
+        $lines = array_merge($lines, $this->joinColsCode());
         if ($lines === []) {
             $lines[] = "        {field: '" . $this->pk . "', title: 'ID', width: 90}";
         }
 
         return implode(",\n", $lines);
+    }
+
+    /**
+     * 联查字段表格列（只读展示，统一可排序）
+     * @return array<string>
+     */
+    protected function joinColsCode(): array
+    {
+        $lines = [];
+        foreach ($this->joinFields() as $field) {
+            $name  = $field['as'];
+            $atts  = ["field: '" . $name . "'", "title: '" . $this->jsEscape($field['title']) . "'"];
+            $component = $field['component'];
+
+            if ($component === 'image') {
+                $atts[] = 'width: 100';
+                $atts[] = 'image: true';
+            } elseif ($component === 'images') {
+                $atts[] = 'width: 150';
+                $atts[] = 'images: true';
+            } elseif ($component === 'file') {
+                $atts[] = 'width: 150';
+                $atts[] = 'file: true';
+            } elseif ($component === 'switch') {
+                $atts[] = 'width: 100';
+                $atts[] = "options: {1: '启用', 0: '禁用'}, tag: true";
+            } elseif (in_array($component, ['select', 'radio'], true)) {
+                $atts[] = 'width: 120';
+                if ($field['dict'] !== '') {
+                    $atts[] = "dict: '" . $this->jsEscape($field['dict']) . "', tag: true";
+                } elseif ($field['options'] !== []) {
+                    $pairs = [];
+                    foreach ($field['options'] as $opt) {
+                        $pairs[] = "'" . $this->jsEscape($opt['value']) . "': '" . $this->jsEscape($opt['label']) . "'";
+                    }
+                    $atts[] = 'options: {' . implode(', ', $pairs) . '}, tag: true';
+                }
+            } elseif ($component === 'checkbox') {
+                $atts[] = 'minWidth: 160';
+                if ($field['options'] !== []) {
+                    $map = [];
+                    foreach ($field['options'] as $opt) {
+                        $map[(string) $opt['value']] = $opt['label'];
+                    }
+                    $mapJs = (string) json_encode($map, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_FORCE_OBJECT);
+                    $atts[] = "templet: function (d) { var map = " . $mapJs . "; var values = String(d." . $name . " == null ? '' : d." . $name . ").split(','); var out = []; values.forEach(function (v) { if (v !== '' && map[v] !== undefined) { out.push('<span class=\"layui-badge layui-bg-blue\">' + map[v] + '</span>'); } }); return out.join(' ') || '<span class=\"layui-word-aux\">-</span>'; }";
+                }
+            } elseif (in_array($component, ['datetime', 'date', 'time'], true)) {
+                $atts[] = 'width: ' . ($component === 'time' ? 100 : 170);
+                if ($field['is_int_time']) {
+                    $atts[] = 'time: true';
+                }
+            } elseif ($component === 'number') {
+                $atts[] = 'width: 110';
+            } elseif (in_array($component, ['textarea', 'editor', 'json'], true)) {
+                $atts[] = 'minWidth: 220';
+                $atts[] = 'cut: true';
+            } else {
+                $atts[] = 'minWidth: 140';
+            }
+
+            $atts[] = 'sort: true';
+            $lines[] = '        {' . implode(', ', $atts) . '}';
+        }
+
+        return $lines;
     }
 
     /**
@@ -2958,6 +3425,9 @@ JS;
         foreach ($this->listFields() as $field) {
             $visible[] = $field['name'];
         }
+        foreach ($this->joinFields() as $field) {
+            $visible[] = $field['as'];
+        }
 
         return strtr($this->apiControllerTemplate(), [
             '__TABLE__'         => $this->table,
@@ -2979,7 +3449,15 @@ JS;
             '__SORT_FIELDS__'   => $this->quoteList($this->sortFields()),
             '__VISIBLE_FIELDS__' => $this->quoteList(array_values(array_unique($visible))),
             '__INT_TIME_FIELDS__' => $this->quoteList(array_keys(array_filter($this->fields, fn($f) => $f['is_int_time']))),
-            '__SORT_DEFAULT__'  => $this->defaultOrder(),
+            '__SELECT_FIELD_CONST__' => $this->joinConstCode(),
+            '__LIST_FIELD__'    => $this->hasJoins() ? '->field(self::SELECT_FIELDS)' : '',
+            '__DETAIL_QUERY__'  => $this->hasJoins()
+                ? "\$this->buildQuery([])->field(self::SELECT_FIELDS)->where('t." . $this->pk . "', \$id)->find()"
+                : $this->modelClass() . 'Model::find($id)',
+            '__BUILD_QUERY_BODY__' => $this->buildQueryBody(false),
+            '__SORT_RETURN__'   => $this->sortParamReturn(),
+            '__RANGE_METHOD__'  => $this->hasJoins() && $this->needsRangeMethod() ? $this->rangeMethodCode() : '',
+            '__SORT_DEFAULT__'  => $this->orderDefault(),
             '__PARAM_LIST__'    => $this->jsEscape($this->apiListParam()),
             '__PARAM_SAVE__'    => $this->jsEscape($this->apiSaveParam()),
             '__FORMAT_LINES__'  => $this->formatLines() === []
@@ -2997,7 +3475,7 @@ JS;
         return <<<'PHP'
 <?php
 // +----------------------------------------------------------------------
-// | FreeAdmin CRUD 生成的 API 接口（php think freeadmin:build --api=1 --api-version=__API_VERSION__）
+// | FreeAdmin CRUD 生成的 API 接口（php think freeadmin:build --api=1 / --api-only=1）
 // | 数据表：__TABLE__    主键：__PK__    生成时间：__TIME__
 // | 访问路径：__API_PREFIX__/__ROUTE__/{action}（Token 鉴权 + 签名由中间件处理）
 // +----------------------------------------------------------------------
@@ -3038,7 +3516,7 @@ class __CONTROLLER__ extends BaseApiController
 
     /** int 型时间字段 */
     protected const INT_TIME_FIELDS = [__INT_TIME_FIELDS__];
-
+__SELECT_FIELD_CONST__
     /**
      * 构造函数
      * @param App  $app
@@ -3061,7 +3539,7 @@ class __CONTROLLER__ extends BaseApiController
         [$page, $limit] = $this->pageParam();
         $params = $this->only(self::FILTER_FIELDS);
         $count  = $this->buildQuery($params)->count();
-        $rows   = $this->buildQuery($params)->order($this->sortParam())->page($page, $limit)->select()->toArray();
+        $rows   = $this->buildQuery($params)__LIST_FIELD__->order($this->sortParam())->page($page, $limit)->select()->toArray();
 
         return $this->apiTable($this->formatRows($rows), $count);
     }
@@ -3076,7 +3554,7 @@ class __CONTROLLER__ extends BaseApiController
     {
         $this->needNode();
         $id  = (int) $this->request->param('__PK__', 0);
-        $row = __MODEL__::find($id);
+        $row = __DETAIL_QUERY__;
         if ($row === null) {
             return $this->apiError('数据不存在', 404);
         }
@@ -3152,14 +3630,13 @@ class __CONTROLLER__ extends BaseApiController
     }
 
     /**
-     * 构造查询（条件统一交给模型 scopeSearch）
+     * 构造查询（非联查交给模型 scopeSearch；联查时主表别名 t，条件统一限定别名）
      * @param array $params
      * @return BaseQuery
      */
     protected function buildQuery(array $params): BaseQuery
     {
-        return $this->model->scopeSearch($this->model->db(), $params);
-    }
+__BUILD_QUERY_BODY__    }
 
     /**
      * 排序参数
@@ -3170,12 +3647,12 @@ class __CONTROLLER__ extends BaseApiController
         $field = trim((string) $this->request->param('field', ''));
         $dir   = strtolower((string) $this->request->param('order', '')) === 'asc' ? 'asc' : 'desc';
         if ($field !== '' && in_array($field, self::SORT_FIELDS, true)) {
-            return $field . ' ' . $dir;
+            return __SORT_RETURN__;
         }
 
         return '__SORT_DEFAULT__';
     }
-
+__RANGE_METHOD__
     /**
      * 主键参数（id 或 ids，最多 100 条）
      * @return array<int>
@@ -3270,6 +3747,18 @@ PHP;
                 continue;
             }
             $items[] = $field['name'] . ':' . $type . ':否:' . $title;
+        }
+        foreach ($this->joinFilterFields() as $field) {
+            $type  = in_array($field['db_type'], ['int', 'bigint', 'mediumint', 'smallint', 'tinyint', 'decimal', 'float', 'double'], true)
+                ? 'int'
+                : 'string';
+            $title = $field['title'];
+            if ($field['search'] === 'range') {
+                $items[] = $field['as'] . '_start:string:否:' . $title . '起始';
+                $items[] = $field['as'] . '_end:string:否:' . $title . '截止';
+                continue;
+            }
+            $items[] = $field['as'] . ':' . $type . ':否:' . $title;
         }
 
         return implode('|', $items);

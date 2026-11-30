@@ -9,10 +9,13 @@
  |   POST /admin/build/appGenerate  生成应用（调用 freeadmin:app）
  |   POST /admin/build/appDelete    删除生成应用（含应用专属表，业务数据表保留）
  |   GET  /admin/build/tables       数据表清单（含推导控制器名与已生成标记）
+ |   GET  /admin/build/fields       字段配置（含已保存的字段/树状/联查配置）
+ |   GET  /admin/build/joinTable    联查表字段（多表联查配置）
  |   POST /admin/build/generate     执行 freeadmin:build 命令（参数同命令选项）
+ | 字段配置与多表联查面板由 admin/gen-shared 提供（与接口管理共用）
  +----------------------------------------------------------------------
  */
-define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
+define(['FA', 'fa.form', 'fa.modal', 'fa.request', 'admin/gen-shared'], function (FA, Form, Modal, Request, Gen) {
     'use strict';
 
     var base = '/' + FA.config.app + '/build';
@@ -332,199 +335,7 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
         });
     }
 
-    /* ============================ 字段配置 ============================ */
-
-    /** 可用数据字典（由 fields 接口返回） */
-    var dicts = [];
-
-    /** 支持的控件类型 */
-    var COMPONENTS = [
-        {value: 'text', label: '单行文本'},
-        {value: 'textarea', label: '多行文本'},
-        {value: 'editor', label: '编辑器（Markdown）'},
-        {value: 'json', label: 'JSON'},
-        {value: 'number', label: '数字'},
-        {value: 'switch', label: '开关'},
-        {value: 'select', label: '下拉选择'},
-        {value: 'radio', label: '单选按钮'},
-        {value: 'checkbox', label: '多选（逗号分隔）'},
-        {value: 'image', label: '单图上传'},
-        {value: 'images', label: '多图上传'},
-        {value: 'file', label: '文件上传'},
-        {value: 'date', label: '日期'},
-        {value: 'datetime', label: '日期时间'},
-        {value: 'time', label: '时间'}
-    ];
-
-    /** 搜索方式 */
-    var SEARCHES = [
-        {value: 'none', label: '不搜索'},
-        {value: 'like', label: '模糊'},
-        {value: 'equal', label: '精确'},
-        {value: 'range', label: '区间'}
-    ];
-
-    /**
-     * 是否需要选项配置
-     * @param {string} component
-     * @returns {boolean}
-     */
-    function needOptions(component) {
-        return ['select', 'radio', 'checkbox'].indexOf(component) >= 0;
-    }
-
-    /**
-     * 控件对应的默认搜索方式
-     * @param {string} component
-     * @returns {string}
-     */
-    function defaultSearch(component) {
-        if (component === 'text' || component === 'textarea') {
-            return 'like';
-        }
-        if (component === 'select' || component === 'radio' || component === 'switch') {
-            return 'equal';
-        }
-        if (component === 'date' || component === 'datetime' || component === 'time') {
-            return 'range';
-        }
-        return 'none';
-    }
-
-    /**
-     * 控件下拉选项
-     * @param {string} selected
-     * @returns {string}
-     */
-    function componentOptions(selected) {
-        var html = '';
-        COMPONENTS.forEach(function (item) {
-            html += '<option value="' + item.value + '"' + (item.value === selected ? ' selected' : '') + '>' + item.label + '</option>';
-        });
-        return html;
-    }
-
-    /**
-     * 搜索方式下拉选项
-     * @param {string} selected
-     * @returns {string}
-     */
-    function searchOptions(selected) {
-        var html = '';
-        SEARCHES.forEach(function (item) {
-            html += '<option value="' + item.value + '"' + (item.value === selected ? ' selected' : '') + '>' + item.label + '</option>';
-        });
-        return html;
-    }
-
-    /**
-     * 选项/字典下拉：自定义选项 + 数据字典
-     * @param {string} dictValue 当前值：custom 或 dict:code
-     * @returns {string}
-     */
-    function dictOptions(dictValue) {
-        var html = '<option value="custom"' + (dictValue === 'custom' ? ' selected' : '') + '>自定义选项</option>';
-        var found = false;
-        dicts.forEach(function (item) {
-            var value = 'dict:' + item.code;
-            if (value === dictValue) {
-                found = true;
-            }
-            html += '<option value="' + FA.util.escape(value) + '"' + (value === dictValue ? ' selected' : '') + '>'
-                + '字典 · ' + FA.util.escape(item.name) + '（' + FA.util.escape(item.code) + '）</option>';
-        });
-        // 已保存但字典已被删除/禁用的，保留下拉值避免回填丢失
-        if (dictValue !== 'custom' && !found) {
-            html += '<option value="' + FA.util.escape(dictValue) + '" selected>已失效字典（'
-                + FA.util.escape(dictValue.replace('dict:', '')) + '）</option>';
-        }
-        return html;
-    }
-
-    /**
-     * 单行字段配置
-     * @param {object} field
-     * @returns {string}
-     */
-    function fieldRowHtml(field) {
-        var component = field.component || 'text';
-        var ignored = Number(field.form) !== 1 && Number(field.list) !== 1;
-        var optionText = field.option_text || '';
-        if (!optionText && field.dict) {
-            optionText = 'dict:' + field.dict;
-        } else if (!optionText && field.options && field.options.length) {
-            optionText = field.options.map(function (item) {
-                return item.value + '=' + item.label;
-            }).join(',');
-        }
-        var useOptions = needOptions(component);
-        var isDict = optionText.indexOf('dict:') === 0;
-        var customText = isDict ? '' : optionText;
-
-        return '<tr data-field="' + FA.util.escape(field.name) + '"' + (ignored ? ' class="fa-field-ignored"' : '') + '>'
-            + '<td class="fa-field-checkcell"><input type="checkbox" class="fa-field-check"></td>'
-            + '<td><span class="fa-field-name">' + FA.util.escape(field.name) + '</span>'
-            + '<span class="fa-field-type">' + FA.util.escape(field.type || '') + '</span></td>'
-            + '<td><input type="text" class="layui-input fa-field-title" value="' + FA.util.escape(field.title || field.comment || field.name) + '"></td>'
-            + '<td><select class="fa-field-component">' + componentOptions(component) + '</select></td>'
-            + '<td class="fa-field-optcell">'
-            + '<select class="fa-field-dict">' + dictOptions(isDict ? optionText : 'custom') + '</select>'
-            + '<input type="text" class="layui-input fa-field-options" value="' + FA.util.escape(customText) + '"'
-            + (useOptions && !isDict ? '' : ' disabled style="display:none"') + ' placeholder="1=启用,0=禁用"></td>'
-            + '<td class="fa-field-switchcell"><input type="checkbox" class="fa-field-form"' + (Number(field.form) === 1 ? ' checked' : '') + '></td>'
-            + '<td class="fa-field-switchcell"><input type="checkbox" class="fa-field-list"' + (Number(field.list) === 1 ? ' checked' : '') + '></td>'
-            + '<td><select class="fa-field-search">' + searchOptions(field.search || 'none') + '</select></td>'
-            + '<td class="fa-field-switchcell"><input type="checkbox" class="fa-field-require"' + (Number(field.require) === 1 ? ' checked' : '') + '></td>'
-            + '<td class="fa-field-switchcell"><input type="checkbox" class="fa-field-unique"' + (Number(field.unique) === 1 ? ' checked' : '') + '></td>'
-            + '<td class="fa-field-sortcell">'
-            + '<button type="button" class="fa-field-move" data-dir="up" title="上移">↑</button>'
-            + '<button type="button" class="fa-field-move" data-dir="down" title="下移">↓</button>'
-            + '</td></tr>';
-    }
-
-    /**
-     * 渲染字段行
-     * @param {Array} fields
-     * @returns {void}
-     */
-    function renderFieldRows(fields) {
-        var $ = FA.$;
-        if (!fields.length) {
-            $('#fa-field-rows').html('<tr><td colspan="11" class="fa-field-loading">该表没有可配置字段</td></tr>');
-            return;
-        }
-        var html = '';
-        fields.forEach(function (field) {
-            html += fieldRowHtml(field);
-        });
-        $('#fa-field-rows').html(html);
-        $('#fa-field-rows tr[data-field]').each(function () {
-            updateFieldRow($(this));
-        });
-    }
-
-    /**
-     * 同步行状态（选项输入启用、忽略样式）
-     * @param {jQuery} $tr
-     * @returns {void}
-     */
-    function updateFieldRow($tr) {
-        var component = $tr.find('.fa-field-component').val();
-        var useOptions = needOptions(component);
-        var $dict = $tr.find('.fa-field-dict');
-        var $options = $tr.find('.fa-field-options');
-        var dictValue = String($dict.val() || 'custom');
-        var isDict = dictValue.indexOf('dict:') === 0;
-        $dict.prop('disabled', !useOptions);
-        if (!useOptions || isDict) {
-            // 非选择控件或已选字典时，自定义选项输入框禁用并隐藏
-            $options.prop('disabled', true).hide();
-        } else {
-            $options.prop('disabled', false).show();
-        }
-        var ignored = !$tr.find('.fa-field-form').prop('checked') && !$tr.find('.fa-field-list').prop('checked');
-        $tr.toggleClass('fa-field-ignored', ignored);
-    }
+    /* ============================ 字段 / 联查配置 ============================ */
 
     /**
      * 上级 ID 字段下拉（排除主键与系统字段）
@@ -578,167 +389,27 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
     }
 
     /**
-     * 读取表字段配置
+     * 生效控制器名：优先使用上次生成时保存的自定义控制器名
+     * @param {object} row 表信息
+     * @returns {string}
+     */
+    function defaultController(row) {
+        var saved = row.saved_controllers || [];
+        return saved.length ? saved[0] : row.controller;
+    }
+
+    /**
+     * 读取表字段配置（字段配置与多表联查回填）
      * @param {object} row 表信息
      * @param {string} controller 控制器名
      * @returns {void}
      */
     function loadFieldRows(row, controller) {
-        var $ = FA.$;
         var app = $('#fa-build-form select[name="app"]').val() || 'admin';
-        $('#fa-field-rows').html('<tr><td colspan="11" class="fa-field-loading">正在读取字段…</td></tr>');
-        FA.request.get(base + '/fields', {table: row.table, app: app, controller: controller || ''}, function (data) {
-            dicts = data.dicts || [];
-            renderFieldRows(data.fields || []);
+        Gen.loadFields({url: base + '/fields', table: row.table, app: app, controller: controller || ''}, function (data) {
             applyTreeConfig(data);
-            $('#fa-field-status').text('共 ' + (data.fields || []).length + ' 个字段；行顺序即表单与列表顺序');
-        }, {
-            error: function () {
-                $('#fa-field-rows').html('<tr><td colspan="11" class="fa-field-loading">字段读取失败，请关闭弹窗重试</td></tr>');
-                $('#fa-field-status').text('读取失败');
-            }
-        });
-    }
-
-    /**
-     * 已勾选的字段行
-     * @returns {jQuery}
-     */
-    function selectedFieldRows() {
-        return FA.$('#fa-field-rows tr[data-field]').filter(function () {
-            return FA.$(this).find('.fa-field-check').prop('checked');
-        });
-    }
-
-    /**
-     * 批量应用控件类型
-     * @param {jQuery} $rows
-     * @param {string} component
-     * @returns {void}
-     */
-    function applyFieldBatch($rows, component) {
-        var $ = FA.$;
-        if (!component) {
-            FA.modal.msg('请先选择要设置的控件类型', {icon: 2});
-            return;
-        }
-        if (!$rows.length) {
-            FA.modal.msg('请先勾选要设置的字段', {icon: 2});
-            return;
-        }
-        $rows.each(function () {
-            var $tr = $(this);
-            if (component === '__ignore') {
-                $tr.find('.fa-field-form, .fa-field-list').prop('checked', false);
-                $tr.find('.fa-field-search').val('none');
-            } else {
-                $tr.find('.fa-field-component').val(component);
-                $tr.find('.fa-field-search').val(defaultSearch(component));
-                if (!$tr.find('.fa-field-form').prop('checked') && !$tr.find('.fa-field-list').prop('checked')) {
-                    $tr.find('.fa-field-form').prop('checked', true);
-                }
-            }
-            updateFieldRow($tr);
-        });
-    }
-
-    /**
-     * 收集字段配置
-     * @returns {Array}
-     */
-    function collectFieldRows() {
-        var $ = FA.$;
-        var list = [];
-        $('#fa-field-rows tr[data-field]').each(function (index) {
-            var $tr = $(this);
-            var dictValue = String($tr.find('.fa-field-dict').val() || 'custom');
-            list.push({
-                name: String($tr.data('field')),
-                title: String($tr.find('.fa-field-title').val() || '').trim(),
-                component: $tr.find('.fa-field-component').val(),
-                option_text: dictValue.indexOf('dict:') === 0
-                    ? dictValue
-                    : String($tr.find('.fa-field-options').val() || '').trim(),
-                form: $tr.find('.fa-field-form').prop('checked') ? 1 : 0,
-                list: $tr.find('.fa-field-list').prop('checked') ? 1 : 0,
-                search: $tr.find('.fa-field-search').val(),
-                require: $tr.find('.fa-field-require').prop('checked') ? 1 : 0,
-                unique: $tr.find('.fa-field-unique').prop('checked') ? 1 : 0,
-                sort: index
-            });
-        });
-        return list;
-    }
-
-    /**
-     * 提交前校验字段配置
-     * @param {Array} fields
-     * @returns {string} 错误文案，空串表示通过
-     */
-    function validateFieldRows(fields) {
-        for (var i = 0; i < fields.length; i++) {
-            var field = fields[i];
-            if (needOptions(field.component) && field.option_text === '') {
-                return '字段「' + field.name + '」使用选择控件，请选择数据字典或填写自定义选项';
-            }
-            if (field.option_text !== '' && field.option_text.indexOf('dict:') !== 0
-                && field.option_text.indexOf('=') < 0 && field.option_text.indexOf(':') < 0
-                && field.option_text.indexOf('：') < 0) {
-                return '字段「' + field.name + '」选项格式应为 1=启用,0=禁用';
-            }
-        }
-        return '';
-    }
-
-    /**
-     * 绑定字段配置交互
-     * @returns {void}
-     */
-    function bindFieldEvents() {
-        var $ = FA.$;
-        $('#fa-field-check-all').off('change').on('change', function () {
-            $('#fa-field-rows .fa-field-check').prop('checked', this.checked);
-        });
-        // 注意：这里必须在同一个 off 之后链式绑定，
-        // 否则第二次 off('change') 会把前一个委托监听一并移除，导致控件切换后选项框永不启用
-        $('#fa-field-rows').off('change')
-            .on('change', '.fa-field-component', function () {
-                var $tr = $(this).closest('tr');
-                $tr.find('.fa-field-search').val(defaultSearch($(this).val()));
-                updateFieldRow($tr);
-            })
-            .on('change', '.fa-field-dict', function () {
-                updateFieldRow($(this).closest('tr'));
-            })
-            .on('change', '.fa-field-form, .fa-field-list', function () {
-                updateFieldRow($(this).closest('tr'));
-            });
-        $('#fa-field-rows').off('click').on('click', '.fa-field-move', function () {
-            var $tr = $(this).closest('tr');
-            if ($(this).data('dir') === 'up') {
-                $tr.prev('tr[data-field]').before($tr);
-            } else {
-                $tr.next('tr[data-field]').after($tr);
-            }
-        });
-        $('#fa-field-apply-all').off('click').on('click', function () {
-            applyFieldBatch($('#fa-field-rows tr[data-field]'), $('#fa-field-batch-component').val());
-        });
-        $('#fa-field-apply-selected').off('click').on('click', function () {
-            applyFieldBatch(selectedFieldRows(), $('#fa-field-batch-component').val());
-        });
-        $('#fa-field-ignore-selected').off('click').on('click', function () {
-            var $rows = selectedFieldRows();
-            if (!$rows.length) {
-                FA.modal.msg('请先勾选要忽略的字段', {icon: 2});
-                return;
-            }
-            $rows.each(function () {
-                var $tr = $(this);
-                $tr.find('.fa-field-form, .fa-field-list').prop('checked', false);
-                $tr.find('.fa-field-search').val('none');
-                updateFieldRow($tr);
-            });
+            Gen.joins.setMainFields(data.fields || []);
+            Gen.joins.render(data.joins || {});
         });
     }
 
@@ -767,7 +438,7 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
                 }},
                 {field: 'rows', title: '行数', width: 90, align: 'center'},
                 {field: 'controller', title: '控制器', width: 180, templet: function (row) {
-                    return FA.util.escape(row.controller)
+                    return FA.util.escape(defaultController(row))
                         + (Number(row.generated) === 1 ? ' <span class="layui-badge layui-bg-blue">已生成</span>' : '');
                 }},
                 {field: 'table', title: '实际表名', width: 200, templet: function (row) {
@@ -833,7 +504,8 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
      */
     function openGenerate(row) {
         var $ = FA.$;
-        var defaultTitle = row.comment || row.controller;
+        var controller = defaultController(row);
+        var defaultTitle = row.comment || controller;
         var html = '<div class="fa-build-dialog">';
 
         html += '<form class="layui-form fa-build-form-wrap" id="fa-build-form" lay-filter="fa-build-form" onsubmit="return false;">';
@@ -848,7 +520,7 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
         html += '</select></div></div>';
 
         html += '<div class="layui-form-item"><label class="layui-form-label">控制器名</label><div class="layui-input-block">'
-            + '<input type="text" name="controller" class="layui-input" value="' + FA.util.escape(row.controller) + '" placeholder="大驼峰，如 Goods">'
+            + '<input type="text" name="controller" class="layui-input" value="' + FA.util.escape(controller) + '" placeholder="大驼峰，如 Goods">'
             + '</div></div>';
 
         html += '<div class="layui-form-item"><label class="layui-form-label">模块名称</label><div class="layui-input-block">'
@@ -883,13 +555,23 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
 
         html += '</form>';
 
+        html += '<div class="fa-join-panel-wrap">'
+            + '<div class="fa-join-head">'
+            + '<label class="fa-join-switch"><input type="checkbox" id="fa-join-enabled"> 启用多表联查</label>'
+            + '<span class="fa-field-tip">联查字段只读输出，可参与列表/搜索/排序/导出与 API 入参出参；最多 5 张联查表</span>'
+            + '</div>'
+            + '<div class="fa-join-panel" id="fa-join-panel" style="display:none">'
+            + '<div class="fa-join-rows" id="fa-join-rows"></div>'
+            + '<button type="button" class="layui-btn layui-btn-xs layui-btn-normal" id="fa-join-add">+ 添加联查表</button>'
+            + '</div></div>';
+
         html += '<div class="fa-field-panel">'
             + '<div class="fa-field-head"><span class="fa-field-title">字段配置</span>'
             + '<span class="fa-field-status" id="fa-field-status">正在读取字段…</span></div>'
             + '<div class="fa-field-actions">'
             + '<label class="fa-field-checkall"><input type="checkbox" id="fa-field-check-all"> 全选</label>'
             + '<select class="fa-field-batch" id="fa-field-batch-component"><option value="">批量设置控件…</option>'
-            + componentOptions('')
+            + Gen.componentOptions('')
             + '<option value="__ignore">忽略字段（表单/列表都不显示）</option></select>'
             + '<button type="button" class="layui-btn layui-btn-xs layui-btn-normal" id="fa-field-apply-all">应用到全部</button>'
             + '<button type="button" class="layui-btn layui-btn-xs" id="fa-field-apply-selected">应用到选中</button>'
@@ -925,8 +607,15 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
             btn: ['开始生成', '取消'],
             success: function (layero) {
                 FA.layui.form.render(null, 'fa-build-form');
-                bindFieldEvents();
-                loadFieldRows(row, row.controller);
+                Gen.bindFieldEvents();
+                // 多表联查：初始化配置（主表字段在字段接口返回后填充）
+                Gen.joins.init({url: base + '/joinTable', tables: allRows, mainTable: row.table, mainFields: []});
+                Gen.joins.bind();
+                Gen.joins.toggle(false);
+                $(layero).find('#fa-join-enabled').on('change', function () {
+                    Gen.joins.toggle(this.checked);
+                });
+                loadFieldRows(row, controller);
                 // 树状开关：展开上级字段下拉
                 FA.layui.form.on('checkbox(fa-tree-switch)', function (data) {
                     $(layero).find('#fa-tree-pid-item').toggle(data.elem.checked);
@@ -942,14 +631,19 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
                 });
             },
             yes: function (layerIndex) {
-                var fields = collectFieldRows();
+                var fields = Gen.collectFieldRows();
                 if (fields.length === 0) {
                     FA.modal.msg('字段配置尚未加载完成，请稍候再试', {icon: 2});
                     return;
                 }
-                var error = validateFieldRows(fields);
+                var error = Gen.validateFieldRows(fields);
                 if (error) {
                     FA.modal.msg(error, {icon: 2});
+                    return;
+                }
+                var joinError = Gen.joins.validate();
+                if (joinError) {
+                    FA.modal.msg(joinError, {icon: 2});
                     return;
                 }
                 var data = FA.form.values('#fa-build-form');
@@ -965,6 +659,8 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request'], function (FA) {
                 }
                 data.table = row.table;
                 data.fields = JSON.stringify(fields);
+                // 多表联查配置（未启用时 enabled=0，后端会保存为关闭状态）
+                data.joins = JSON.stringify(Gen.joins.collect());
                 FA.request.post(base + '/generate', data, function (resData, res) {
                     FA.layui.layer.close(layerIndex);
                     showResult(res.msg || '生成完成', resData.output || '');

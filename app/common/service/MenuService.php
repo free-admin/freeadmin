@@ -9,6 +9,7 @@ declare(strict_types=1);
 namespace app\common\service;
 
 use app\common\exception\ApiException;
+use app\common\library\Node;
 use app\common\library\Tree;
 use app\common\model\AuthNode;
 use app\common\model\Menu;
@@ -411,7 +412,9 @@ class MenuService
         $app      = (string) array_shift($parts);
         $action   = (string) array_pop($parts);
         $controller = $parts === [] ? 'index' : implode('.', $parts);
-        $sign       = $app . '/' . $controller . '/' . $action;
+        // 统一按 Node::sign 口径归一化（api_build → apibuild、joinTable → join_table），
+        // 避免菜单 URL 写法与权限节点注册的 sign 不一致导致误报死链
+        $sign       = Node::sign($app, $controller, $action);
         if (AuthNode::where('sign', '=', $sign)->count() === 0) {
             throw new ApiException(1, '菜单 URL 指向的方法不存在或未注册权限节点：' . $sign);
         }
