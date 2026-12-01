@@ -316,6 +316,8 @@ return [
                     ['app' => 'admin', 'type' => 2, 'title' => '应用列表', 'icon' => '', 'url' => '', 'node_sign' => 'admin/build/apps', 'sort' => 3, 'status' => 1, 'target' => 0],
                     ['app' => 'admin', 'type' => 2, 'title' => '生成应用', 'icon' => '', 'url' => '', 'node_sign' => 'admin/build/app_generate', 'sort' => 4, 'status' => 1, 'target' => 0],
                     ['app' => 'admin', 'type' => 2, 'title' => '删除应用', 'icon' => '', 'url' => '', 'node_sign' => 'admin/build/app_delete', 'sort' => 5, 'status' => 1, 'target' => 0],
+                    ['app' => 'admin', 'type' => 2, 'title' => '数据表字段', 'icon' => '', 'url' => '', 'node_sign' => 'admin/build/fields', 'sort' => 6, 'status' => 1, 'target' => 0],
+                    ['app' => 'admin', 'type' => 2, 'title' => '联查字段', 'icon' => '', 'url' => '', 'node_sign' => 'admin/build/join_table', 'sort' => 7, 'status' => 1, 'target' => 0],
                 ],
             ],
         ],
@@ -469,6 +471,23 @@ return [
         'status'    => 1,
         'target'    => 0,
         'children'  => [
+            [
+                'app'       => 'admin',
+                'type'      => 1,
+                'title'     => '接口管理',
+                'icon'      => 'layui-icon-set',
+                'url'       => 'admin/api_build/index',
+                'node_sign' => 'admin/apibuild/index',
+                'sort'      => 5,
+                'status'    => 1,
+                'target'    => 0,
+                'children'  => [
+                    ['app' => 'admin', 'type' => 2, 'title' => '接口清单', 'icon' => '', 'url' => '', 'node_sign' => 'admin/apibuild/endpoints', 'sort' => 1, 'status' => 1, 'target' => 0],
+                    ['app' => 'admin', 'type' => 2, 'title' => '数据表字段', 'icon' => '', 'url' => '', 'node_sign' => 'admin/apibuild/fields', 'sort' => 2, 'status' => 1, 'target' => 0],
+                    ['app' => 'admin', 'type' => 2, 'title' => '联查字段', 'icon' => '', 'url' => '', 'node_sign' => 'admin/apibuild/join_table', 'sort' => 3, 'status' => 1, 'target' => 0],
+                    ['app' => 'admin', 'type' => 2, 'title' => '生成接口', 'icon' => '', 'url' => '', 'node_sign' => 'admin/apibuild/generate', 'sort' => 4, 'status' => 1, 'target' => 0],
+                ],
+            ],
             [
                 'app'       => 'api',
                 'type'      => 1,

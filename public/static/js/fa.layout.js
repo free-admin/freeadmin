@@ -279,6 +279,37 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
         }
     }
 
+    /**
+     * 展开 / 收起顶栏横向菜单的下拉面板
+     * layui 只有 layui-nav-tree 才会在点击时切换 layui-nav-itemed，
+     * 横向导航（仅顶部 / 混合布局）需手动切换；layui 悬停 300ms 会临时
+     * 追加 layui-show，收起时一并清掉，避免要点两次才合上
+     * @param {object} holder 菜单项 li / dd 的 jQuery 对象
+     * @returns {void}
+     */
+    function toggleDrop(holder) {
+        var on = !holder.hasClass('layui-nav-itemed');
+        if (holder.parent().is('ul')) {
+            // 同级只保留一个展开项
+            holder.siblings('.layui-nav-itemed').removeClass('layui-nav-itemed')
+                .children('.layui-nav-child').removeClass('layui-show');
+        }
+        holder.toggleClass('layui-nav-itemed', on);
+        if (!on) {
+            holder.children('.layui-nav-child').removeClass('layui-show');
+        }
+    }
+
+    /**
+     * 收起顶栏菜单的所有下拉面板
+     * @returns {void}
+     */
+    function closeDrop() {
+        jj()('#fa-top-menu > .layui-nav-itemed, #fa-sub-menu > .layui-nav-itemed')
+            .removeClass('layui-nav-itemed')
+            .children('.layui-nav-child').removeClass('layui-show');
+    }
+
     /* ============================ 标签页 ============================ */
 
     function tabOf(id) {
@@ -1106,6 +1137,9 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
             if (holder.children('dl').length) {
                 if (holder.parent().is('ul') && mode() === 'side_top') {
                     switchGroup(findById(topList(), id));
+                } else {
+                    // top / mixed 的横向菜单：点击展开或收起下级菜单
+                    toggleDrop(holder);
                 }
                 return;
             }
@@ -1118,8 +1152,23 @@ define(['FA', 'fa.modal', 'fa.request', 'fa.form'], function (FA) {
                 return;
             }
             layout.openUrl(url, holder.attr('data-title'));
+            closeDrop();
             if (window.innerWidth <= 1024) {
                 $('body').removeClass('fa-mobile-mask');
+            }
+        });
+
+        // 点击顶栏菜单以外的区域时收起下拉面板
+        $(document).on('mousedown.faLayout', function (event) {
+            if (!$(event.target).closest('#fa-top-menu, #fa-sub-menu').length) {
+                closeDrop();
+            }
+        });
+
+        // 焦点进入内容 iframe 时一并收起（iframe 内的点击不会冒泡到框架页）
+        $(window).on('blur.faLayout', function () {
+            if (document.activeElement && document.activeElement.tagName === 'IFRAME') {
+                closeDrop();
             }
         });
 

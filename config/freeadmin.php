@@ -320,8 +320,16 @@ return [
     'api'              => [
         // 是否启用 API 应用
         'enable'           => true,
-        // 路由前缀与版本
+        // 默认版本路由前缀（默认版本的控制器位于 app/api/controller 顶层）
         'prefix'           => '/api/v1',
+        // 对外版本清单（版本 => 路由前缀）
+        // v1 为默认版本；其余版本的控制器放在 app/api/controller/{版本} 目录，
+        // 生成器：php think freeadmin:build ... --api=1 --api-version=v2
+        // 访问：/api/v2/{controller}/{action}；权限节点：api/v2/{controller}/{action}
+        'versions'         => [
+            'v1' => '/api/v1',
+            'v2' => '/api/v2',
+        ],
         // 允许的跨域来源：* 表示全部；多个用逗号分隔；支持 *.example.com
         'allow_origin'     => env('api.allow_origin', '*'),
         // 是否开启加密（关闭时仅允许白名单接口明文）
@@ -342,7 +350,7 @@ return [
         'nonce_expire'     => 600,
         // 是否 Token 绑定 IP
         'bind_ip'          => false,
-        // 免加解密白名单（sign：controller/action 小写）
+        // 免加解密白名单（默认版本：controller/action；非默认版本：{版本}/controller/action）
         'crypt_whitelist'  => [
             'auth/login',
             'auth/refresh',

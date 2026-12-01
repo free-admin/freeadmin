@@ -39,14 +39,42 @@ class Doc extends BaseApiController
     #[ApiDoc(title: '接口文档页面', group: '接口文档', needToken: false, param: '无', return: 'HTML 页面')]
     public function index(): Response
     {
+        $versions = [];
+        $default  = ApiRoutes::defaultVersion();
+        $current  = $this->currentVersion();
+        foreach (ApiRoutes::versions() as $version => $prefix) {
+            $versions[] = [
+                'version' => $version,
+                'prefix'  => $prefix,
+                'default' => $version === $default ? 1 : 0,
+                'current' => $version === $current ? 1 : 0,
+            ];
+        }
+
         return $this->view('doc', [
             'site_name' => (string) fa_config('site_name', 'FreeAdmin'),
             'version'   => (string) config('freeadmin.version'),
-            'data_url'  => ApiRoutes::url('doc/data'),
-            'debug_url' => ApiRoutes::url('doc/debug'),
-            'prefix'    => (string) config('freeadmin.api.prefix', '/api/v1'),
+            'data_url'  => ApiRoutes::url($current . '/doc/data'),
+            'debug_url' => ApiRoutes::url($current . '/doc/debug'),
+            'prefix'    => ApiRoutes::prefix($current),
+            'versions'  => json_encode($versions, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+            'current_version' => $current,
             'debug_on'  => $this->debugAllowed(),
         ]);
+    }
+
+    /**
+     * 当前文档页所属版本（/api/v2/doc/index → v2，未带版本段时取默认版本）
+     * @return string
+     */
+    protected function currentVersion(): string
+    {
+        $segments = array_values(array_filter(explode('/', strtolower(trim((string) $this->request->pathinfo(), '/')))));
+        $versions = ApiRoutes::versions();
+        if ($segments !== [] && isset($versions[$segments[0]])) {
+            return $segments[0];
+        }
+        return ApiRoutes::defaultVersion();
     }
 
     /**
@@ -63,10 +91,25 @@ class Doc extends BaseApiController
     )]
     public function data(): Response
     {
+        $version = strtolower(trim((string) $this->request->param('version', '')));
+        $groups  = $this->collect();
+        if ($version !== '') {
+            // 按版本过滤文档条目（v1 的 name 不带版本段，v2+ 带版本段）
+            foreach ($groups as &$group) {
+                $group['items'] = array_values(array_filter((array) ($group['items'] ?? []), static function (array $item) use ($version): bool {
+                    return ($item['version'] ?? '') === $version;
+                }));
+            }
+            unset($group);
+            $groups = array_values(array_filter($groups, static function (array $group): bool {
+                return ($group['items'] ?? []) !== [];
+            }));
+        }
+
         return $this->apiSuccess([
             'meta'    => $this->meta(),
             'headers' => $this->headerSpec(),
-            'groups'  => $this->collect(),
+            'groups'  => $groups,
         ]);
     }
 
@@ -129,9 +172,21 @@ class Doc extends BaseApiController
             ];
         }
 
+        $versions = [];
+        foreach (ApiRoutes::versions() as $version => $prefix) {
+            $versions[] = [
+                'version'  => $version,
+                'prefix'   => $prefix,
+                'base_url' => $this->request->domain() . $prefix,
+                'default'  => $version === ApiRoutes::defaultVersion() ? 1 : 0,
+            ];
+        }
+
         return [
             'base_url'      => $this->request->domain() . (string) config('freeadmin.api.prefix', '/api/v1'),
             'prefix'        => (string) config('freeadmin.api.prefix', '/api/v1'),
+            'default_version' => ApiRoutes::defaultVersion(),
+            'versions'      => $versions,
             'encrypt_enable' => (bool) config('freeadmin.api.enable_crypt'),
             'token_expire'  => (int) config('freeadmin.api.token_expire'),
             'refresh_expire' => (int) config('freeadmin.api.refresh_expire'),
@@ -172,38 +227,47 @@ class Doc extends BaseApiController
     }
 
     /**
-     * 反射收集全部接口
+     * 反射收集全部接口（默认版本扫 controller 顶层，v2+ 扫描 controller/{版本} 子目录）
      * @return array<int,array{name:string,items:array}>
      */
     protected function collect(): array
     {
-        $dir   = root_path('app') . 'api' . DIRECTORY_SEPARATOR . 'controller';
-        $files = (array) glob($dir . DIRECTORY_SEPARATOR . '*.php');
-
-        $groups = [];
-        foreach ($files as $file) {
-            $class = 'app\\api\\controller\\' . basename((string) $file, '.php');
-            if (!class_exists($class)) {
-                continue;
-            }
-            $ref = new \ReflectionClass($class);
-            if ($ref->isAbstract() || !$ref->isSubclassOf(BaseApiController::class)) {
-                continue;
-            }
-
-            foreach ($ref->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
-                if ($method->getDeclaringClass()->getName() !== $ref->getName()
-                    || str_starts_with($method->getName(), '__')) {
+        $default = ApiRoutes::defaultVersion();
+        $groups  = [];
+        foreach (ApiRoutes::versionDirs() as $version => $dir) {
+            $namespace = 'app\\api\\controller' . ($version === $default ? '' : '\\' . $version);
+            foreach ((array) glob($dir . DIRECTORY_SEPARATOR . '*.php') as $file) {
+                $class = $namespace . '\\' . basename((string) $file, '.php');
+                if (!class_exists($class)) {
                     continue;
                 }
-                $name  = strtolower($ref->getShortName()) . '/' . Node::normalize($method->getName());
-                $route = ApiRoutes::find($name);
-                if ($route === null) {
-                    // 未在路由注册的 public 方法不对外提供，自然不进文档
+                $ref = new \ReflectionClass($class);
+                if ($ref->isAbstract() || !$ref->isSubclassOf(BaseApiController::class)) {
                     continue;
                 }
-                $item = $this->item($method, $route, $name);
-                $groups[$item['group']][] = $item;
+
+                foreach ($ref->getMethods(\ReflectionMethod::IS_PUBLIC) as $method) {
+                    if ($method->getDeclaringClass()->getName() !== $ref->getName()
+                        || str_starts_with($method->getName(), '__')) {
+                        continue;
+                    }
+                    $prefix = $version !== $default ? $version . '/' : '';
+                    $action = Node::normalize($method->getName());
+                    $short  = $ref->getShortName();
+                    $name   = $prefix . ApiRoutes::controller($short) . '/' . $action;
+                    $route  = ApiRoutes::find($name);
+                    if ($route === null) {
+                        // 内置接口（ClientAuth 等）使用合并小写名字，回退匹配
+                        $name  = $prefix . strtolower($short) . '/' . $action;
+                        $route = ApiRoutes::find($name);
+                    }
+                    if ($route === null) {
+                        // 未在路由注册的 public 方法不对外提供，自然不进文档
+                        continue;
+                    }
+                    $item = $this->item($method, $route, $name);
+                    $groups[$item['group']][] = $item;
+                }
             }
         }
 
@@ -235,6 +299,7 @@ class Doc extends BaseApiController
 
         return [
             'name'         => $name,
+            'version'      => (string) ($route['version'] ?? ApiRoutes::versionOf($name)),
             'sign'         => ApiRoutes::sign($name),
             'path'         => ApiRoutes::url($name),
             'method'       => $route['method'],
@@ -490,7 +555,7 @@ class Doc extends BaseApiController
         $this->app->instance('request', $inner);
 
         try {
-            $class    = 'app\\api\\controller\\' . $controller;
+            $class    = 'app\\api\\controller\\' . str_replace('.', '\\', $controller);
             $instance = $this->app->make($class);
             if (!method_exists($instance, $action)) {
                 throw new ApiException(404, '方法不存在：' . $route['dispatch']);

@@ -1,0 +1,49 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    接口管理（按版本生成 API 接口）
+    脚本：public/static/js/admin/apibuild.js
+    命令等价：php think freeadmin:build --table=fa_xxx --api-only=1 --api-version=v2
+              多表联查追加 --joins='{"tables":[...]}'（字段与联查配置与代码生成共用）
+-->
+<div class="fa-block">
+    <div class="fa-toolbar">
+        <button type="button" class="layui-btn layui-btn-sm" id="fa-api-refresh">
+            <i class="layui-icon layui-icon-refresh"></i> 刷新接口清单
+        </button>
+        <span class="layui-word-aux" style="margin-left:8px">
+            仅生成接口控制器与验证器（api 应用）；已有模型不覆盖，已有接口文件需勾选「覆盖已有文件」；字段配置与多表联查与代码生成共用
+        </span>
+    </div>
+    <div class="fa-api-versions" id="fa-api-versions">正在读取接口版本…</div>
+    <table id="apiTable" lay-filter="apiTable"></table>
+</div>
+
+<div class="fa-block" style="margin-top:12px">
+    <div class="fa-panel-head" style="margin:-16px -16px 12px;border-radius:12px 12px 0 0">使用说明</div>
+    <ol class="fa-build-steps">
+        <li>创建新版本接口：先在 <code class="layui-code">config/freeadmin.php</code> 的 <code class="layui-code">api.versions</code> 登记版本（如 <code class="layui-code">'v2' =&gt; '/api/v2'</code>），刷新本页后在生成弹窗选择该版本。默认版本写入 <code class="layui-code">api/controller</code> 顶层（访问 /api/v1/...），v2+ 写入 <code class="layui-code">api/controller/{版本}</code> 子目录（访问 /api/v2/...），权限节点按版本独立授权。</li>
+        <li>在接口清单点击「生成接口」：选择模型应用与控制器名，按需勾选「覆盖已有文件」；已有模型只复用不覆盖，接口验证器与控制器按版本生成。接口动作（列表/详情/新增/修改/删除）在弹窗中按需勾选，至少勾选一项，自动生成对应动作的 ApiDoc 入参与返回说明。</li>
+        <li>字段配置：逐字段设置控件类型、选项或数据字典、搜索方式、必填、唯一与排序，决定接口入参校验与返回字段；表单与列表都不勾选即忽略该字段。</li>
+        <li>多表联查：勾选「启用多表联查」并添加联查表（最多 5 张），选择 LEFT/INNER 关联方式、主表关联字段与联查字段，再勾选输出字段并设置搜索方式；联查字段只读，自动参与接口列表返回、搜索、排序与导出。</li>
+        <li>本页与「代码生成」是两套入口：代码生成产出后台控制器/模型/验证器/视图/JS（可勾选追加 API），接口管理只产出指定版本的 API 控制器与验证器；两者共用同一份字段与联查配置，任一处保存后另一处自动回填。</li>
+    </ol>
+</div>
+
+<style>
+    .fa-build-steps { margin: 0; padding-left: 20px; color: #5b6880; line-height: 32px; font-size: 13px; }
+    .fa-build-steps .layui-code { margin: 0 2px; }
+    .fa-build-output {
+        margin: 0; padding: 16px 18px; max-height: 420px; overflow: auto;
+        font-family: Consolas, Monaco, "Courier New", monospace; font-size: 12.5px; line-height: 22px;
+        color: #dfe7f5; background: #10182b; border-radius: 10px; white-space: pre-wrap;
+    }
+    .fa-api-versions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 0 0 12px; }
+    .fa-api-versions-label { color: #5b6880; font-size: 12.5px; }
+    .fa-api-version-chip {
+        display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px;
+        border: 1px solid #e6ebf5; border-radius: 20px; background: #f7f9fd; color: #2c3444; font-size: 12px;
+    }
+    .fa-api-version-chip em { color: #9aa3b2; font-style: normal; }
+    .fa-api-version-chip.is-default { border-color: #9fc0ff; background: #f2f7ff; }
+    /* 生成弹窗的字段配置与多表联查样式由 admin/gen-shared 模块统一注入 */
+</style>

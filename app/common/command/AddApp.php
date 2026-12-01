@@ -203,7 +203,7 @@ class AddApp extends Command
                 $output->writeln('<comment>初始管理员：</comment>' . $this->initialAdmin['username'] . ' / ' . $this->initialAdmin['password'] . '（请登录后立即修改密码）');
             }
         } else {
-            $output->writeln('<comment>权限体系：</comment>继承总后台（共用管理员/角色/部门表）' . ($profile['subject']['enabled'] ? '；请到应用内【主体绑定】为总后台管理员分配主体' : ''));
+            $output->writeln('<comment>权限体系：</comment>继承总后台（共用管理员/角色/部门/菜单等权限相关的表）' . ($profile['subject']['enabled'] ? '；请到应用内【主体绑定】为总后台管理员分配主体' : ''));
         }
         $output->writeln('<comment>下一步：</comment>');
         $output->writeln('  1) 登录地址：/' . $name . '/login/index' . ($profile['independent'] ? '（使用本应用独立管理员账号登录）' : '（使用后台管理员账号登录）'));

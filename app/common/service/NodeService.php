@@ -187,9 +187,9 @@ class NodeService
     public static function register(string $app, string $controller, string $action, string $title = '', string $module = '', int $isMenu = 0): array
     {
         $sign = Node::sign($app, $controller, $action);
-        // action / controller 统一存规范化后的小写下划线值，保证与 sign 完全对应
+        // action / controller 统一存规范化后的值，保证与 sign 完全对应
         $action     = Node::normalize($action);
-        $controller = str_replace('.', '/', strtolower(trim($controller)));
+        $controller = Node::controller($controller);
         $row  = AuthNode::where('sign', '=', $sign)->find();
         if ($row === null) {
             AuthNode::create([

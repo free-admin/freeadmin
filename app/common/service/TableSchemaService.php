@@ -258,8 +258,18 @@ class TableSchemaService
             $rules[] = 'mobile';
         }
         if ($options !== []) {
-            $values  = array_column($options, 'value');
-            $rules[] = 'in:' . implode(',', $values);
+            $values = array_column($options, 'value');
+            // tinyint(1) 已生成 in:0,1，注释解析出的枚举不重复追加规则
+            $hasIn  = false;
+            foreach ($rules as $rule) {
+                if (str_starts_with($rule, 'in:')) {
+                    $hasIn = true;
+                    break;
+                }
+            }
+            if (!$hasIn) {
+                $rules[] = 'in:' . implode(',', $values);
+            }
         }
         if ($key === 'UNI') {
             $rules[] = 'UNIQUE';

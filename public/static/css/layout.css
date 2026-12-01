@@ -385,9 +385,28 @@ body.fa-menu-fold .fa-fold .layui-icon {
 
 .fa-top-menu .layui-nav-item > a:hover,
 .fa-top-menu .layui-nav-item.layui-this > a,
-.fa-top-menu .layui-nav-item a:hover {
+.fa-top-menu .layui-nav-item.layui-nav-itemed > a {
     color: #fff;
     background: rgba(255, 255, 255, .12) !important;
+}
+
+/* 顶栏下拉面板：白底深字；不能用上面「变白字」的通用 a:hover 规则 */
+.fa-top-menu .layui-nav-child dd a {
+    color: #4a5468;
+}
+
+.fa-top-menu .layui-nav-child dd a:hover,
+.fa-top-menu .layui-nav-child dd.layui-this a {
+    color: var(--fa-primary, #2f6bff);
+    background: var(--fa-primary-soft, rgba(47, 107, 255, .1)) !important;
+}
+
+/* 顶栏下拉面板：圆角浮层，与后台卡片风格一致 */
+.fa-top-menu .layui-nav-child {
+    padding: 6px;
+    border: 1px solid rgba(16, 24, 40, .06);
+    border-radius: 10px;
+    box-shadow: 0 12px 32px -8px rgba(16, 24, 40, .22), 0 2px 6px rgba(16, 24, 40, .06);
 }
 
 .fa-sub-menu .layui-nav-item > a:hover,
@@ -415,6 +434,16 @@ body.fa-menu-fold .fa-fold .layui-icon {
 
 .fa-layout-top .fa-top-menu {
     margin-left: 20px;
+}
+
+/* 下拉面板绝对定位在菜单项内，父级 overflow:hidden 会把它整个裁掉 */
+.fa-layout-top .fa-top-menu,
+.fa-layout-mixed .fa-sub-menu {
+    overflow: visible;
+}
+
+.fa-layout-mixed .fa-sub-menu .layui-nav-child {
+    top: 54px;
 }
 
 .fa-layout-top .fa-top-menu-full .layui-nav-itemed > .layui-nav-child {

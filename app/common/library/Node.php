@@ -28,12 +28,25 @@ class Node
      */
     public static function sign(string $app, string $controller, string $action): string
     {
-        // 控制器统一转小写并把驼峰转为下划线，保证扫描结果与请求结果一致
-        $controller = str_replace('.', '/', strtolower(trim($controller)));
+        // 控制器统一转小写、多级目录用 / 分隔，并去掉下划线：
+        // 同一控制器的 URL 段（audit_demo）与类名（AuditDemo）在权限口径上统一为 auditdemo，
+        // 保证节点扫描结果与请求 pathinfo 推导结果一致
+        $controller = self::controller($controller);
         $action     = self::normalize($action);
         $app        = strtolower(trim($app));
 
         return $app . '/' . $controller . '/' . $action;
+    }
+
+    /**
+     * 控制器段归一化：去等级目录转斜杠、去下划线、转小写
+     * audit_demo / AuditDemo / v2.AuditDemo → auditdemo / v2/auditdemo
+     * @param string $controller
+     * @return string
+     */
+    public static function controller(string $controller): string
+    {
+        return strtolower(str_replace(['_', '.'], ['', '/'], trim($controller)));
     }
 
     /**
@@ -63,6 +76,12 @@ class Node
 
         $controller = trim((string) $request->controller());
         $action     = trim((string) $request->action());
+
+        // 版本段被误识别为控制器（/api/v2/doc/index → controller=v2）：改由 pathinfo 重新推导，
+        // 保证 v2+ 接口的节点口径为 api/v2/{controller}/{action}
+        if ($controller !== '' && preg_match('/^v\d+$/i', $controller) === 1) {
+            [$controller, $action] = self::fromPath((string) $request->pathinfo(), $app);
+        }
 
         if ($controller === '') {
             [$controller, $action] = self::fromPath((string) $request->pathinfo(), $app);
@@ -99,7 +118,10 @@ class Node
             array_shift($segments);
         }
 
-        $action     = (string) array_pop($segments);
+        $action = (string) array_pop($segments);
+        // 去掉伪静态后缀：仅作用于末段动作（data.html → data）；
+        // 控制器段中的点号是多级目录分隔符（v2.doc），不能当扩展名剥离
+        $action     = (string) preg_replace('/\.[a-z0-9]+$/i', '', $action);
         $controller = implode('.', $segments);
 
         // 仅一段时视为控制器，动作取 index
@@ -107,10 +129,6 @@ class Node
             $controller = $action;
             $action     = 'index';
         }
-
-        // 去掉伪静态后缀
-        $controller = (string) preg_replace('/\.[a-z0-9]+$/i', '', $controller);
-        $action     = (string) preg_replace('/\.[a-z0-9]+$/i', '', $action);
 
         return [$controller === '' ? 'index' : $controller, $action === '' ? 'index' : $action];
     }
@@ -178,6 +196,23 @@ class Node
      * @return bool
      */
     public static function inAllow(string $sign, array $allow): bool
+    {
+        $sign = strtolower(trim($sign, '/'));
+        if (self::matchAllow($sign, $allow)) {
+            return true;
+        }
+        // 版本段忽略：v2/doc/index 与 doc/index 等价，同一份白名单对所有 API 版本生效
+        $versionless = (string) preg_replace('#^v\d+/#', '', $sign);
+        return $versionless !== $sign && self::matchAllow($versionless, $allow);
+    }
+
+    /**
+     * 白名单匹配（完全匹配或前缀通配）
+     * @param string $sign 已小写、无首尾斜杠
+     * @param array  $allow
+     * @return bool
+     */
+    protected static function matchAllow(string $sign, array $allow): bool
     {
         foreach ($allow as $rule) {
             $rule = strtolower(trim((string) $rule, '/'));
