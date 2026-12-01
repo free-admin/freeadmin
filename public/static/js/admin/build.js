@@ -405,6 +405,7 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request', 'admin/gen-shared'], function
      * @returns {void}
      */
     function loadFieldRows(row, controller) {
+        var $ = FA.$;
         var app = $('#fa-build-form select[name="app"]').val() || 'admin';
         Gen.loadFields({url: base + '/fields', table: row.table, app: app, controller: controller || ''}, function (data) {
             applyTreeConfig(data);
