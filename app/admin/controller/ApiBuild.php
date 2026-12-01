@@ -61,7 +61,7 @@ class ApiBuild extends BaseAdminController
                 $generated[] = [
                     'version' => $version,
                     'prefix'  => $prefix,
-                    'url'     => $prefix . '/' . ApiRoutes::controller($ctrl) . '/list',
+                    'url'     => $prefix . '/' . ApiRoutes::controller($ctrl) . '/' . $this->firstAction($ctrl, $version),
                 ];
             }
             $row['api_versions'] = $generated;
@@ -75,6 +75,26 @@ class ApiBuild extends BaseAdminController
             'api_versions'    => $versions,
             'default_version' => ApiRoutes::defaultVersion(),
         ]);
+    }
+
+    /**
+     * 已生成接口的首个可用动作（接口清单展示访问地址用；找不到文件时按 list 处理）
+     * @param string $controller 控制器短名（大驼峰）
+     * @param string $version    API 版本
+     * @return string
+     */
+    protected function firstAction(string $controller, string $version): string
+    {
+        $dir  = ApiRoutes::versionDirs()[$version] ?? '';
+        $file = $dir === '' ? '' : $dir . DIRECTORY_SEPARATOR . $controller . '.php';
+        $code = $file !== '' && is_file($file) ? (string) file_get_contents($file) : '';
+        foreach (['list', 'detail', 'save', 'update', 'remove'] as $action) {
+            if (str_contains($code, 'function ' . $action . '(')) {
+                return $action;
+            }
+        }
+
+        return 'list';
     }
 
     /**
@@ -154,12 +174,15 @@ class ApiBuild extends BaseAdminController
             return $this->error('API 版本未登记：' . $apiVersion . '，请先在 config/freeadmin.php 的 api.versions 中配置');
         }
 
-        // 接口动作：列表/详情固定生成，增删改按勾选输出（空串表示仅生成查询接口）
-        $actionsRaw = strtolower(trim((string) ($data['api_actions'] ?? 'save,update,remove')));
+        // 接口动作：列表/详情/增删改均按勾选输出，至少选择一项
+        $actionsRaw = strtolower(trim((string) ($data['api_actions'] ?? 'list,detail,save,update,remove')));
         $actions    = $actionsRaw === '' ? [] : array_values(array_unique(array_map('trim', explode(',', $actionsRaw))));
+        if ($actions === []) {
+            return $this->error('请至少勾选一项接口动作（list/detail/save/update/remove）');
+        }
         foreach ($actions as $action) {
-            if (!in_array($action, ['save', 'update', 'remove'], true)) {
-                return $this->error('接口动作不合法：' . $action . '（仅支持 save/update/remove）');
+            if (!in_array($action, ['list', 'detail', 'save', 'update', 'remove'], true)) {
+                return $this->error('接口动作不合法：' . $action . '（仅支持 list/detail/save/update/remove）');
             }
         }
 
@@ -224,9 +247,9 @@ class ApiBuild extends BaseAdminController
             'api_version' => $apiVersion,
             'api_actions' => $actions,
             'prefix'      => ApiRoutes::prefix($apiVersion),
-            'url'         => ApiRoutes::prefix($apiVersion) . '/' . ApiRoutes::controller($ctrl) . '/list',
+            'url'         => ApiRoutes::prefix($apiVersion) . '/' . ApiRoutes::controller($ctrl) . '/' . ($actions[0] ?? 'list'),
             'sign'        => ApiRoutes::sign(($apiVersion === ApiRoutes::defaultVersion() ? '' : $apiVersion . '/')
-                . ApiRoutes::controller($ctrl) . '/list'),
+                . ApiRoutes::controller($ctrl) . '/' . ($actions[0] ?? 'list')),
         ], '接口生成完成');
     }
 

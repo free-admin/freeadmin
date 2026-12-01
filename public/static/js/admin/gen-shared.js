@@ -61,7 +61,7 @@ define(['FA'], function (FA) {
         '.fa-build-form-wrap .layui-input-block{margin-left:82px}',
         '.fa-build-form-wrap .fa-build-options{width:100%}',
         '.fa-build-form-wrap .fa-build-options .layui-form-checkbox{margin-right:10px}',
-        '.fa-field-panel{display:flex;flex-direction:column;flex:1;min-height:0;padding:12px 24px 16px}',
+        '.fa-field-panel{display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;padding:12px 24px 16px}',
         '.fa-field-head{display:flex;align-items:center;justify-content:space-between;padding:0 0 8px}',
         '.fa-field-title{color:#2c3444;font-weight:600;font-size:13px}',
         '.fa-field-status{color:#9aa3b2;font-size:12px}',
@@ -90,13 +90,16 @@ define(['FA'], function (FA) {
         '.fa-field-move{width:22px;height:22px;margin:0 1px;padding:0;border:1px solid #e6e8eb;border-radius:3px;background:#fff;color:#5b6880;font-size:12px;line-height:20px;cursor:pointer}',
         '.fa-field-move:hover{color:#4e8cff;border-color:#4e8cff}',
         '.fa-field-loading{padding:28px 0;color:#9aa3b2;text-align:center}',
-        '.fa-join-panel-wrap{flex:none;margin:0;padding:10px 24px 12px;border-bottom:1px solid #eef0f4}',
-        '.fa-join-head{display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px}',
+        '.fa-build-body{display:flex;flex:1;min-height:0;align-items:stretch}',
+        '.fa-join-head{flex:none;display:flex;align-items:center;flex-wrap:wrap;gap:6px 12px;padding:8px 24px;border-bottom:1px solid #eef0f4;background:#fafbfd}',
         '.fa-join-switch{display:inline-flex;align-items:center;gap:6px;color:#2c3444;font-size:13px;font-weight:600;cursor:pointer}',
         '.fa-join-switch input{width:15px;height:15px;cursor:pointer}',
-        '.fa-join-head .fa-field-tip{margin-left:0}',
-        '.fa-join-panel{padding-top:10px}',
-        '.fa-join-rows{display:flex;flex-direction:column;gap:10px;margin-bottom:10px;max-height:260px;overflow:auto}',
+        '.fa-join-head .fa-field-tip{margin-left:auto}',
+        '.fa-join-panel-wrap{display:none;flex:none;flex-direction:column;width:380px;min-width:320px;max-width:42%;min-height:0;padding:12px 16px;border-right:1px solid #eef0f4;background:#fcfdff}',
+        '.fa-build-body.is-joins .fa-join-panel-wrap{display:flex}',
+        '.fa-join-panel{display:flex;flex-direction:column;flex:1;min-height:0;padding-top:2px}',
+        '.fa-join-rows{display:flex;flex-direction:column;gap:10px;margin-bottom:10px;flex:1;min-height:0;overflow:auto}',
+        '.fa-join-panel-wrap .fa-join-select{max-width:100%}',
         '.fa-join-card{padding:10px 12px;border:1px solid #e6ebf5;border-radius:8px;background:#fbfcff}',
         '.fa-join-line{display:flex;align-items:center;flex-wrap:wrap;gap:6px}',
         '.fa-join-label{color:#7b8698;font-size:12px}',
@@ -612,6 +615,8 @@ define(['FA'], function (FA) {
     function toggleJoins(enabled) {
         FA.$('#fa-join-enabled').prop('checked', !!enabled);
         FA.$('#fa-join-panel').toggle(!!enabled);
+        // 启用后主区域切换为左右分栏：左侧联查配置独立滚动，不再挤压右侧字段区高度
+        FA.$('.fa-build-body').toggleClass('is-joins', !!enabled);
     }
 
     /**

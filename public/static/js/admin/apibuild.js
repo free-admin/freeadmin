@@ -143,6 +143,25 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request', 'admin/gen-shared'], function
     }
 
     /**
+     * 弹窗初始化步骤保护：单步异常不影响其它步骤，也不影响弹窗关闭
+     * @param {Function} fn 初始化步骤
+     * @returns {void}
+     */
+    function safeInit(fn) {
+        try {
+            fn();
+        } catch (e) {
+            if (window.console && window.console.error) {
+                window.console.error('[apibuild] 弹窗初始化失败', e);
+            }
+            var $status = FA.$('#fa-field-status');
+            if ($status.length && $status.text().indexOf('正在读取') >= 0) {
+                $status.text('初始化异常：' + ((e && e.message) ? e.message : e));
+            }
+        }
+    }
+
+    /**
      * API 版本下拉选项（默认版本标注并选中）
      * @returns {string}
      */
@@ -203,10 +222,12 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request', 'admin/gen-shared'], function
             + '</div></div>';
 
         html += '<div class="layui-form-item"><label class="layui-form-label">接口动作</label><div class="layui-input-block">'
+            + switchHtml('api_list', '列表', true)
+            + switchHtml('api_detail', '详情', true)
             + switchHtml('api_save', '新增', true)
             + switchHtml('api_update', '修改', true)
             + switchHtml('api_remove', '删除', true)
-            + '<span class="fa-tip-inline" style="margin-left:8px">列表与详情固定生成，增删改按勾选输出</span>'
+            + '<span class="fa-tip-inline" style="margin-left:8px">至少勾选一项，按勾选生成对应接口</span>'
             + '</div></div>';
 
         html += '<div class="layui-form-item"><label class="layui-form-label">模块名称</label><div class="layui-input-block">'
@@ -222,12 +243,16 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request', 'admin/gen-shared'], function
 
         html += '</form>';
 
-        html += '<div class="fa-join-panel-wrap">'
-            + '<div class="fa-join-head">'
+        // 联查开关工具条（始终可见）；启用后主区域左右分栏，联查配置在左侧独立滚动
+        html += '<div class="fa-join-head">'
             + '<label class="fa-join-switch"><input type="checkbox" id="fa-join-enabled"> 启用多表联查</label>'
             + '<span class="fa-field-tip">联查字段只读输出，可参与接口返回、搜索与排序；最多 5 张联查表</span>'
-            + '</div>'
-            + '<div class="fa-join-panel" id="fa-join-panel" style="display:none">'
+            + '</div>';
+
+        html += '<div class="fa-build-body">';
+
+        html += '<div class="fa-join-panel-wrap">'
+            + '<div class="fa-join-panel" id="fa-join-panel">'
             + '<div class="fa-join-rows" id="fa-join-rows"></div>'
             + '<button type="button" class="layui-btn layui-btn-xs layui-btn-normal" id="fa-join-add">+ 添加联查表</button>'
             + '</div></div>';
@@ -263,6 +288,9 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request', 'admin/gen-shared'], function
             + '</table></div>'
             + '</div>';
 
+        // 结束左右分栏主体
+        html += '</div>';
+
         html += '</div>';
 
         FA.layui.layer.open({
@@ -273,20 +301,36 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request', 'admin/gen-shared'], function
             shadeClose: false,
             btn: ['开始生成', '取消'],
             success: function (layero) {
-                FA.layui.form.render(null, 'fa-api-form');
-                Gen.bindFieldEvents();
-                Gen.joins.init({url: base + '/joinTable', tables: rows, mainTable: row.table, mainFields: []});
-                Gen.joins.bind();
-                Gen.joins.toggle(false);
-                $(layero).find('#fa-join-enabled').on('change', function () {
-                    Gen.joins.toggle(this.checked);
-                });
-                loadFields(row, controller);
-                // 控制器或模型应用变化时重新读取已保存的字段与联查配置
-                $(layero).find('#fa-api-form input[name="controller"], #fa-api-form select[name="app"]').on('change', function () {
-                    var controller = String($('#fa-api-form input[name="controller"]').val() || '').trim();
-                    loadFields(row, controller);
-                });
+                // layer 在 success 返回后才绑定底部按钮与右上关闭事件，
+                // 初始化统一延后并逐步捕获异常：任一步骤失败也不会导致弹窗无法关闭
+                window.setTimeout(function () {
+                    safeInit(function () {
+                        FA.layui.form.render(null, 'fa-api-form');
+                    });
+                    safeInit(Gen.bindFieldEvents);
+                    safeInit(function () {
+                        Gen.joins.init({url: base + '/joinTable', tables: rows, mainTable: row.table, mainFields: []});
+                    });
+                    safeInit(Gen.joins.bind);
+                    safeInit(function () {
+                        Gen.joins.toggle(false);
+                    });
+                    safeInit(function () {
+                        $(layero).find('#fa-join-enabled').on('change', function () {
+                            Gen.joins.toggle(this.checked);
+                        });
+                    });
+                    safeInit(function () {
+                        loadFields(row, controller);
+                    });
+                    // 控制器或模型应用变化时重新读取已保存的字段与联查配置
+                    safeInit(function () {
+                        $(layero).find('#fa-api-form input[name="controller"], #fa-api-form select[name="app"]').on('change', function () {
+                            var ctrl = String($('#fa-api-form input[name="controller"]').val() || '').trim();
+                            loadFields(row, ctrl);
+                        });
+                    });
+                }, 0);
             },
             yes: function (layerIndex) {
                 var fields = Gen.collectFieldRows();
@@ -307,16 +351,17 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request', 'admin/gen-shared'], function
                 var data = FA.form.values('#fa-api-form');
                 data.force = (data.force === '1' || data.force === 1) ? '1' : '0';
                 data.api_version = String($('#fa-api-form select[name="api_version"]').val() || '');
-                // 接口动作：新增/修改/删除勾选集（列表与详情固定生成）
+                // 接口动作：列表/详情/新增/修改/删除勾选集（至少勾选一项）
                 var actions = [];
-                if (data.api_save === '1' || data.api_save === 1) {
-                    actions.push('save');
-                }
-                if (data.api_update === '1' || data.api_update === 1) {
-                    actions.push('update');
-                }
-                if (data.api_remove === '1' || data.api_remove === 1) {
-                    actions.push('remove');
+                [['api_list', 'list'], ['api_detail', 'detail'], ['api_save', 'save'], ['api_update', 'update'], ['api_remove', 'remove']].forEach(function (item) {
+                    var value = data[item[0]];
+                    if (value === '1' || value === 1) {
+                        actions.push(item[1]);
+                    }
+                });
+                if (actions.length === 0) {
+                    FA.modal.msg('请至少勾选一项接口动作', {icon: 2});
+                    return;
                 }
                 data.api_actions = actions.join(',');
                 data.table = row.table;
@@ -364,10 +409,10 @@ define(['FA', 'fa.form', 'fa.modal', 'fa.request', 'admin/gen-shared'], function
      */
     function showResult(msg, data) {
         var lines = [];
-        var actionLabels = {save: '新增', update: '修改', remove: '删除'};
-        var actions = ['列表', '详情'].concat((data.api_actions || []).map(function (action) {
+        var actionLabels = {list: '列表', detail: '详情', save: '新增', update: '修改', remove: '删除'};
+        var actions = (data.api_actions || []).map(function (action) {
             return actionLabels[action] || action;
-        }));
+        });
         lines.push('接口版本：' + FA.util.escape(data.api_version || '') + '（前缀 ' + FA.util.escape(data.prefix || '') + '）');
         lines.push('接口动作：' + FA.util.escape(actions.join('、')));
         lines.push('接口地址：' + FA.util.escape(data.url || ''));

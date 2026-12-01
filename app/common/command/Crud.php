@@ -27,7 +27,7 @@ use think\facade\Db;
  *   php think freeadmin:build --table=fa_category --controller=Category --title=分类 --tree=1 --tree-pid=pid
  * 生成：控制器、模型、验证器、view（index/add/edit）、public/static/js/{app}/{controller}.js
  * 可选：--api=1 追加 API 控制器与验证器
- * 可选：--api-actions=save,update,remove 指定 API 写操作（默认全部；列表/详情固定生成）
+ * 可选：--api-actions=list,detail,save,update,remove 指定 API 动作（默认全部，至少选择一项）
  * 可选：--api-only=1 仅生成 API 代码（接口管理页使用；模型不存在时补生成，已存在不覆盖）
  * 可选：--joins=JSON 多表联查（主表别名 t，联查表 j1..j5，联查字段只读）
  * 树状数据：--tree=1 --tree-pid=上级字段（列表树形展示、表单上级下拉、删除前校验子级）
@@ -51,8 +51,14 @@ class Crud extends Command
     /** API 版本（默认版本控制器在 app/api/controller 顶层，其余版本在 controller/{版本} 子目录） */
     protected string $apiVersion = '';
 
-    /** API 写操作动作（列表/详情固定生成；save=新增、update=修改、remove=删除） */
-    protected array $apiActions = ['save' => true, 'update' => true, 'remove' => true];
+    /** API 动作（list=列表、detail=详情、save=新增、update=修改、remove=删除；至少选择一项） */
+    protected array $apiActions = [
+        'list'   => true,
+        'detail' => true,
+        'save'   => true,
+        'update' => true,
+        'remove' => true,
+    ];
 
     /** 仅生成 API 控制器/验证器（模型不存在时补生成，已存在不覆盖） */
     protected bool $apiOnly = false;
@@ -68,6 +74,12 @@ class Crud extends Command
     protected bool $withInline = false;
     protected bool $withTab = false;
     protected bool $force = false;
+
+    /** 修改功能（编辑页、编辑按钮与更新方法） */
+    protected bool $withUpdate = true;
+
+    /** 删除功能（删除方法、删除按钮与批量删除） */
+    protected bool $withRemove = true;
 
     /** 树状数据（列表树形展示、表单上级下拉、删除前校验子级） */
     protected bool $tree = false;
@@ -104,13 +116,15 @@ class Crud extends Command
             ->addOption('api', null, Option::VALUE_OPTIONAL, '同时生成 API 接口代码 1/0', '0')
             ->addOption('api-only', null, Option::VALUE_OPTIONAL, '仅生成 API 控制器与验证器 1/0（模型不存在时补生成）', '0')
             ->addOption('api-version', null, Option::VALUE_OPTIONAL, 'API 版本（v1/v2...，默认取 freeadmin.api.prefix 的版本段）', '')
-            ->addOption('api-actions', null, Option::VALUE_OPTIONAL, 'API 写操作动作（save,update,remove 逗号分隔，默认全部；列表/详情固定生成）', 'save,update,remove')
+            ->addOption('api-actions', null, Option::VALUE_OPTIONAL, 'API 动作（list,detail,save,update,remove 逗号分隔，默认全部，至少选择一项）', 'list,detail,save,update,remove')
             ->addOption('joins', null, Option::VALUE_OPTIONAL, '多表联查配置 JSON（主表别名 t，联查表 j1..j5）', '')
             ->addOption('soft', null, Option::VALUE_OPTIONAL, '启用软删除/回收站 1/0（默认按表结构判断）', '')
             ->addOption('page', null, Option::VALUE_OPTIONAL, '列表分页 1/0', '1')
             ->addOption('export', null, Option::VALUE_OPTIONAL, '生成导出 1/0', '1')
             ->addOption('import', null, Option::VALUE_OPTIONAL, '生成导入 1/0', '0')
             ->addOption('batch', null, Option::VALUE_OPTIONAL, '生成批量删除/批量状态 1/0', '1')
+            ->addOption('update', null, Option::VALUE_OPTIONAL, '生成修改功能（编辑页/编辑按钮） 1/0', '1')
+            ->addOption('remove', null, Option::VALUE_OPTIONAL, '生成删除功能（删除按钮/批量删除） 1/0', '1')
             ->addOption('inline', null, Option::VALUE_OPTIONAL, '生成行内编辑 1/0', '0')
             ->addOption('tab', null, Option::VALUE_OPTIONAL, '表单 Tab 分组 1/0', '0')
             ->addOption('tree', null, Option::VALUE_OPTIONAL, '树状数据 1/0（如分类/部门）', '0')
@@ -186,10 +200,12 @@ class Crud extends Command
             $output->writeln('<error>  ! 控制器加载失败已跳过：' . $error . '</error>');
         }
         $output->writeln('<comment>下一步操作指引：</comment>');
+        // 接口地址与权限节点按首个已选动作生成示例（list 优先）
+        $firstAction = $this->apiActionNames()[0] ?? 'list';
         if ($this->apiOnly) {
             $apiName = ($this->apiVersion === ApiRoutes::defaultVersion() ? '' : $this->apiVersion . '/')
-                . $this->controllerLower . '/list';
-            $output->writeln('  1) 接口地址：' . ApiRoutes::prefix($this->apiVersion) . '/' . $this->controllerLower . '/list（需 Token 与签名）');
+                . $this->controllerLower . '/' . $firstAction;
+            $output->writeln('  1) 接口地址：' . ApiRoutes::prefix($this->apiVersion) . '/' . $this->controllerLower . '/' . $firstAction . '（需 Token 与签名）');
             $output->writeln('  2) 权限节点：' . ApiRoutes::sign($apiName) . '（到「角色管理」勾选后即可访问）');
             $output->writeln('  3) 接口说明：打开「接口管理 / 接口文档」查看入参与返回定义');
             return 0;
@@ -199,9 +215,9 @@ class Crud extends Command
         $output->writeln('  3) 访问 /' . $this->targetApp . '/' . $this->controllerLower . '/index 验证增删改查');
         if ($this->withApi) {
             $apiName = ($this->apiVersion === ApiRoutes::defaultVersion() ? '' : $this->apiVersion . '/')
-                . $this->controllerLower . '/list';
+                . $this->controllerLower . '/' . $firstAction;
             $output->writeln('  4) API 接口（' . $this->apiVersion . '）：' . ApiRoutes::prefix($this->apiVersion)
-                . '/' . $this->controllerLower . '/list（需 Token 与签名，权限节点 ' . ApiRoutes::sign($apiName) . '）');
+                . '/' . $this->controllerLower . '/' . $firstAction . '（需 Token 与签名，权限节点 ' . ApiRoutes::sign($apiName) . '）');
         }
         return 0;
     }
@@ -230,17 +246,23 @@ class Crud extends Command
             $this->withApi = true;
         }
         $this->apiVersion = strtolower(trim((string) $input->getOption('api-version'))) ?: ApiRoutes::defaultVersion();
-        // API 写操作动作：列表/详情固定生成，增删改按逗号清单输出（空串表示仅生成查询接口）
+        // API 动作：列表/详情/增删改均按勾选输出，至少选择一项
         $actionsRaw = $input->getOption('api-actions');
-        $actionsRaw = $actionsRaw === null ? 'save,update,remove' : strtolower(trim((string) $actionsRaw));
+        $actionsRaw = $actionsRaw === null ? 'list,detail,save,update,remove' : strtolower(trim((string) $actionsRaw));
         $actions    = $actionsRaw === '' ? [] : array_values(array_unique(array_map('trim', explode(',', $actionsRaw))));
+        if ($actions === []) {
+            $output->writeln('<error>--api-actions 至少选择一项（list,detail,save,update,remove）</error>');
+            return false;
+        }
         foreach ($actions as $action) {
-            if (!in_array($action, ['save', 'update', 'remove'], true)) {
-                $output->writeln('<error>--api-actions 仅支持 save,update,remove（逗号分隔）：' . $action . '</error>');
+            if (!in_array($action, ['list', 'detail', 'save', 'update', 'remove'], true)) {
+                $output->writeln('<error>--api-actions 仅支持 list,detail,save,update,remove（逗号分隔）：' . $action . '</error>');
                 return false;
             }
         }
         $this->apiActions = [
+            'list'   => in_array('list', $actions, true),
+            'detail' => in_array('detail', $actions, true),
             'save'   => in_array('save', $actions, true),
             'update' => in_array('update', $actions, true),
             'remove' => in_array('remove', $actions, true),
@@ -249,8 +271,14 @@ class Crud extends Command
         $this->withExport = $this->boolOpt($input, 'export');
         $this->withImport = $this->boolOpt($input, 'import');
         $this->withBatch  = $this->boolOpt($input, 'batch');
+        $this->withUpdate = $this->boolOpt($input, 'update');
+        $this->withRemove = $this->boolOpt($input, 'remove');
         $this->withInline = $this->boolOpt($input, 'inline');
         $this->withTab    = $this->boolOpt($input, 'tab');
+        // 未生成修改功能时行内编辑无处落地，自动关闭
+        if (!$this->withUpdate) {
+            $this->withInline = false;
+        }
         $this->tree       = $this->boolOpt($input, 'tree');
         $this->treePid    = trim((string) $input->getOption('tree-pid'));
         $this->force      = $this->boolOpt($input, 'force');
@@ -1167,9 +1195,11 @@ class Crud extends Command
             $appDir . 'validate' . DIRECTORY_SEPARATOR . $this->validateClass() . '.php',
             $viewDir . 'index.html',
             $viewDir . 'add.html',
-            $viewDir . 'edit.html',
             $jsDir . $this->controllerLower . '.js',
         ];
+        if ($this->withUpdate) {
+            $files[] = $viewDir . 'edit.html';
+        }
         if ($this->withImport) {
             $files[] = $viewDir . 'import.html';
         }
@@ -1205,7 +1235,9 @@ class Crud extends Command
         $this->writeFile($appDir . 'validate' . DIRECTORY_SEPARATOR . $this->validateClass() . '.php', $this->validateCode());
         $this->writeFile($viewDir . 'index.html', $this->indexViewCode());
         $this->writeFile($viewDir . 'add.html', $this->formViewCode('add'));
-        $this->writeFile($viewDir . 'edit.html', $this->formViewCode('edit'));
+        if ($this->withUpdate) {
+            $this->writeFile($viewDir . 'edit.html', $this->formViewCode('edit'));
+        }
         $this->writeFile($jsDir . $this->controllerLower . '.js', $this->jsCode());
 
         if ($this->withImport) {
@@ -1361,7 +1393,7 @@ class Crud extends Command
             $exportCols = ["'" . $this->pk . "' => 'ID'"];
         }
 
-        return strtr($this->controllerTemplate(), [
+        $map = [
             '__CTRL_NS__'        => 'app\\' . $this->targetApp . '\\controller',
             '__MODEL_NS__'       => 'app\\' . $this->targetApp . '\\model\\' . $this->modelClass(),
             '__MODEL__'          => $this->modelClass() . 'Model',
@@ -1409,8 +1441,14 @@ class Crud extends Command
             '__SUBJECT_FILL_EDIT__'   => $subject['fill_edit'],
             '__SUBJECT_GUARD_EDIT__'  => $subject['guard_edit'],
             '__SUBJECT_GUARD_DEL__'   => $subject['guard_del'],
+            '__TRASH_USE__'           => $this->withRemove ? "use app\\common\\service\\TrashService;\n" : '',
             '__SUBJECT_METHODS__'     => $subject['methods'],
-        ]);
+        ];
+        // 修改/删除功能按选项生成：关闭时不输出对应方法与权限节点
+        $map['__EDIT_METHOD__']   = $this->withUpdate ? strtr($this->editMethodTemplate(), $map) : '';
+        $map['__DELETE_METHOD__'] = $this->withRemove ? strtr($this->deleteMethodTemplate(), $map) : '';
+
+        return strtr($this->controllerTemplate(), $map);
     }
 
     /**
@@ -1662,8 +1700,7 @@ namespace __CTRL_NS__;
 use app\common\attribute\AuthNode;
 use app\common\base\BaseAdminController;
 use app\common\library\excel\Excel;
-use app\common\service\TrashService;
-use __MODEL_NS__ as __MODEL__;
+__TRASH_USE__use __MODEL_NS__ as __MODEL__;
 use __VALIDATE_NS__;
 __TREE_USE__use think\App;
 use think\db\BaseQuery;
@@ -1741,52 +1778,7 @@ __SUBJECT_FILL_ADD__        $this->validate(__VALIDATE__::class, $data, 'add');
 
         return $this->success(['__PK__' => (int) $model->getData('__PK__')], '新增成功');
     }
-
-    /**
-     * 编辑
-     * @return Response
-     */
-    #[AuthNode(title: '编辑__TITLE__', module: '__MODULE__')]
-    public function edit(): Response
-    {
-        $id  = (int) $this->request->param('__PK__', 0);
-        $row = __MODEL__::find($id);
-        if ($row === null) {
-            return $this->error('数据不存在');
-        }
-__SUBJECT_GUARD_EDIT__        if (!$this->request->isPost()) {
-            return $this->page('__VIEW__/edit', ['page_title' => '编辑__TITLE__', 'row' => $row->toArray()__TREE_PAGE_EDIT__]);
-        }
-
-        $data = $this->filterForm($this->only(self::FORM_FIELDS));
-__SUBJECT_FILL_EDIT__        $this->validate(__VALIDATE__::class, array_merge($data, ['__PK__' => $id]), 'edit');
-__TREE_GUARD_EDIT__
-        $row->save($data);
-
-        return $this->success(['__PK__' => $id], '保存成功');
-    }
-
-    /**
-     * 删除（支持单个 id 与批量 ids，软删除同步写回收站）
-     * @return Response
-     */
-    #[AuthNode(title: '删除__TITLE__', module: '__MODULE__')]
-    public function delete(): Response
-    {
-        $ids = $this->parseIds();
-        if ($ids === []) {
-            return $this->error('请选择要删除的数据');
-        }
-__TREE_GUARD_DELETE__        $rows  = __MODEL__::whereIn('__PK__', $ids)->select();
-        $count = 0;
-        foreach ($rows as $row) {
-__SUBJECT_GUARD_DEL__            TrashService::delete('__TABLE__', $row, $row['__PK__'], '__APP__');
-            $count++;
-        }
-
-        return $this->success(['count' => $count], '已删除 ' . $count . ' 条数据');
-    }
-__STATUS_METHOD____EXPORT_METHOD____IMPORT_METHOD____INLINE_METHOD__
+__EDIT_METHOD____DELETE_METHOD____STATUS_METHOD____EXPORT_METHOD____IMPORT_METHOD____INLINE_METHOD__
     /**
      * 构造列表查询（非联查交给模型 scopeSearch；联查时主表别名 t，条件统一限定别名）
      * @param array $params
@@ -1838,6 +1830,73 @@ __BUILD_QUERY_BODY__    }
         return $data;
     }
 __SUBJECT_METHODS____RANGE_METHOD____TREE_METHODS__}
+
+PHP;
+    }
+
+    /**
+     * 编辑方法（--update=1 时生成，关闭时不输出方法与权限节点）
+     * @return string
+     */
+    protected function editMethodTemplate(): string
+    {
+        return <<<'PHP'
+
+    /**
+     * 编辑
+     * @return Response
+     */
+    #[AuthNode(title: '编辑__TITLE__', module: '__MODULE__')]
+    public function edit(): Response
+    {
+        $id  = (int) $this->request->param('__PK__', 0);
+        $row = __MODEL__::find($id);
+        if ($row === null) {
+            return $this->error('数据不存在');
+        }
+__SUBJECT_GUARD_EDIT__        if (!$this->request->isPost()) {
+            return $this->page('__VIEW__/edit', ['page_title' => '编辑__TITLE__', 'row' => $row->toArray()__TREE_PAGE_EDIT__]);
+        }
+
+        $data = $this->filterForm($this->only(self::FORM_FIELDS));
+__SUBJECT_FILL_EDIT__        $this->validate(__VALIDATE__::class, array_merge($data, ['__PK__' => $id]), 'edit');
+__TREE_GUARD_EDIT__
+        $row->save($data);
+
+        return $this->success(['__PK__' => $id], '保存成功');
+    }
+
+PHP;
+    }
+
+    /**
+     * 删除方法（--remove=1 时生成，关闭时不输出方法与权限节点）
+     * @return string
+     */
+    protected function deleteMethodTemplate(): string
+    {
+        return <<<'PHP'
+
+    /**
+     * 删除（支持单个 id 与批量 ids，软删除同步写回收站）
+     * @return Response
+     */
+    #[AuthNode(title: '删除__TITLE__', module: '__MODULE__')]
+    public function delete(): Response
+    {
+        $ids = $this->parseIds();
+        if ($ids === []) {
+            return $this->error('请选择要删除的数据');
+        }
+__TREE_GUARD_DELETE__        $rows  = __MODEL__::whereIn('__PK__', $ids)->select();
+        $count = 0;
+        foreach ($rows as $row) {
+__SUBJECT_GUARD_DEL__            TrashService::delete('__TABLE__', $row, $row['__PK__'], '__APP__');
+            $count++;
+        }
+
+        return $this->success(['count' => $count], '已删除 ' . $count . ' 条数据');
+    }
 
 PHP;
     }
@@ -2670,7 +2729,7 @@ HTML;
         $lines = [];
         $lines[] = '        <button type="button" class="layui-btn layui-btn-sm" data-auth="' . $base . '/add" data-fa-op="add">'
             . '<i class="layui-icon layui-icon-add-1"></i> 新增' . $this->escape($this->title) . '</button>';
-        if ($this->withBatch) {
+        if ($this->withBatch && $this->withRemove) {
             $lines[] = '        <button type="button" class="layui-btn layui-btn-sm layui-btn-danger" data-auth="' . $base . '/delete" data-fa-op="batchDelete">'
                 . '<i class="layui-icon layui-icon-delete"></i> 批量删除</button>';
         }
@@ -3396,21 +3455,33 @@ JS;
      */
     protected function jsTableOptionsCode(): string
     {
-        $operate = ['edit', 'delete'];
-        $batch   = [];
+        $operate = [];
+        if ($this->withUpdate) {
+            $operate[] = 'edit';
+        }
+        if ($this->withRemove) {
+            $operate[] = 'delete';
+        }
+        $batch = [];
         if ($this->withBatch) {
-            $batch[] = 'delete';
+            if ($this->withRemove) {
+                $batch[] = 'delete';
+            }
             if (isset($this->fields['status'])) {
                 $batch[] = 'status';
             }
         }
 
         $lines = [];
-        $lines[] = "        operate: ['" . implode("', '", $operate) . "']";
-        $lines[] = "        batch: ['" . implode("', '", $batch) . "']";
+        $lines[] = '        operate: ' . $this->jsArrayList($operate);
+        $lines[] = '        batch: ' . $this->jsArrayList($batch);
         $lines[] = "        addUrl: BASE + '/add'";
-        $lines[] = "        editUrl: BASE + '/edit'";
-        $lines[] = "        deleteUrl: BASE + '/delete'";
+        if ($this->withUpdate) {
+            $lines[] = "        editUrl: BASE + '/edit'";
+        }
+        if ($this->withRemove) {
+            $lines[] = "        deleteUrl: BASE + '/delete'";
+        }
         if (isset($this->fields['status'])) {
             $lines[] = "        statusUrl: BASE + '/status'";
         }
@@ -3428,6 +3499,16 @@ JS;
     }
 
     /**
+     * JS 字符串数组字面量（空数组输出 []）
+     * @param array<string> $items
+     * @return string
+     */
+    protected function jsArrayList(array $items): string
+    {
+        return '[' . implode(', ', array_map(static fn (string $item): string => "'" . $item . "'", $items)) . ']';
+    }
+
+    /**
      * JS 单引号字符串转义
      * @param string $text
      * @return string
@@ -3438,13 +3519,13 @@ JS;
     }
 
     /**
-     * 本次生成的 API 动作清单（列表/详情固定，增删改按勾选）
+     * 本次生成的 API 动作清单（按 list/detail/save/update/remove 固定顺序）
      * @return array<string>
      */
     protected function apiActionNames(): array
     {
-        $names = ['list', 'detail'];
-        foreach (['save', 'update', 'remove'] as $action) {
+        $names = [];
+        foreach (['list', 'detail', 'save', 'update', 'remove'] as $action) {
             if ($this->apiActions[$action]) {
                 $names[] = $action;
             }
@@ -3502,7 +3583,9 @@ JS;
                 : "        foreach (\$out as &\$row) {\n" . implode("\n", $this->formatLines()) . "\n        }\n        unset(\$row);",
         ];
 
-        // 写操作动作按勾选输出（列表/详情固定生成）；方法块内同样含占位符，先单独渲染
+        // 各动作方法块内含占位符，先单独渲染（list/detail 也可取消勾选）
+        $map['__LIST_METHOD__']        = $this->apiActions['list'] ? strtr($this->apiListMethodTemplate(), $map) : '';
+        $map['__DETAIL_METHOD__']      = $this->apiActions['detail'] ? strtr($this->apiDetailMethodTemplate(), $map) : '';
         $map['__SAVE_METHOD__']        = $this->apiActions['save'] ? strtr($this->apiSaveMethodTemplate(), $map) : '';
         $map['__UPDATE_METHOD__']      = $this->apiActions['update'] ? strtr($this->apiUpdateMethodTemplate(), $map) : '';
         $map['__REMOVE_METHOD__']      = $this->apiActions['remove'] ? strtr($this->apiRemoveMethodTemplate(), $map) : '';
@@ -3575,42 +3658,7 @@ __SELECT_FIELD_CONST__
         $this->model = new __MODEL__();
     }
 
-    /**
-     * 列表
-     * @return Response
-     */
-    #[ApiDoc(title: '__TITLE__列表', group: '__MODULE__', method: 'GET', param: '__PARAM_LIST__', return: 'list,count,page,limit')]
-    #[AuthNode(title: 'API-__TITLE__列表', module: '__MODULE__', app: 'api')]
-    public function list(): Response
-    {
-        $this->needNode();
-        [$page, $limit] = $this->pageParam();
-        $params = $this->only(self::FILTER_FIELDS);
-        $count  = $this->buildQuery($params)->count();
-        $rows   = $this->buildQuery($params)__LIST_FIELD__->order($this->sortParam())->page($page, $limit)->select()->toArray();
-
-        return $this->apiTable($this->formatRows($rows), $count);
-    }
-
-    /**
-     * 详情
-     * @return Response
-     */
-    #[ApiDoc(title: '__TITLE__详情', group: '__MODULE__', method: 'GET', param: '__PK__:int:否:主键', return: '单条记录')]
-    #[AuthNode(title: 'API-__TITLE__详情', module: '__MODULE__', app: 'api')]
-    public function detail(): Response
-    {
-        $this->needNode();
-        $id  = (int) $this->request->param('__PK__', 0);
-        $row = __DETAIL_QUERY__;
-        if ($row === null) {
-            return $this->apiError('数据不存在', 404);
-        }
-
-        return $this->apiSuccess($this->formatRows([$row->toArray()])[0]);
-    }
-
-__SAVE_METHOD____UPDATE_METHOD____REMOVE_METHOD__    /**
+__LIST_METHOD____DETAIL_METHOD____SAVE_METHOD____UPDATE_METHOD____REMOVE_METHOD__    /**
      * 构造查询（非联查交给模型 scopeSearch；联查时主表别名 t，条件统一限定别名）
      * @param array $params
      * @return BaseQuery
@@ -3655,6 +3703,61 @@ __FORMAT_LINES__
     }
 
 __FILTER_FORM_METHOD__}
+
+PHP;
+    }
+
+    /**
+     * API 列表方法模板（--api-actions 含 list 时输出）
+     * @return string
+     */
+    protected function apiListMethodTemplate(): string
+    {
+        return <<<'PHP'
+    /**
+     * 列表
+     * @return Response
+     */
+    #[ApiDoc(title: '__TITLE__列表', group: '__MODULE__', method: 'GET', param: '__PARAM_LIST__', return: 'list,count,page,limit')]
+    #[AuthNode(title: 'API-__TITLE__列表', module: '__MODULE__', app: 'api')]
+    public function list(): Response
+    {
+        $this->needNode();
+        [$page, $limit] = $this->pageParam();
+        $params = $this->only(self::FILTER_FIELDS);
+        $count  = $this->buildQuery($params)->count();
+        $rows   = $this->buildQuery($params)__LIST_FIELD__->order($this->sortParam())->page($page, $limit)->select()->toArray();
+
+        return $this->apiTable($this->formatRows($rows), $count);
+    }
+
+PHP;
+    }
+
+    /**
+     * API 详情方法模板（--api-actions 含 detail 时输出）
+     * @return string
+     */
+    protected function apiDetailMethodTemplate(): string
+    {
+        return <<<'PHP'
+    /**
+     * 详情
+     * @return Response
+     */
+    #[ApiDoc(title: '__TITLE__详情', group: '__MODULE__', method: 'GET', param: '__PK__:int:否:主键', return: '单条记录')]
+    #[AuthNode(title: 'API-__TITLE__详情', module: '__MODULE__', app: 'api')]
+    public function detail(): Response
+    {
+        $this->needNode();
+        $id  = (int) $this->request->param('__PK__', 0);
+        $row = __DETAIL_QUERY__;
+        if ($row === null) {
+            return $this->apiError('数据不存在', 404);
+        }
+
+        return $this->apiSuccess($this->formatRows([$row->toArray()])[0]);
+    }
 
 PHP;
     }

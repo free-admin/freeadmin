@@ -65,7 +65,7 @@ class Build extends BaseAdminController
             return $this->error('请求方式错误');
         }
 
-        $data  = $this->only(['app', 'table', 'controller', 'module', 'title', 'api', 'api_version', 'api_actions', 'soft', 'page', 'export', 'import', 'batch', 'inline', 'tab', 'tree', 'tree_pid', 'force', 'fields', 'joins']);
+        $data  = $this->only(['app', 'table', 'controller', 'module', 'title', 'api', 'api_version', 'api_actions', 'soft', 'page', 'export', 'import', 'batch', 'update', 'remove', 'inline', 'tab', 'tree', 'tree_pid', 'force', 'fields', 'joins']);
         $table = GenConfigService::normalizeTable((string) ($data['table'] ?? ''));
         if ($table === '') {
             return $this->error('请选择合法的数据表');
@@ -96,12 +96,15 @@ class Build extends BaseAdminController
                 return $this->error('API 版本未登记：' . $apiVersion . '，请先在 config/freeadmin.php 的 api.versions 中配置');
             }
             $params[] = '--api-version=' . $apiVersion;
-            // 接口动作：列表/详情固定生成，增删改按勾选输出（空串表示仅生成查询接口）
-            $actionsRaw = strtolower(trim((string) ($data['api_actions'] ?? 'save,update,remove')));
+            // 接口动作：列表/详情/增删改均按勾选输出，至少选择一项
+            $actionsRaw = strtolower(trim((string) ($data['api_actions'] ?? 'list,detail,save,update,remove')));
             $actions    = $actionsRaw === '' ? [] : array_values(array_unique(array_map('trim', explode(',', $actionsRaw))));
+            if ($actions === []) {
+                return $this->error('请至少勾选一项接口动作（list/detail/save/update/remove）');
+            }
             foreach ($actions as $action) {
-                if (!in_array($action, ['save', 'update', 'remove'], true)) {
-                    return $this->error('API 动作不合法：' . $action . '（仅支持 save/update/remove）');
+                if (!in_array($action, ['list', 'detail', 'save', 'update', 'remove'], true)) {
+                    return $this->error('API 动作不合法：' . $action . '（仅支持 list/detail/save/update/remove）');
                 }
             }
             $params[] = '--api-actions=' . implode(',', $actions);
@@ -112,8 +115,10 @@ class Build extends BaseAdminController
                 $params[] = '--' . $key . '=' . $value;
             }
         }
-        foreach (['api', 'page', 'export', 'import', 'batch', 'inline', 'tab', 'force'] as $key) {
-            $params[] = '--' . $key . '=' . ((string) ($data[$key] ?? '0') === '1' ? '1' : '0');
+        foreach (['api', 'page', 'export', 'import', 'batch', 'update', 'remove', 'inline', 'tab', 'force'] as $key) {
+            // 修改/删除为后加选项，未提交时按开启处理，避免旧页面缓存生成残缺 CRUD
+            $default  = in_array($key, ['update', 'remove'], true) ? '1' : '0';
+            $params[] = '--' . $key . '=' . ((string) ($data[$key] ?? $default) === '1' ? '1' : '0');
         }
         if (isset($data['soft']) && $data['soft'] !== '') {
             $params[] = '--soft=' . ((string) $data['soft'] === '1' ? '1' : '0');
