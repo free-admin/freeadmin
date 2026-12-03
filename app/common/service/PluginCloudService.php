@@ -10,6 +10,7 @@ declare(strict_types=1);
 namespace app\common\service;
 
 use app\common\exception\ApiException;
+use app\common\library\cloud\Endpoint;
 use think\facade\Session;
 
 /**
@@ -22,16 +23,12 @@ use think\facade\Session;
 class PluginCloudService
 {
     /**
-     * 云服务地址
+     * 云服务地址（内置混淆端点，无配置项覆盖）
      * @return string
      */
     public static function serviceUrl(): string
     {
-        $url = rtrim(trim((string) config('plugin.service_url', '')), '/');
-        if ($url === '') {
-            throw new ApiException(1, '未配置云服务地址（.env 的 [PLUGIN] SERVICE_URL）');
-        }
-        return $url;
+        return Endpoint::url();
     }
 
     /**
@@ -290,8 +287,8 @@ class PluginCloudService
             CURLOPT_MAXREDIRS      => 3,
             CURLOPT_CONNECTTIMEOUT => (int) ($cfg['connect'] ?? 10),
             CURLOPT_TIMEOUT        => (int) ($cfg['timeout'] ?? 15),
-            CURLOPT_SSL_VERIFYPEER => (bool) ($cfg['verify_ssl'] ?? true),
-            CURLOPT_SSL_VERIFYHOST => (bool) ($cfg['verify_ssl'] ?? true) ? 2 : 0,
+            CURLOPT_SSL_VERIFYPEER => Endpoint::verifySsl(),
+            CURLOPT_SSL_VERIFYHOST => Endpoint::verifySsl() ? 2 : 0,
         ]);
         curl_setopt($ch, CURLOPT_HEADERFUNCTION, static function ($ch, string $line) use (&$responseHeaders): int {
             $pos = strpos($line, ':');

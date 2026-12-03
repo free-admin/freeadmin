@@ -8,14 +8,12 @@
 declare(strict_types=1);
 
 return [
-    // 云服务地址（如 https://service.example.com，不带末尾斜杠）
-    'service_url' => env('plugin.service_url', ''),
+    // 云服务地址：内置在 app\common\library\cloud\Endpoint（混淆存储，无配置项，不可改写）
 
     // HTTP 请求设置（云服务调用）
     'http' => [
         'timeout'    => 15,
         'connect'    => 10,
-        'verify_ssl' => (bool) env('plugin.http_verify_ssl', true),
         'user_agent' => 'FreeAdmin-Plugin-Client/1.0',
     ],
 

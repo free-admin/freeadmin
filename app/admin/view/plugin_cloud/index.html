@@ -8,7 +8,7 @@
         <div class="layui-card-header">站点信息</div>
         <div class="layui-card-body">
             <table class="layui-table fa-info-table"><tbody>
-                <tr><th>云服务地址</th><td>{if condition="$service_url !== ''"}{$service_url|htmlentities}{else/}<span style="color:#ff5722;">未配置（.env 的 PLUGIN_SERVICE_URL）</span>{/if}</td></tr>
+                <tr><th>云服务地址</th><td>{if condition="$service_url !== ''"}{$service_url|htmlentities}<span class="layui-word-aux" style="margin-left:8px;">（内置核心代码，不可修改）</span>{else/}<span style="color:#ff5722;">端点未初始化</span>{/if}</td></tr>
                 <tr><th>站点标识 site_id</th><td>{$site_id|htmlentities}</td></tr>
                 <tr><th>站点域名</th><td>{$site_domain|htmlentities}</td></tr>
                 <tr><th>OAuth 回调地址</th><td>{$redirect_uri|htmlentities}</td></tr>

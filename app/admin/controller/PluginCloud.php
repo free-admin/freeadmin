@@ -35,7 +35,7 @@ class PluginCloud extends BaseAdminController
             'site_id'      => PluginCloudService::siteId(),
             'site_domain'  => PluginCloudService::siteDomain(),
             'redirect_uri' => PluginCloudService::redirectUri(),
-            'service_url'  => (string) config('plugin.service_url', ''),
+            'service_url'  => PluginCloudService::serviceUrl(),
         ]);
     }
 
