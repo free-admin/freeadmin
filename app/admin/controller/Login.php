@@ -111,6 +111,9 @@ class Login extends BaseAdminController
             (string) ($data['captcha'] ?? '')
         );
 
+        // 插件钩子：登录成功后（admin.login.after）
+        \app\common\service\PluginRuntime::dispatch('admin.login.after', $admin);
+
         return $this->success([
             'nickname' => $admin['nickname'],
             'url'      => (string) config('freeadmin.admin.home_url', '/admin/index/index'),
@@ -124,7 +127,11 @@ class Login extends BaseAdminController
     #[AuthNode(title: '退出登录', module: '登录')]
     public function logout(): Response
     {
+        $admin = $this->admin;
         AdminService::logout();
+
+        // 插件钩子：退出登录后（admin.logout.after）
+        \app\common\service\PluginRuntime::dispatch('admin.logout.after', $admin);
 
         if ($this->request->isAjax()) {
             return $this->success(['url' => (string) config('freeadmin.admin.login_url')], '已退出登录');

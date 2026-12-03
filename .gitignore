@@ -17,6 +17,10 @@ composer.lock
 /public/storage/*
 !/public/storage/.gitkeep
 
+# 插件安装目录（运行时装安装，仅保留目录占位）
+/plugins/*
+!/plugins/.gitkeep
+
 # 面板/服务器在站点根目录生成的占位文件（站点根目录应指向 public/）
 /.user.ini
 /index.html

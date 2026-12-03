@@ -1,0 +1,69 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    云账号（OAuth 授权码 + PKCE 主方式；账号密码直连备选）
+    脚本：public/static/js/admin/plugin_cloud.js
+-->
+<div class="fa-block">
+    <div class="layui-card" style="margin-bottom:12px;">
+        <div class="layui-card-header">站点信息</div>
+        <div class="layui-card-body">
+            <table class="layui-table fa-info-table"><tbody>
+                <tr><th>云服务地址</th><td>{if condition="$service_url !== ''"}{$service_url|htmlentities}{else/}<span style="color:#ff5722;">未配置（.env 的 PLUGIN_SERVICE_URL）</span>{/if}</td></tr>
+                <tr><th>站点标识 site_id</th><td>{$site_id|htmlentities}</td></tr>
+                <tr><th>站点域名</th><td>{$site_domain|htmlentities}</td></tr>
+                <tr><th>OAuth 回调地址</th><td>{$redirect_uri|htmlentities}</td></tr>
+            </tbody></table>
+            <div class="layui-word-aux">以上信息用于云侧授权绑定；站点迁移后需在云服务用户端解绑旧站点并绑定新 site_id。</div>
+        </div>
+    </div>
+
+    <div class="layui-card" style="margin-bottom:12px;">
+        <div class="layui-card-header">云账号状态</div>
+        <div class="layui-card-body" id="cloud-status">
+            {if condition="$logged_in == 1"}
+            <p>已登录：
+                <strong>{if condition="!empty($profile.nickname)"}{$profile.nickname|htmlentities}{else/}{if condition="!empty($profile.account)"}{$profile.account|htmlentities}{else/}云用户{/if}{/if}</strong>
+                {if condition="!empty($profile.account)"}<span class="layui-word-aux">（{$profile.account|htmlentities}）</span>{/if}
+            </p>
+            <div style="margin-top:10px;">
+                <button type="button" class="layui-btn layui-btn-sm layui-btn-primary" data-fa-cloud="refresh">刷新账号信息</button>
+                <button type="button" class="layui-btn layui-btn-sm layui-btn-danger" data-fa-cloud="logout">退出云账号</button>
+            </div>
+            {else/}
+            <p>尚未登录云账号。登录后可浏览插件市场、购买与下载插件。</p>
+            <div style="margin-top:10px;">
+                <button type="button" class="layui-btn layui-btn-sm layui-btn-normal" data-fa-cloud="login">
+                    <i class="layui-icon layui-icon-login-qq"></i> 云登录（推荐）
+                </button>
+                <button type="button" class="layui-btn layui-btn-sm layui-btn-primary" data-fa-cloud="toggle-password">账号密码登录（备选）</button>
+            </div>
+            {/if}
+        </div>
+    </div>
+
+    <div class="layui-card" id="password-card" style="display:none;">
+        <div class="layui-card-header">账号密码直连（仅特殊环境使用，密码不落盘）</div>
+        <div class="layui-card-body">
+            <form class="layui-form" id="password-form" lay-filter="password-form">
+                <div class="layui-form-item">
+                    <label class="layui-form-label">云账号</label>
+                    <div class="layui-input-inline" style="width:260px">
+                        <input type="text" name="username" class="layui-input" placeholder="邮箱或手机号" autocomplete="username">
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <label class="layui-form-label">密码</label>
+                    <div class="layui-input-inline" style="width:260px">
+                        <input type="password" name="password" class="layui-input" placeholder="云账号密码" autocomplete="current-password">
+                    </div>
+                </div>
+                <div class="layui-form-item">
+                    <div class="layui-input-block">
+                        <button type="submit" class="layui-btn" lay-submit lay-filter="fa-password-submit">登录</button>
+                    </div>
+                </div>
+            </form>
+            <div class="layui-word-aux">优先使用上方 OAuth 云登录；直连方式仅保存 Token，密码不会写入数据库。</div>
+        </div>
+    </div>
+</div>

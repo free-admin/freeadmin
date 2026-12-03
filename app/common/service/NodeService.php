@@ -315,8 +315,11 @@ class NodeService
             $result['apps'][$appName] = $count;
         }
 
-        // 源码中已消失的方法置为禁用
-        foreach (AuthNode::field('id,app,sign,status')->select() as $row) {
+        // 源码中已消失的方法置为禁用（插件注册节点不参与扫描，避免被误禁用）
+        foreach (AuthNode::field('id,app,sign,status,plugin_code')->select() as $row) {
+            if ((string) ($row['plugin_code'] ?? '') !== '') {
+                continue;
+            }
             $rowApp = (string) $row['app'];
             if ($app !== '*' && $rowApp !== $app) {
                 continue;

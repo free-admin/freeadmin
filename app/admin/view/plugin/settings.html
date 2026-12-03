@@ -1,0 +1,49 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    插件设置（按 plugin.json settings schema 自动渲染）
+    脚本：public/static/js/admin/plugin.js（action=settings 分支）
+-->
+<div class="fa-block">
+    <form class="layui-form" id="settings-form" lay-filter="settings-form">
+        <input type="hidden" name="code" value="{$code|htmlentities}">
+        {foreach name="schema" item="item" key="field"}
+        <div class="layui-form-item">
+            <label class="layui-form-label">{$item.title|htmlentities}</label>
+            <div class="layui-input-block" style="max-width:480px">
+                {switch $item.type}
+                {case value="textarea"}
+                <textarea name="{$field}" class="layui-textarea" placeholder="{$item.title|htmlentities}">{if condition="isset($values[$field])"}{$values[$field]|htmlentities}{/if}</textarea>
+                {/case}
+                {case value="select"}
+                <select name="{$field}">
+                    {foreach name="item.options" item="label" key="val"}
+                    <option value="{$val|htmlentities}" {if condition="isset($values[$field]) && (string)$values[$field] === (string)$val"}selected{/if}>{$label|htmlentities}</option>
+                    {/foreach}
+                </select>
+                {/case}
+                {case value="switch"}
+                <select name="{$field}">
+                    <option value="1" {if condition="isset($values[$field]) && (int)$values[$field] === 1"}selected{/if}>开启</option>
+                    <option value="0" {if condition="!isset($values[$field]) || (int)$values[$field] === 0"}selected{/if}>关闭</option>
+                </select>
+                {/case}
+                {case value="number"}
+                <input type="number" name="{$field}" class="layui-input" value="{if condition="isset($values[$field])"}{$values[$field]|htmlentities}{/if}">
+                {/case}
+                {case value="password"}
+                <input type="password" name="{$field}" class="layui-input" value="{if condition="isset($values[$field])"}{$values[$field]|htmlentities}{/if}" autocomplete="new-password">
+                {/case}
+                {default /}
+                <input type="text" name="{$field}" class="layui-input" value="{if condition="isset($values[$field])"}{$values[$field]|htmlentities}{/if}">
+                {/switch}
+                {if condition="!empty($item.required)"}<div class="layui-word-aux">必填</div>{/if}
+            </div>
+        </div>
+        {/foreach}
+        <div class="layui-form-item">
+            <div class="layui-input-block">
+                <button type="submit" class="layui-btn" lay-submit lay-filter="fa-submit">保存设置</button>
+            </div>
+        </div>
+    </form>
+</div>

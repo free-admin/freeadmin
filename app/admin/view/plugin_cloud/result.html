@@ -1,0 +1,38 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!-- OAuth 回调结果页（顶层窗口打开，自动返回后台首页） -->
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>云登录结果</title>
+    <link rel="stylesheet" href="/static/layui/css/layui.css">
+</head>
+<body style="padding:60px 24px;background:#f6f7fb;">
+<div style="max-width:560px;margin:0 auto;background:#fff;border-radius:8px;padding:32px;box-shadow:0 4px 16px rgba(0,0,0,.06);">
+    <h2 style="margin:0 0 16px;font-size:20px;color:{if condition="$success == 1"}#16b777{else/}#ff5722{/if};">
+        {if condition="$success == 1"}云登录成功{else/}云登录失败{/if}
+    </h2>
+    <p style="font-size:14px;line-height:1.8;color:#555;">{$message|htmlentities}</p>
+    <p style="font-size:13px;color:#999;margin-top:24px;">页面将在 <span id="countdown">3</span> 秒后返回后台首页，也可点击下方按钮立即返回。</p>
+    <p style="margin-top:16px;">
+        <a href="{$redirect|htmlentities}" id="back-link" class="layui-btn layui-btn-normal">返回后台</a>
+    </p>
+</div>
+<script>
+(function () {
+    var left = 3;
+    var el = document.getElementById('countdown');
+    var timer = setInterval(function () {
+        left--;
+        if (el) { el.textContent = String(left); }
+        if (left <= 0) {
+            clearInterval(timer);
+            var target = '{$redirect|raw}';
+            (window.top || window).location.replace(target);
+        }
+    }, 1000);
+})();
+</script>
+</body>
+</html>

@@ -1,9 +1,11 @@
 {
-    "name": "freeadmin/freeadmin",
-    "description": "FreeAdmin —— 免费开源、多应用架构的 PHP 后台快速开发框架（ThinkPHP 8.1 + Layui 2.11）",
+    "name": "freeadmin/freeadmin-plugin",
+    "description": "FreeAdmin 插件版 —— 支持插件市场与插件运行时（钩子/事件总线）的 PHP 后台快速开发框架（ThinkPHP 8.1 + Layui 2.11）",
     "type": "project",
     "keywords": [
         "freeadmin",
+        "freeadmin-plugin",
+        "plugin-market",
         "ThinkPHP8",
         "Layui",
         "RBAC",

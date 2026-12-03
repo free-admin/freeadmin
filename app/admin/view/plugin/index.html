@@ -1,0 +1,43 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    本地插件列表
+    脚本：public/static/js/admin/plugin.js
+-->
+<div class="fa-block">
+    <form class="layui-form fa-search-form" id="search-form" lay-filter="search-form">
+        <div class="layui-form-item">
+            <div class="layui-inline">
+                <label class="layui-form-label">关键词</label>
+                <div class="layui-input-inline" style="width:200px">
+                    <input type="text" name="keyword" class="layui-input" placeholder="插件标识或名称" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">状态</label>
+                <div class="layui-input-inline" style="width:110px">
+                    <select name="status" allow-clear>
+                        <option value="">全部</option>
+                        <option value="1">启用</option>
+                        <option value="0">停用</option>
+                    </select>
+                </div>
+            </div>
+            <div class="layui-inline">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-search"><i class="layui-icon layui-icon-search"></i> 查询</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+
+    <div class="fa-toolbar" id="toolbar">
+        <button type="button" class="layui-btn layui-btn-sm" id="fa-install-btn" data-auth="admin/plugin/install">
+            <i class="layui-icon layui-icon-upload"></i> 上传安装
+        </button>
+        <button type="button" class="layui-btn layui-btn-sm layui-btn-normal" id="fa-upgrade-btn" data-auth="admin/plugin/upgrade">
+            <i class="layui-icon layui-icon-up"></i> 上传升级
+        </button>
+        <span class="layui-word-aux" style="margin-left:8px">插件包格式：zip（含 plugin.json），由插件市场下载或上传本地包</span>
+    </div>
+
+    <table class="layui-hide" id="table" lay-filter="table"></table>
+</div>

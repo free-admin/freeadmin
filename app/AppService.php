@@ -28,20 +28,20 @@ class AppService extends Service
             \app\common\command\Install::class,
             \app\common\command\ScanNode::class,
             \app\common\command\MenuSync::class,
-            \app\common\command\Crud::class,
-            \app\common\command\AddApp::class,
             \app\common\command\RegionImport::class,
             \app\common\command\CrontabRun::class,
         ]);
     }
 
     /**
-     * 启动阶段：准备运行期目录
+     * 启动阶段：准备运行期目录 + 启动插件运行时
      * @return void
      */
     public function boot(): void
     {
         $this->ensureDirectory();
+        // 插件运行时：加载启用插件、注册自动加载与事件订阅（无插件时零成本）
+        \app\common\service\PluginRuntime::boot();
     }
 
     /**
@@ -54,6 +54,7 @@ class AppService extends Service
             $this->app->getRuntimePath(),
             $this->app->getRootPath() . 'public' . DIRECTORY_SEPARATOR . 'storage' . DIRECTORY_SEPARATOR . 'uploads',
             $this->app->getRootPath() . 'database' . DIRECTORY_SEPARATOR . 'migrations',
+            $this->app->getRootPath() . 'plugins',
         ];
         foreach ($dirs as $dir) {
             if (!is_dir($dir)) {

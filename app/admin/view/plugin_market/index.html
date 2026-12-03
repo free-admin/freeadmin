@@ -1,0 +1,39 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    插件市场（云服务代理，未登录云账号时引导先登录）
+    脚本：public/static/js/admin/plugin_market.js
+-->
+<div class="fa-block">
+    {if condition="$logged_in == 0"}
+    <div class="layui-card" style="margin-bottom:12px;">
+        <div class="layui-card-body">
+            <i class="layui-icon layui-icon-tips" style="color:#ffb800;"></i>
+            尚未登录云账号，无法浏览插件市场。
+            <a href="/admin/plugin_cloud/index" target="_self" class="layui-btn layui-btn-sm layui-btn-normal" style="margin-left:8px;">去登录云账号</a>
+        </div>
+    </div>
+    {/if}
+
+    <form class="layui-form fa-search-form" id="search-form" lay-filter="search-form">
+        <div class="layui-form-item">
+            <div class="layui-inline">
+                <label class="layui-form-label">关键词</label>
+                <div class="layui-input-inline" style="width:200px">
+                    <input type="text" name="keyword" class="layui-input" placeholder="插件名称或描述" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <label class="layui-form-label">分类</label>
+                <div class="layui-input-inline" style="width:140px">
+                    <input type="text" name="category" class="layui-input" placeholder="全部分类" autocomplete="off">
+                </div>
+            </div>
+            <div class="layui-inline">
+                <button type="button" class="layui-btn" lay-submit lay-filter="fa-search"><i class="layui-icon layui-icon-search"></i> 查询</button>
+                <button type="reset" class="layui-btn layui-btn-primary">重置</button>
+            </div>
+        </div>
+    </form>
+
+    <table class="layui-hide" id="table" lay-filter="table"></table>
+</div>
