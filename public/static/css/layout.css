@@ -1022,13 +1022,6 @@ body.fa-layout-side-top .fa-st-sidebar {
     text-overflow: ellipsis;
 }
 
-.fa-st-logo-sub {
-    font-style: normal;
-    font-size: 11px;
-    color: rgba(255, 255, 255, .4);
-    letter-spacing: .4px;
-}
-
 /* ---- 侧栏二级菜单（圆角块 + 蓝底选中） ---- */
 body.fa-layout-side-top .fa-st-sidebar .fa-menu-scroll {
     padding: 10px 10px 16px;
@@ -1072,10 +1065,6 @@ body.fa-layout-side-top .fa-st-sidebar .fa-menu > .layui-nav-item.layui-nav-item
 /* 浅色侧栏主题下的圆角块配色（保留可读性） */
 body.fa-sidebar-light.fa-layout-side-top .fa-st-logo-name {
     color: #2c3444;
-}
-
-body.fa-sidebar-light.fa-layout-side-top .fa-st-logo-sub {
-    color: #98a2b3;
 }
 
 body.fa-sidebar-light.fa-layout-side-top .fa-st-logo {

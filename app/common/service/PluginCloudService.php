@@ -132,6 +132,8 @@ class PluginCloudService
             'code_challenge'        => $challenge,
             'code_challenge_method' => 'S256',
             'scope'                 => (string) ($oauth['scopes'] ?? ''),
+            // 携带本地 site_id：云侧未登记时自动登记沿用该标识，避免市场 403
+            'site_id'               => self::siteId(),
         ]);
 
         return self::serviceUrl() . '/oauth/authorize?' . $query;
@@ -382,6 +384,12 @@ class PluginCloudService
             (string) ($keys['token_expires'] ?? 'plugin_cloud_token_expires'),
             $expires > 0 ? time() + $expires - 60 : 0
         );
+
+        // 同步云侧站点标识：以云端记录为准，保证市场/授权接口校验一致
+        $siteId = trim((string) ($data['site_id'] ?? ''));
+        if ($siteId !== '' && preg_match('/^[A-Za-z0-9_\-]{8,64}$/', $siteId) === 1) {
+            ConfigService::set((string) ($keys['site_id'] ?? 'plugin_site_id'), $siteId);
+        }
     }
 
     /**

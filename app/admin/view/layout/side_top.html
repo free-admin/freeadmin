@@ -24,18 +24,17 @@
     <aside class="fa-sidebar fa-st-sidebar" id="fa-sidebar">
         <div class="fa-st-logo">
             <span class="fa-st-logo-badge">
-                {if condition="$site_logo"}<img src="{$site_logo|htmlentities}" alt="logo">{else/}<img src="/static/img/logo-mark.png" alt="logo">{/if}
+                {if condition="$site_logo"}<img src="{$site_logo|htmlentities}" alt="logo">{else/}<img src="/static/img/logo-mark.svg" alt="logo">{/if}
             </span>
             <span class="fa-st-logo-box">
                 <b class="fa-st-logo-name">{$site_name|htmlentities}</b>
-                <i class="fa-st-logo-sub">ThinkPHP · Layui</i>
             </span>
         </div>
         <div class="fa-menu-scroll">
             <ul class="layui-nav layui-nav-tree fa-menu" lay-filter="fa-menu" id="fa-menu" lay-shrink="all"></ul>
         </div>
         <div class="fa-sidebar-footer">
-            <span class="fa-version">v{$version|htmlentities}</span>
+            <span class="fa-version">{$site_name|htmlentities} v{$version|htmlentities}</span>
         </div>
     </aside>
 

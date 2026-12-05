@@ -22,11 +22,11 @@
     <!-- 混合布局：左侧一级图标 + 顶部二级菜单 -->
     <aside class="fa-rail" id="fa-rail">
         <div class="fa-logo fa-logo-mini">
-            {if condition="$site_logo"}<img src="{$site_logo|htmlentities}" alt="logo">{else/}<span class="fa-logo-mark"><img src="/static/img/logo-mark.png" alt="logo"></span>{/if}
+            {if condition="$site_logo"}<img src="{$site_logo|htmlentities}" alt="logo">{else/}<span class="fa-logo-mark"><img src="/static/img/logo-mark.svg" alt="logo"></span>{/if}
         </div>
         <ul class="fa-rail-menu" id="fa-rail-menu"></ul>
         <div class="fa-sidebar-footer">
-            <span class="fa-version">v{$version|htmlentities}</span>
+            <span class="fa-version">{$site_name|htmlentities} v{$version|htmlentities}</span>
         </div>
     </aside>
 

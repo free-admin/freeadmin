@@ -22,14 +22,14 @@
     <!-- 侧边菜单（由 FA.layout 依据 menus 渲染） -->
     <aside class="fa-sidebar" id="fa-sidebar">
         <div class="fa-logo">
-            {if condition="$site_logo"}<img src="{$site_logo|htmlentities}" alt="logo">{else/}<span class="fa-logo-mark"><img src="/static/img/logo-mark.png" alt="logo"></span>{/if}
+            {if condition="$site_logo"}<img src="{$site_logo|htmlentities}" alt="logo">{else/}<span class="fa-logo-mark"><img src="/static/img/logo-mark.svg" alt="logo"></span>{/if}
             <span class="fa-logo-text">{$site_name|htmlentities}</span>
         </div>
         <div class="fa-menu-scroll">
             <ul class="layui-nav layui-nav-tree fa-menu" lay-filter="fa-menu" id="fa-menu" lay-shrink="all"></ul>
         </div>
         <div class="fa-sidebar-footer">
-            <span class="fa-version">v{$version|htmlentities}</span>
+            <span class="fa-version">{$site_name|htmlentities} v{$version|htmlentities}</span>
         </div>
     </aside>
 

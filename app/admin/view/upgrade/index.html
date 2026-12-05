@@ -1,0 +1,222 @@
+<!-- 作者：赵建闯    邮箱：ansuxinkf@163.com -->
+<!--
+    系统升级
+    脚本：public/static/js/admin/upgrade.js
+    后端：admin/upgrade/check|save|run|rollback
+-->
+<div class="fa-block">
+    <fieldset class="layui-elem-field layui-field-title"><legend>系统检测</legend></fieldset>
+    <table class="layui-table">
+        <thead>
+        <tr>
+            <th style="width:170px">检测项</th>
+            <th style="width:90px">状态</th>
+            <th>说明</th>
+        </tr>
+        </thead>
+        <tbody>
+        {volist name="checks" id="item"}
+        <tr>
+            <td>{$item.name}</td>
+            <td>
+                {if condition="$item.ok"}<span class="layui-badge layui-bg-green">通过</span>{else /}<span class="layui-badge">异常</span>{/if}
+            </td>
+            <td>{$item.detail}</td>
+        </tr>
+        {/volist}
+        </tbody>
+    </table>
+    {if condition="$fail_count > 0"}
+    <p style="color:#ff5722;margin:6px 0 0">共 {$fail_count} 项异常，请先处理后再执行升级（站点未绑定属于首次使用提示）。</p>
+    {else /}
+    <p class="layui-word-aux" style="margin:6px 0 0">全部检测项通过，可以检查并执行升级。</p>
+    {/if}
+</div>
+
+<div class="fa-block">
+    <fieldset class="layui-elem-field layui-field-title"><legend>当前版本</legend></fieldset>
+    <table class="layui-table">
+        <tbody>
+            <tr>
+                <th style="width:140px">系统版本</th>
+                <td style="width:220px"><b>{$current_version}</b></td>
+                <th style="width:140px">PHP 版本</th>
+                <td>{$php_version}</td>
+            </tr>
+            <tr>
+                <th>运行系统</th>
+                <td>{$os}</td>
+                <th>依赖扩展</th>
+                <td>
+                    zip：{if condition="$zip_loaded"}已启用{else /}<span style="color:#ff5722">未启用（无法解压安装包）</span>{/if}
+                    ｜
+                    sodium：{if condition="$sodium_loaded"}已启用（Ed25519 验签）{else /}未启用（降级 HMAC 验签）{/if}
+                </td>
+            </tr>
+            <tr>
+                <th>站点绑定</th>
+                <td colspan="3">
+                    {if condition="$bound"}
+                    <span class="layui-badge layui-bg-green">已绑定</span>
+                    站点标识：<b>{$settings.site_id}</b>（密钥已加密入库）
+                    {else /}
+                    <span class="layui-badge layui-bg-orange">未绑定</span>
+                    请先在下方填写站点标识与站点密钥（云服务控制台登记站点后下发）
+                    {/if}
+                </td>
+            </tr>
+            <tr>
+                <th>忽略版本</th>
+                <td colspan="3">
+                    {if condition="$ignored_version != ''"}
+                    <span class="layui-badge layui-bg-orange">v{$ignored_version|htmlentities}</span>
+                    已忽略该版本的更新提醒，出现更高版本时会再次提醒
+                    <button type="button" class="layui-btn layui-btn-xs layui-btn-primary" data-unignore data-auth="admin/upgrade/unignore">恢复提醒</button>
+                    {else /}
+                    <span class="layui-word-aux">暂无忽略的版本</span>
+                    {/if}
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+
+<div class="fa-block">
+    <fieldset class="layui-elem-field layui-field-title"><legend>站点绑定</legend></fieldset>
+    <form class="layui-form" id="bind-form" lay-filter="bind-form" autocomplete="off">
+        <div class="layui-form-item">
+            <label class="layui-form-label">站点标识</label>
+            <div class="layui-input-block">
+                <input type="text" name="site_id" class="layui-input" style="max-width:420px"
+                       value="{$settings.site_id}" placeholder="如 site_xxxxxxxx（云服务控制台登记后下发）">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">站点密钥</label>
+            <div class="layui-input-block">
+                <input type="password" name="site_secret" class="layui-input" style="max-width:420px" value=""
+                       placeholder="{if condition='$secret_saved'}已保存（加密入库），留空保持不变{else /}必填：云服务控制台登记站点时下发{/if}"
+                       autocomplete="new-password">
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">验签密钥</label>
+            <div class="layui-input-block">
+                <input type="password" name="hmac_secret" class="layui-input" style="max-width:420px" value=""
+                       placeholder="{if condition='$hmac_saved'}已保存（加密入库），留空保持不变{else /}HMAC 验签密钥（无 sodium 扩展时用于发布包验签）{/if}"
+                       autocomplete="new-password">
+                <div class="layui-form-mid layui-word-aux">云服务地址已内置于核心代码（混淆存储），不可在此修改</div>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <label class="layui-form-label">升级渠道</label>
+            <div class="layui-input-inline" style="width:200px">
+                <select name="channel">
+                    <option value="stable" {if condition="$settings.channel == 'stable'"}selected{/if}>stable（稳定）</option>
+                    <option value="beta" {if condition="$settings.channel == 'beta'"}selected{/if}>beta（测试）</option>
+                </select>
+            </div>
+        </div>
+        <div class="layui-form-item">
+            <div class="layui-input-block">
+                <button type="button" class="layui-btn" id="btn-save" data-auth="admin/upgrade/save">
+                    <i class="layui-icon layui-icon-ok"></i> 保存绑定
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+
+<div class="fa-block">
+    <fieldset class="layui-elem-field layui-field-title"><legend>升级检测</legend></fieldset>
+    <div>
+        <button type="button" class="layui-btn layui-btn-normal" id="btn-check" data-auth="admin/upgrade/check">
+            <i class="layui-icon layui-icon-refresh"></i> 重新检测
+        </button>
+        <span class="layui-word-aux" style="margin-left:8px">进入页面自动检测；发现新版本时可选择立即升级或暂时忽略（忽略后出现更高版本会再次提醒）</span>
+    </div>
+    <div id="check-result" style="margin-top:14px">
+        <span class="layui-word-aux">正在从云服务检测更新…</span>
+    </div>
+</div>
+
+<div class="fa-block">
+    <fieldset class="layui-elem-field layui-field-title"><legend>升级备份（可回滚）</legend></fieldset>
+    {if condition="empty($backups)"}
+    <p class="layui-word-aux">暂无升级备份；每次升级前会自动备份将被覆盖的文件。</p>
+    {else /}
+    <table class="layui-table" id="backup-table">
+        <thead>
+            <tr>
+                <th>备份目录</th>
+                <th style="width:110px">升级版本</th>
+                <th style="width:110px">原版本</th>
+                <th style="width:170px">备份时间</th>
+                <th style="width:90px">文件数</th>
+                <th style="width:110px">操作</th>
+            </tr>
+        </thead>
+        <tbody>
+            {volist name="backups" id="row"}
+            <tr>
+                <td>{$row.dir}</td>
+                <td>{$row.version}</td>
+                <td>{$row.from}</td>
+                <td>{$row.time}</td>
+                <td>{$row.files}</td>
+                <td>
+                    <button type="button" class="layui-btn layui-btn-xs layui-btn-danger" data-rollback="{$row.dir}"
+                            data-auth="admin/upgrade/rollback">回滚到此备份</button>
+                </td>
+            </tr>
+            {/volist}
+        </tbody>
+    </table>
+    {/if}
+</div>
+
+{if condition="$last_log"}
+<div class="fa-block">
+    <fieldset class="layui-elem-field layui-field-title"><legend>最近一次升级记录</legend></fieldset>
+    <table class="layui-table">
+        <tbody>
+            <tr>
+                <th style="width:140px">结果</th>
+                <td>
+                    {if condition="$last_log.status == 'ok'"}
+                    <span class="layui-badge layui-bg-green">成功</span>
+                    {elseif condition="$last_log.status == 'rollback'" /}
+                    <span class="layui-badge layui-bg-blue">已回滚</span>
+                    {else /}
+                    <span class="layui-badge layui-bg-red">失败</span>
+                    {/if}
+                </td>
+                <th style="width:140px">时间</th>
+                <td>{$last_log.time}</td>
+            </tr>
+            {if condition="!empty($last_log.version)"}
+            <tr>
+                <th>版本</th>
+                <td colspan="3">{$last_log.version}{if condition="!empty($last_log.from)"}（来自 {$last_log.from}）{/if}</td>
+            </tr>
+            {/if}
+            {if condition="!empty($last_log.message)"}
+            <tr>
+                <th>失败原因</th>
+                <td colspan="3" style="color:#ff5722">{$last_log.message}</td>
+            </tr>
+            {/if}
+            {if condition="!empty($last_log.steps)"}
+            <tr>
+                <th>执行步骤</th>
+                <td colspan="3">
+                    {volist name="last_log.steps" id="step"}
+                    <div>{$step}</div>
+                    {/volist}
+                </td>
+            </tr>
+            {/if}
+        </tbody>
+    </table>
+</div>
+{/if}

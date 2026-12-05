@@ -410,6 +410,23 @@ return [
         'tables'           => ['admin', 'role', 'config', 'config_group', 'dict_type', 'dict_item', 'menu', 'auth_node'],
     ],
 
+    // 系统升级（云服务地址与验签密钥均内置在 app\common\library\cloud\Endpoint，禁止新增相关配置项）
+    'upgrade'          => [
+        // 是否启用系统升级模块
+        'enable'             => true,
+        // 产品标识（与云服务发布线一致，不得修改）
+        'product'            => 'freeadmin_plugin',
+        // 默认渠道：stable / beta（站点未开通 beta 时服务端拒绝）
+        'channel'            => 'stable',
+        // Ed25519 公钥（base64），本机存在 sodium 扩展时优先非对称验签
+        'ed25519_public_key' => '',
+        // 网络超时（秒）
+        'connect_timeout'    => 10,
+        'timeout'            => 120,
+        // 保留最近升级备份数量
+        'keep_backups'       => 5,
+    ],
+
     // 布局缩略图（后台布局设置页展示）
     'layout_preview'   => [
         'side'     => '/static/img/layout_side.png',
